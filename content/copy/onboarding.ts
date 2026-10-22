@@ -1,0 +1,71 @@
+/**
+ * Guided campaign onboarding (spec §8) — one question per screen, before
+ * registration. Seller chips come from INDUSTRIES; the custom field is always
+ * available.
+ */
+export const ONBOARDING = {
+  progressLabel: (step: number, total: number) => `خطوة ${step} من ${total}`,
+  back: "رجوع",
+  next: "كمّل للخطوة اللي بعدها",
+  saved: "بنحفظ إجاباتك أول بأول",
+
+  steps: {
+    seller: {
+      eyebrow: "خلينا نعرف نشاطك الأول",
+      question: "إنت بتبيع إيه؟",
+      hint: "اختار الأقرب ليك أو اكتب نشاطك.",
+      customLabel: "نشاط تاني",
+      customPlaceholder: "مثلًا: شركة صيانة تكييفات",
+    },
+    offer: {
+      eyebrow: "عشان نجهّز فكرة البيع",
+      question: "إيه أهم خدمة عايز تجيبلها عملاء دلوقتي؟",
+      hint: "اكتبها بالظبط — «تركيب كاميرات للمخازن» أحسن من «أنظمة أمان».",
+      placeholder: "اكتب الخدمة أو المنتج",
+    },
+    target: {
+      eyebrow: "مين عميلك",
+      question: "مين الشركات اللي تحب تشتغل معاها؟",
+      hint: "اختار نوع واحد للحملة دي — تقدر تعمل حملات تانية بعدين.",
+      keywordsLabel: "أو اكتبه بكلامك",
+      keywordsPlaceholder: "مثلًا: محلات إلكترونيات",
+    },
+    area: {
+      eyebrow: "فين",
+      question: "تحب تستهدف أنهي منطقة؟",
+      hint: "المحافظة كفاية — والمدينة لو عايز نتايج أدق.",
+      governorate: "المحافظة",
+      city: "المدينة (اختياري)",
+      anyCity: "كل المحافظة",
+    },
+    summary: {
+      eyebrow: "جاهزين",
+      question: "تمام، دي الحملة اللي هنجهزهالك.",
+      /** e.g. «هنساعدك تبحث عن مطاعم في الجيزة، ونجهزلك…» */
+      sentence: (target: string, area: string, offer: string) =>
+        `هنساعدك تبحث عن ${target} في ${area}، ونجهزلك بيانات التواصل المتاحة واقتراحات تبدأ بيها الكلام عن ${offer}.`,
+      cta: "شوف شكل النتايج",
+      edit: "عدّل",
+      businessNameLabel: "اسم شركتك",
+      businessNameHint: "بيظهر في رسايل البداية اللي بنجهزهالك — تقدر تغيّره بعدين.",
+      businessNamePlaceholder: "مثلًا: عين أمان",
+    },
+  },
+  title: "جهّز أول حملة",
+  exit: "رجوع للرئيسية",
+  individualsLink: "بدوّر على فرص لمهارتي (مش عملاء لشركة)",
+  offerSuggestion: "استخدم مثال:",
+  suggestedTarget: "مقترح لنشاطك",
+  continue: {
+    title: "بنجهّز حملتك…",
+    body: "بنحفظ إجاباتك في حسابك ونفتحلك الحملة على الخطوة اللي بعدها.",
+    consentTitle: "خطوة أخيرة قبل ما نكمّل",
+    consentBody: "علشان نجهّز حملتك في حسابك، محتاجين موافقتك على الشروط وسياسة الخصوصية.",
+    consentLabel: "موافق على الشروط وسياسة الخصوصية والاستخدام المقبول",
+    consentCta: "وافق وكمّل",
+    noDraftTitle: "مش لاقيين حملة محفوظة",
+    noDraftBody: "ممكن تكون جهّزتها على جهاز أو متصفح تاني. جهّزها تاني في دقيقة.",
+    noDraftCta: "جهّز حملتك",
+    retry: "جرّب تاني",
+  },
+} as const

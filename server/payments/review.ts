@@ -1,0 +1,235 @@
+import type { PaymentOrder } from "@prisma/client"
+import { z } from "zod"
+import { prisma, withTransaction, isUniqueViolation, type Tx } from "../db"
+import { AppError } from "../errors"
+import { writeAudit } from "../audit"
+import { grantCredits } from "../credits/wallet"
+import { notifyUser } from "../notify"
+import { logger } from "../logger"
+import { readReturnTo } from "../campaigns/resume"
+import { PAYMENT } from "@/content/copy/payment"
+import { recordEvent, userContext } from "../analytics/ingest"
+import { sendMetaPurchase } from "../analytics/meta"
+
+/**
+ * Manual Vodafone Cash review. A screenshot is evidence, NOT confirmation:
+ * approval requires an ADMIN who independently checked the wallet's
+ * transaction history and attests to it via the checklist. Fulfillment is
+ * exactly-once: conditional status transition + unique ledger/entitlement
+ * idempotency keys, all in one transaction.
+ */
+
+export const approveSchema = z.object({
+  verifiedAmountMinor: z.number().int().positive(),
+  verifiedExternalReference: z.string().trim().max(64).optional().nullable(),
+  note: z.string().trim().max(1000).optional().nullable(),
+  checklist: z.object({
+    checkedWalletHistory: z.literal(true),
+    amountMatches: z.literal(true),
+    destinationMatches: z.literal(true),
+    senderOrReferenceChecked: z.literal(true),
+    notPreviouslyUsed: z.literal(true),
+  }),
+})
+
+export const rejectSchema = z.object({ reason: z.string().trim().min(3).max(500), note: z.string().trim().max(1000).optional().nullable() })
+export const requestInfoSchema = z.object({ message: z.string().trim().min(3).max(500) })
+
+interface Actor {
+  id: string
+  role: string
+}
+
+function assertAdmin(actor: Actor) {
+  if (actor.role !== "ADMIN") throw new AppError("FORBIDDEN", "مراجعة المدفوعات للأدمن فقط")
+}
+
+async function fulfill(tx: Tx, order: PaymentOrder, actor: Actor) {
+  const base = order.fulfillmentIdempotencyKey
+  if (order.kind === "CREDITS") {
+    await grantCredits(
+      { userId: order.userId, amount: order.creditsQuantity, type: "PURCHASE", idempotencyKey: `${base}:credits`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id },
+      tx,
+    )
+    await tx.entitlementGrant.create({
+      data: { userId: order.userId, kind: "PACKAGE_CREDITS", orderId: order.id, credits: order.creditsQuantity, idempotencyKey: `${base}:package`, grantedById: actor.id },
+    })
+    // Package allowances (quantities snapshotted on the order at checkout).
+    const allowances = [
+      { unit: "AI_INSIGHT" as const, amount: order.aiInsightsQuantity ?? 0, key: "ai", kind: "PACKAGE_AI_INSIGHTS" },
+      { unit: "DEEP_RESEARCH" as const, amount: order.deepResearchQuantity ?? 0, key: "research", kind: "PACKAGE_DEEP_RESEARCH" },
+    ]
+    for (const a of allowances) {
+      if (a.amount <= 0) continue
+      await grantCredits(
+        { userId: order.userId, unit: a.unit, amount: a.amount, type: "PURCHASE", idempotencyKey: `${base}:${a.key}`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id },
+        tx,
+      )
+      await tx.entitlementGrant.create({
+        data: { userId: order.userId, kind: a.kind, orderId: order.id, credits: a.amount, idempotencyKey: `${base}:${a.key}-grant`, grantedById: actor.id },
+      })
+    }
+    return
+  }
+  if (!order.courseId) throw new AppError("INTERNAL", "course order without courseId")
+  const enrollment = await tx.courseEnrollment.findUnique({ where: { userId_courseId: { userId: order.userId, courseId: order.courseId } } })
+  if (!enrollment) {
+    await tx.courseEnrollment.create({ data: { userId: order.userId, courseId: order.courseId, orderId: order.id, source: "PAID_ORDER" } })
+  } else if (enrollment.status !== "ACTIVE") {
+    await tx.courseEnrollment.update({ where: { id: enrollment.id }, data: { status: "ACTIVE", orderId: order.id, source: "PAID_ORDER" } })
+  }
+  await tx.entitlementGrant.create({
+    data: { userId: order.userId, kind: "COURSE_ACCESS", courseId: order.courseId, orderId: order.id, idempotencyKey: `${base}:course-access`, grantedById: actor.id },
+  })
+  if (order.includedCourseCredits > 0) {
+    await grantCredits(
+      { userId: order.userId, amount: order.includedCourseCredits, type: "COURSE_GRANT", idempotencyKey: `${base}:course-credits`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id },
+      tx,
+    )
+    await tx.entitlementGrant.create({
+      data: { userId: order.userId, kind: "COURSE_CREDITS", courseId: order.courseId, orderId: order.id, credits: order.includedCourseCredits, idempotencyKey: `${base}:course-credits-grant`, grantedById: actor.id },
+    })
+  }
+}
+
+export async function approveOrder(actor: Actor, orderId: string, input: unknown) {
+  assertAdmin(actor)
+  const data = approveSchema.parse(input)
+  const order = await prisma.paymentOrder.findUnique({ where: { id: orderId } })
+  if (!order) throw new AppError("NOT_FOUND", "الطلب غير موجود")
+  if (order.status === "APPROVED") throw new AppError("ALREADY_PROCESSED", "الطلب ده اتوافق عليه قبل كده")
+  if (order.status !== "PENDING_REVIEW") throw new AppError("INVALID_TRANSITION", "الطلب مش في حالة مراجعة")
+  if (data.verifiedAmountMinor !== order.amountMinor) {
+    throw new AppError("AMOUNT_MISMATCH", "المبلغ المستلم مش مطابق للمطلوب. اطلب معلومات إضافية أو ارفض مع ذكر السبب.", {
+      expected: order.amountMinor, received: data.verifiedAmountMinor,
+    })
+  }
+  const reference = data.verifiedExternalReference?.replace(/\s+/g, "") || null
+
+  try {
+    const approved = await withTransaction(async (tx) => {
+      const now = new Date()
+      const moved = await tx.paymentOrder.updateMany({
+        where: { id: orderId, status: "PENDING_REVIEW" },
+        data: {
+          status: "APPROVED", reviewedById: actor.id, reviewedAt: now, approvedAt: now, fulfilledAt: now,
+          verifiedAmountMinor: data.verifiedAmountMinor, verifiedExternalReference: reference,
+        },
+      })
+      if (moved.count !== 1) throw new AppError("ALREADY_PROCESSED", "الطلب اتراجع بالفعل من أدمن تاني")
+      if (reference) await tx.verifiedTransferReference.create({ data: { reference, orderId, createdById: actor.id } })
+      const latest = await tx.manualPaymentSubmission.findFirst({ where: { orderId, status: "PENDING_REVIEW" }, orderBy: { version: "desc" } })
+      if (latest) {
+        await tx.manualPaymentSubmission.update({ where: { id: latest.id }, data: { status: "APPROVED", reviewedById: actor.id, reviewedAt: now, adminNotes: data.note } })
+      }
+      const fresh = await tx.paymentOrder.findUniqueOrThrow({ where: { id: orderId } })
+      await fulfill(tx, fresh, actor)
+      // Funnel (Phase 6): the purchase conversion exists only here, inside the approval transaction.
+      const snap = (fresh.attribution ?? null) as { utm?: never; variants?: never } | null
+      const ctx = snap?.utm || snap?.variants ? { utm: snap.utm ?? null, variants: snap.variants ?? null } : await userContext(fresh.userId, tx)
+      const packageKey = (fresh.itemSnapshot as { packageKey?: string } | null)?.packageKey ?? "course"
+      const money = { orderId, amountMinor: fresh.amountMinor, currency: fresh.currency, packageKey }
+      await recordEvent({ name: "payment_approved", source: "server", dedupeKey: `payment_approved:${orderId}`, userId: fresh.userId, props: money, ...ctx }, tx)
+      if (fresh.kind === "CREDITS") {
+        const previous = await tx.paymentOrder.count({ where: { userId: fresh.userId, kind: "CREDITS", status: "APPROVED", id: { not: orderId } } })
+        if (previous > 0) {
+          await recordEvent({ name: "repeat_purchase_completed", source: "server", dedupeKey: `repeat_purchase_completed:${orderId}`, userId: fresh.userId, props: { ...money, previous }, ...ctx }, tx)
+        }
+      }
+      await writeAudit(
+        {
+          actorId: actor.id, actorRole: actor.role, entity: "PaymentOrder", entityId: orderId, action: "PAYMENT_APPROVED",
+          meta: { kind: fresh.kind, amountMinor: fresh.amountMinor, credits: fresh.creditsQuantity, courseCredits: fresh.includedCourseCredits, reference, checklist: data.checklist, note: data.note ?? null },
+        },
+        tx,
+      )
+      return fresh
+    })
+    // Notification only (outside the transaction): link straight back to the
+    // campaign the customer was building when they bought, when there is one.
+    const resume = approved.kind === "CREDITS" ? readReturnTo(approved.itemSnapshot) : null
+    const pkgName = (approved.itemSnapshot as { name?: string } | null)?.name ?? "الباقة"
+    await notifyUser({
+      userId: approved.userId,
+      type: "PAYMENT_APPROVED",
+      title: resume ? PAYMENT.approvedNotification(resume.label) : PAYMENT.approvedTitle(pkgName),
+      body: approved.kind === "COURSE"
+        ? `اتفعّل اشتراكك في الكورس${approved.includedCourseCredits ? ` واتضاف ${approved.includedCourseCredits} كريدت لرصيدك` : ""}.`
+        : PAYMENT.approvedBody(approved.creditsQuantity, approved.aiInsightsQuantity ?? 0, approved.deepResearchQuantity ?? 0, !!resume),
+      link: resume ? resume.path : `/dashboard/billing/${approved.id}`,
+      email: true,
+    }).catch((e) => logger.warn({ err: e }, "notify failed"))
+    // Meta Purchase (CAPI) — only after approval, only with marketing consent; never throws.
+    const buyer = await prisma.user.findUnique({ where: { id: approved.userId }, select: { email: true } })
+    await sendMetaPurchase(approved, buyer?.email ?? null)
+    return approved
+  } catch (e) {
+    if (isUniqueViolation(e)) {
+      const current = await prisma.paymentOrder.findUnique({ where: { id: orderId } })
+      if (current?.status === "APPROVED") throw new AppError("ALREADY_PROCESSED", "الطلب ده اتوافق عليه قبل كده")
+      if (reference && (await prisma.verifiedTransferReference.findUnique({ where: { reference } }))) {
+        throw new AppError("DUPLICATE_REFERENCE", "رقم العملية ده اتسجّل على طلب تاني قبل كده — محتاج مراجعة يدوية")
+      }
+    }
+    throw e
+  }
+}
+
+export async function rejectOrder(actor: Actor, orderId: string, input: unknown) {
+  assertAdmin(actor)
+  const data = rejectSchema.parse(input)
+  const now = new Date()
+  const res = await withTransaction(async (tx) => {
+    const moved = await tx.paymentOrder.updateMany({
+      where: { id: orderId, status: { in: ["PENDING_REVIEW", "NEEDS_INFO"] } },
+      data: { status: "REJECTED", rejectionReason: data.reason, reviewedById: actor.id, reviewedAt: now },
+    })
+    if (moved.count !== 1) throw new AppError("INVALID_TRANSITION", "مينفعش ترفض الطلب ده في حالته الحالية")
+    await tx.manualPaymentSubmission.updateMany({
+      where: { orderId, status: "PENDING_REVIEW" },
+      data: { status: "REJECTED", rejectionReason: data.reason, reviewedById: actor.id, reviewedAt: now, adminNotes: data.note },
+    })
+    await writeAudit({ actorId: actor.id, actorRole: actor.role, entity: "PaymentOrder", entityId: orderId, action: "PAYMENT_REJECTED", meta: { reason: data.reason } }, tx)
+    return tx.paymentOrder.findUniqueOrThrow({ where: { id: orderId } })
+  })
+  await notifyUser({ userId: res.userId, type: "PAYMENT_REJECTED", title: "طلب الدفع اترفض", body: `السبب: ${data.reason}. تقدر ترفع إثبات جديد أو تتواصل مع الدعم.`, link: `/dashboard/billing/${res.id}`, email: true }).catch(() => {})
+  return res
+}
+
+export async function requestMoreInfo(actor: Actor, orderId: string, input: unknown) {
+  assertAdmin(actor)
+  const data = requestInfoSchema.parse(input)
+  const now = new Date()
+  const res = await withTransaction(async (tx) => {
+    const moved = await tx.paymentOrder.updateMany({
+      where: { id: orderId, status: "PENDING_REVIEW" },
+      data: { status: "NEEDS_INFO", infoRequest: data.message, reviewedById: actor.id, reviewedAt: now },
+    })
+    if (moved.count !== 1) throw new AppError("INVALID_TRANSITION", "الطلب مش تحت المراجعة")
+    await tx.manualPaymentSubmission.updateMany({ where: { orderId, status: "PENDING_REVIEW" }, data: { status: "NEEDS_INFO", reviewedById: actor.id, reviewedAt: now, adminNotes: data.message } })
+    await writeAudit({ actorId: actor.id, actorRole: actor.role, entity: "PaymentOrder", entityId: orderId, action: "PAYMENT_NEEDS_INFO", meta: { message: data.message } }, tx)
+    return tx.paymentOrder.findUniqueOrThrow({ where: { id: orderId } })
+  })
+  await notifyUser({ userId: res.userId, type: "PAYMENT_NEEDS_INFO", title: "محتاجين معلومة إضافية عن التحويل", body: data.message, link: `/dashboard/billing/${res.id}`, email: true }).catch(() => {})
+  return res
+}
+
+/** Admin review detail: order, user, submissions and investigation hints. */
+export async function getOrderForReview(orderId: string) {
+  if (!/^[a-f0-9]{24}$/.test(orderId)) throw new AppError("NOT_FOUND", "الطلب غير موجود")
+  const order = await prisma.paymentOrder.findUnique({ where: { id: orderId }, include: { submissions: { orderBy: { version: "desc" } } } })
+  if (!order) throw new AppError("NOT_FOUND", "الطلب غير موجود")
+  const user = await prisma.user.findUnique({ where: { id: order.userId }, select: { id: true, name: true, email: true, createdAt: true } })
+  const hashes = order.submissions.map((s) => s.screenshotSha256)
+  const refs = order.submissions.map((s) => s.customerReference).filter((x): x is string => !!x)
+  const [sameHash, sameRef] = await Promise.all([
+    prisma.manualPaymentSubmission.findMany({ where: { screenshotSha256: { in: hashes }, orderId: { not: orderId } }, select: { orderId: true }, take: 20 }),
+    refs.length ? prisma.manualPaymentSubmission.findMany({ where: { customerReference: { in: refs }, orderId: { not: orderId } }, select: { orderId: true }, take: 20 }) : [],
+  ])
+  const relatedOrderIds = [...new Set([...sameHash, ...sameRef].map((x) => x.orderId))]
+  return {
+    order: { ...order, submissions: order.submissions.map(({ screenshotStorageKey: _key, ...s }) => s) },
+    user,
+    investigation: { relatedOrderIds, duplicateScreenshot: sameHash.length > 0, duplicateReference: sameRef.length > 0 },
+  }
+}

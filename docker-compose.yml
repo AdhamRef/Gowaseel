@@ -1,0 +1,62 @@
+# Local / single-host stack: MongoDB replica set (required for Prisma
+# transactions), Redis, web and a separate worker.
+#   cp .env.example .env   # fill AUTH_SECRET etc.
+#   docker compose up -d --build
+#   docker compose exec web npx prisma db push
+#   docker compose exec web npm run db:seed
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      # Initializes the single-node replica set on first boot, then reports health.
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }\""]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 10
+
+  web:
+    build: { context: ., target: web }
+    env_file: .env
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/gowasel?replicaSet=rs0&directConnection=true
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_LOCAL_DIR: /data/storage
+    ports: ["3000:3000"]
+    # uploads/ = legacy manual-ticket CSV deliverables (served by /uploads/[filename]).
+    volumes: ["storage:/data/storage", "./uploads:/app/uploads"]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., target: worker }
+    env_file: .env
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/gowasel?replicaSet=rs0&directConnection=true
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_LOCAL_DIR: /data/storage
+    volumes: ["storage:/data/storage"]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  redis-data:
+  storage:

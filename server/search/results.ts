@@ -1,0 +1,252 @@
+import type { Business, OpportunityInsight, Prisma, SearchResult } from "@prisma/client"
+import { z } from "zod"
+import { prisma, withTransaction } from "../db"
+import { AppError } from "../errors"
+import { getConfig } from "../config/adminConfig"
+import { applyCreditChange } from "../credits/wallet"
+import { displayPhone, maskPhone } from "../normalize/phone"
+import { getCategory } from "../taxonomy/categories"
+import { geoLabel } from "../taxonomy/geo"
+import { getOwnedJob } from "./service"
+
+export const PROSPECT_STATUSES = ["NEW", "SAVED", "CONTACTED", "INTERESTED", "NOT_INTERESTED"] as const
+export type ProspectStatus = (typeof PROSPECT_STATUSES)[number]
+
+export interface InsightView {
+  id: string
+  opportunityAngle: string
+  relevanceReason: string
+  suggestedService: string
+  conversationAngle: string
+  whatsappMessage: string
+  whatsappSuggested: string
+  emailSubject: string | null
+  emailOpening: string | null
+  emailSuggested: string | null
+  evidence: { claim: string; sourceUrl: string | null; evidenceType: "OBSERVED" | "INDUSTRY_INFERENCE" }[]
+  limitations: string[]
+  insufficientEvidence: boolean
+  isMock: boolean
+  generatedAt: string
+}
+
+export function presentInsight(i: OpportunityInsight): InsightView {
+  return {
+    id: i.id,
+    opportunityAngle: i.opportunityAngle,
+    relevanceReason: i.relevanceReason,
+    suggestedService: i.suggestedService,
+    conversationAngle: i.conversationAngle,
+    whatsappMessage: i.whatsappEdited ?? i.whatsappMessage,
+    whatsappSuggested: i.whatsappMessage,
+    emailSubject: i.emailSubject,
+    emailOpening: i.emailEdited ?? i.emailOpening,
+    emailSuggested: i.emailOpening,
+    evidence: Array.isArray(i.evidence) ? (i.evidence as unknown as InsightView["evidence"]) : [],
+    limitations: i.limitations,
+    insufficientEvidence: i.insufficientEvidence,
+    isMock: i.isMock,
+    generatedAt: i.generatedAt.toISOString(),
+  }
+}
+
+export const resultsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  pageSize: z.coerce.number().int().min(5).max(100).default(25),
+  hasPhone: z.enum(["true", "false"]).optional(),
+  hasWebsite: z.enum(["true", "false"]).optional(),
+  visibility: z.enum(["PREVIEW", "UNLOCKED"]).optional(),
+  q: z.string().trim().max(80).optional(),
+  prospectStatus: z.enum(PROSPECT_STATUSES).optional(),
+})
+
+export type FieldState = "AVAILABLE" | "MISSING" | "HIDDEN"
+
+export interface ResultRow {
+  resultId: string
+  businessUid: string
+  name: string
+  category: string | null
+  area: string
+  address: string | null
+  phones: string[]
+  website: string | null
+  emails: string[]
+  socialLinks: string[]
+  fields: { phone: FieldState; website: FieldState; email: FieldState; address: FieldState }
+  visibility: "PREVIEW" | "UNLOCKED"
+  source: string
+  attribution: string | null
+  fromCache: boolean
+  isDemo: boolean
+  lastCheckedAt: string
+  freshness: "RECENTLY_CHECKED" | "OLDER" | "EXPIRED"
+  coverageScore: number
+  status: string
+  deliveredAt: string
+  prospectStatus: ProspectStatus
+  insight: InsightView | null
+  jobId: string
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  demo: "بيانات تجريبية",
+  local_cache: "قاعدة جو واصل",
+  owner_import: "قاعدة جو واصل (مرخّصة)",
+  outscraper: "Outscraper",
+  yellowpages_eg: "Yellow Pages Egypt",
+  osm_overpass: "OpenStreetMap",
+  geoapify: "Geoapify",
+  serpapi_maps: "Google Maps (SerpApi)",
+  apify: "Apify",
+  google_places: "Google Maps",
+  website: "الموقع الرسمي للنشاط",
+}
+
+function maskUrl(url: string) {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "")
+    return `${host.slice(0, 2)}•••.${host.split(".").pop()}`
+  } catch {
+    return "•••"
+  }
+}
+
+export function presentResult(r: SearchResult & { business: Business }, now = new Date(), insight: OpportunityInsight | null = null): ResultRow {
+  const b = r.business
+  const preview = r.visibility === "PREVIEW"
+  const state = (has: boolean): FieldState => (!has ? "MISSING" : preview ? "HIDDEN" : "AVAILABLE")
+  const ageDays = (now.getTime() - b.lastCheckedAt.getTime()) / 86400_000
+  const expired = !!b.freshUntil && b.freshUntil < now
+  return {
+    resultId: r.id,
+    businessUid: b.uid,
+    name: b.displayName,
+    category: getCategory(b.categoryKey)?.ar ?? b.rawCategories[0] ?? null,
+    area: geoLabel(b),
+    address: preview ? null : b.address,
+    phones: b.phones.map((p) => (p.startsWith("DEMO-") ? `رقم تجريبي ${p.slice(5)}` : preview ? maskPhone(p) : displayPhone(p))),
+    website: b.website ? (preview ? maskUrl(b.website) : b.website) : null,
+    emails: preview ? [] : b.emails,
+    socialLinks: preview ? [] : b.socialLinks,
+    fields: { phone: state(b.phones.length > 0), website: state(!!b.website), email: state(b.emails.length > 0), address: state(!!b.address) },
+    visibility: r.visibility,
+    source: SOURCE_LABELS[b.primarySource] ?? b.primarySource,
+    attribution: b.displayRestricted ? "Google Maps" : null,
+    fromCache: r.fromCache,
+    isDemo: b.isDemo,
+    lastCheckedAt: b.lastCheckedAt.toISOString(),
+    freshness: expired ? "EXPIRED" : ageDays <= 30 ? "RECENTLY_CHECKED" : "OLDER",
+    coverageScore: b.coverageScore,
+    status: b.status,
+    deliveredAt: r.deliveredAt.toISOString(),
+    prospectStatus: (r.prospectStatus as ProspectStatus | null) ?? "NEW",
+    insight: insight && !preview ? presentInsight(insight) : null,
+    jobId: r.searchJobId,
+  }
+}
+
+/** Insights for a page of results, keyed by job+business. */
+async function insightsFor(rows: SearchResult[]) {
+  if (!rows.length) return new Map<string, OpportunityInsight>()
+  const list = await prisma.opportunityInsight.findMany({
+    where: { searchJobId: { in: [...new Set(rows.map((r) => r.searchJobId))] }, businessId: { in: rows.map((r) => r.businessId) } },
+  })
+  return new Map(list.map((i) => [`${i.searchJobId}:${i.businessId}`, i]))
+}
+
+function statusWhere(status: ProspectStatus | undefined): Prisma.SearchResultWhereInput {
+  if (!status) return {}
+  return status === "NEW" ? { OR: [{ prospectStatus: { isSet: false } }, { prospectStatus: null }, { prospectStatus: "NEW" }] } : { prospectStatus: status }
+}
+
+async function presentPage(rows: (SearchResult & { business: Business })[]) {
+  const insights = await insightsFor(rows)
+  const now = new Date()
+  return rows.map((r) => presentResult(r, now, insights.get(`${r.searchJobId}:${r.businessId}`) ?? null))
+}
+
+/** Saved/worked leads across all of the user's campaigns. */
+export async function listProspects(userId: string, rawQuery: unknown) {
+  const q = resultsQuerySchema.parse(rawQuery)
+  const where: Prisma.SearchResultWhereInput = q.prospectStatus
+    ? { userId, ...statusWhere(q.prospectStatus) }
+    : { userId, prospectStatus: { in: ["SAVED", "CONTACTED", "INTERESTED", "NOT_INTERESTED"] } }
+  if (q.q) where.business = { is: { displayName: { contains: q.q, mode: "insensitive" } } }
+  const [total, rows] = await Promise.all([
+    prisma.searchResult.count({ where }),
+    prisma.searchResult.findMany({ where, include: { business: true }, orderBy: { statusUpdatedAt: "desc" }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+  ])
+  return { total, page: q.page, pageSize: q.pageSize, items: await presentPage(rows) }
+}
+
+export async function setProspectStatus(userId: string, resultId: string, status: ProspectStatus) {
+  if (!/^[a-f0-9]{24}$/.test(resultId)) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+  const moved = await prisma.searchResult.updateMany({ where: { id: resultId, userId }, data: { prospectStatus: status, statusUpdatedAt: new Date() } })
+  if (moved.count !== 1) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+  return { resultId, prospectStatus: status }
+}
+
+/** Save the customer edit of the suggested messages (null = restore the suggestion). */
+export async function editInsightMessages(userId: string, resultId: string, input: unknown) {
+  const data = z.object({
+    whatsapp: z.string().trim().max(1500).nullable().optional(),
+    email: z.string().trim().max(3000).nullable().optional(),
+  }).parse(input)
+  if (!/^[a-f0-9]{24}$/.test(resultId)) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+  const r = await prisma.searchResult.findUnique({ where: { id: resultId } })
+  if (!r || r.userId !== userId) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+  const insight = await prisma.opportunityInsight.findUnique({ where: { searchJobId_businessId: { searchJobId: r.searchJobId, businessId: r.businessId } } })
+  if (!insight || insight.userId !== userId) throw new AppError("NOT_FOUND", "مفيش تحليل للنتيجة دي")
+  const updated = await prisma.opportunityInsight.update({
+    where: { id: insight.id },
+    data: {
+      ...(data.whatsapp !== undefined ? { whatsappEdited: data.whatsapp || null } : {}),
+      ...(data.email !== undefined ? { emailEdited: data.email || null } : {}),
+    },
+  })
+  return presentInsight(updated)
+}
+
+export async function listJobResults(userId: string, jobId: string, rawQuery: unknown) {
+  const job = await getOwnedJob(userId, jobId)
+  const q = resultsQuerySchema.parse(rawQuery)
+  const businessFilter: Prisma.BusinessWhereInput = { status: { not: "SUPPRESSED" } }
+  if (q.hasPhone === "true") businessFilter.phones = { isEmpty: false }
+  if (q.hasPhone === "false") businessFilter.phones = { isEmpty: true }
+  if (q.hasWebsite === "true") businessFilter.website = { not: null }
+  if (q.hasWebsite === "false") businessFilter.OR = [{ website: null }, { website: { isSet: false } }]
+  if (q.q) businessFilter.displayName = { contains: q.q, mode: "insensitive" }
+  const where: Prisma.SearchResultWhereInput = { searchJobId: job.id, userId, business: { is: businessFilter } }
+  if (q.visibility) where.visibility = q.visibility
+  Object.assign(where, statusWhere(q.prospectStatus))
+  const [total, rows] = await Promise.all([
+    prisma.searchResult.count({ where }),
+    prisma.searchResult.findMany({ where, include: { business: true }, orderBy: { position: "asc" }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+  ])
+  return { job, total, page: q.page, pageSize: q.pageSize, items: await presentPage(rows) }
+}
+
+/** Unlock a preview record for credits, exactly once. */
+export async function unlockResult(userId: string, resultId: string) {
+  if (!/^[a-f0-9]{24}$/.test(resultId)) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+  const cfg = await getConfig("search")
+  return withTransaction(async (tx) => {
+    const r = await tx.searchResult.findUnique({ where: { id: resultId } })
+    if (!r || r.userId !== userId) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+    if (r.visibility === "UNLOCKED") return r
+    const cost = r.isDemo ? 0 : cfg.unlockCostCredits
+    const moved = await tx.searchResult.updateMany({
+      where: { id: resultId, visibility: "PREVIEW" },
+      data: { visibility: "UNLOCKED", unlockedAt: new Date(), chargedCredits: cost },
+    })
+    if (moved.count !== 1) return tx.searchResult.findUniqueOrThrow({ where: { id: resultId } })
+    if (cost > 0) {
+      await applyCreditChange(
+        { userId, type: "UNLOCK", availableDelta: -cost, idempotencyKey: `unlock:${resultId}`, referenceType: "SearchResult", referenceId: resultId },
+        tx,
+      )
+    }
+    return tx.searchResult.findUniqueOrThrow({ where: { id: resultId } })
+  })
+}

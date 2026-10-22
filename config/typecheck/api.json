@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "../../next-env.d.ts",
+    "../../server/**/*.ts",
+    "../../worker/**/*.ts",
+    "../../prisma/**/*.ts",
+    "../../scripts/**/*.ts",
+    "../../tests/**/*.ts",
+    "../../app/api/**/*.ts",
+    "../../lib/**/*.ts",
+    "../../types/**/*.d.ts",
+    "../../middleware.ts",
+    "../../hooks/**/*.ts",
+    "../../utils/**/*.ts"
+  ]
+}

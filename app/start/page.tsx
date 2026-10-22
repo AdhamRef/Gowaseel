@@ -1,0 +1,38 @@
+import type { Metadata } from "next"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth"
+import { BRAND, ONBOARDING, getIndustry } from "@/content/copy"
+import { getCategory } from "@/server/taxonomy/categories"
+import { getCity, getGovernorate } from "@/server/taxonomy/geo"
+import { StartFlow, type StartSeed } from "@/components/funnel/start-flow"
+
+export const metadata: Metadata = {
+  title: ONBOARDING.title,
+  description: `جهّز أول حملة على ${BRAND.ar} في دقيقة: قولنا بتبيع إيه ولمين وفين، وشوف شكل النتايج قبل ما تعمل حساب.`,
+  alternates: { canonical: "/start" },
+}
+
+type SP = Record<string, string | string[] | undefined>
+const one = (v: string | string[] | undefined, max: number) => {
+  const s = (Array.isArray(v) ? v[0] : v)?.trim().replace(/\s+/g, " ")
+  return s ? s.slice(0, max) : null
+}
+
+/** Validate URL seeds (industry pages, ?q=, deep links) — anything unknown is dropped. */
+function parseSeed(sp: SP): StartSeed {
+  const industry = getIndustry(one(sp.industry, 60))?.slug ?? null
+  const offer = one(sp.offer, 300) ?? one(sp.q, 300)
+  const cat = one(sp.category, 64)
+  const categoryKey = cat && getCategory(cat) ? cat : null
+  const keywords = categoryKey ? null : one(sp.keywords, 120)
+  const gov = one(sp.gov, 64)
+  const governorateKey = gov && getGovernorate(gov) ? gov : null
+  const city = one(sp.city, 64)
+  const cityKey = governorateKey && city && getCity(governorateKey, city) ? city : null
+  return { industry, offer: offer && offer.length >= 3 ? offer : null, categoryKey, keywords: keywords && keywords.length >= 2 ? keywords : null, governorateKey, cityKey }
+}
+
+export default async function StartPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const [sp, session] = await Promise.all([searchParams, getServerSession(authOptions)])
+  return <StartFlow seed={parseSeed(sp)} signedIn={!!session?.user} />
+}

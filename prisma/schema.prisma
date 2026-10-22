@@ -1,0 +1,1122 @@
+// Gowasel — Prisma schema (MongoDB)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String  @db.ObjectId
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  sessionToken String   @unique
+  userId       String   @db.ObjectId
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  phone         String?
+
+  // Set once the user has picked a journey (individual / business).
+  hasCompletedOnboarding Boolean        @default(false)
+  primaryIntent          SearchIntent?
+  accountStatus          AccountStatus?
+  deletedAt              DateTime?
+  lastLoginAt            DateTime?
+
+  /// Phase 6: first/last-touch marketing attribution captured at signup (UTM params only, no PII).
+  attribution Json?
+
+  role      Role     @default(CLIENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts  Account[]
+  sessions  Session[]
+  auditLogs AuditLog[]
+  wallet    Wallet?
+
+  @@map("users")
+}
+
+model VerificationToken {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model AuditLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  entity    String
+  entityId  String
+  action    String
+  meta      Json?
+  createdAt DateTime @default(now())
+  actorRole String?
+  ipHash    String?
+
+  // Optional: worker/system actions have no human actor.
+  byUserId String? @db.ObjectId
+  byUser   User?   @relation(fields: [byUserId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+// OPERATOR = support staff (read-only access to most admin data).
+enum Role {
+  CLIENT
+  OPERATOR
+  ADMIN
+}
+
+// =====================================================================
+// GOWASEL SAAS — Business Discovery platform
+// Notes:
+//  * MongoDB has no relational migrations: apply with `prisma db push`.
+//  * Optional fields are never @unique (MongoDB indexes missing values as
+//    null, so multiple documents without the field would collide).
+//  * Customer-facing money is integer minor units (piastres). Vendor cost
+//    estimates are floats in vendor currency plus an EGP equivalent.
+// =====================================================================
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum SearchIntent {
+  INDIVIDUAL
+  BUSINESS
+}
+
+// ---------------------------- Credits -------------------------------
+
+model Wallet {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String   @unique @db.ObjectId
+  user              User     @relation(fields: [userId], references: [id])
+  availableCredits  Int      @default(0)
+  reservedCredits   Int      @default(0)
+  // AI-insight and deep-research allowances (granted by packages). Old
+  // wallets have no value: read with `?? 0`.
+  aiAvailable       Int?
+  aiReserved        Int?
+  researchAvailable Int?
+  researchReserved  Int?
+  trialPreviewsUsed Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("wallets")
+}
+
+enum CreditTxType {
+  PURCHASE
+  COURSE_GRANT
+  TRIAL_GRANT
+  RESERVE
+  CAPTURE
+  RELEASE
+  REFUND
+  ADMIN_ADJUSTMENT
+  UNLOCK
+}
+
+// Immutable ledger. `amount` = signed change to availableCredits,
+// `reservedDelta` = signed change to reservedCredits.
+model CreditTransaction {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String       @db.ObjectId
+  type           CreditTxType
+  // LEAD (missing on pre-Phase-1 rows) | AI_INSIGHT | DEEP_RESEARCH
+  unit           String?
+  amount         Int
+  reservedDelta  Int          @default(0)
+  availableAfter Int
+  reservedAfter  Int
+  idempotencyKey String       @unique
+  referenceType  String?
+  referenceId    String?
+  reason         String?
+  metadata       Json?
+  createdById    String?      @db.ObjectId
+  createdAt      DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("credit_transactions")
+}
+
+// ---------------------------- Search --------------------------------
+
+enum SearchJobStatus {
+  QUEUED
+  RUNNING
+  PARTIAL
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum SearchJobMode {
+  PAID
+  PREVIEW
+}
+
+model SearchJob {
+  id               String          @id @default(auto()) @map("_id") @db.ObjectId
+  userId           String          @db.ObjectId
+  intent           SearchIntent
+  mode             SearchJobMode   @default(PAID)
+  filters          Json
+  queryHash        String
+  requestedCount   Int
+  estimatedCost    Int
+  reservedCredits  Int             @default(0)
+  actualCharged    Int             @default(0)
+  releasedCredits  Int             @default(0)
+  fulfilledCount   Int             @default(0)
+  rawCount         Int             @default(0)
+  duplicateCount   Int             @default(0)
+  rejectedCount    Int             @default(0)
+  cacheHits        Int             @default(0)
+  status           SearchJobStatus @default(QUEUED)
+  progress         Int             @default(0)
+  idempotencyKey   String          @unique
+  errorCode        String?
+  errorMessage     String?
+  attempts         Int             @default(0)
+  cancelRequested  Boolean         @default(false)
+  isDemo           Boolean         @default(false)
+  providerSnapshot Json
+  providerMetrics  Json?
+  costEstimateEgp  Float           @default(0)
+  costActualEgp    Float           @default(0)
+
+  // Phase 1 — prospecting campaign. Missing productMode = BASIC.
+  productMode       String? // BASIC | AI_PROSPECTING
+  campaignName      String?
+  businessProfileId String? @db.ObjectId
+  offerOverride     String?
+  // AI phase: NONE | PENDING | RUNNING | COMPLETED | PARTIAL | FAILED | SKIPPED
+  aiStatus          String?
+  aiRequested       Int?
+  aiReserved        Int?
+  aiDelivered       Int?
+  aiCharged         Int?
+  aiReleased        Int?
+  researchRequested Int?
+  researchReserved  Int?
+  researchDelivered Int?
+  researchCharged   Int?
+  researchReleased  Int?
+  aiCostEgp         Float?
+  aiErrorMessage    String?
+  aiLockedUntil     DateTime?
+  aiStartedAt       DateTime?
+  aiFinishedAt      DateTime?
+
+  lockedBy         String?
+  lockedUntil      DateTime?
+  queuedAt         DateTime        @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  results SearchResult[]
+  events  SearchJobEvent[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([queryHash, createdAt])
+  @@index([aiStatus])
+  @@index([businessProfileId])
+  @@map("search_jobs")
+}
+
+model SearchJobEvent {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  jobId     String    @db.ObjectId
+  job       SearchJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  type      String
+  message   String
+  data      Json?
+  createdAt DateTime  @default(now())
+
+  @@index([jobId, createdAt])
+  @@map("search_job_events")
+}
+
+enum ResultVisibility {
+  PREVIEW
+  UNLOCKED
+}
+
+model SearchResult {
+  id             String           @id @default(auto()) @map("_id") @db.ObjectId
+  searchJobId    String           @db.ObjectId
+  job            SearchJob        @relation(fields: [searchJobId], references: [id], onDelete: Cascade)
+  userId         String           @db.ObjectId
+  businessId     String           @db.ObjectId
+  business       Business         @relation(fields: [businessId], references: [id])
+  visibility     ResultVisibility
+  position       Int
+  chargedCredits Int              @default(0)
+  fromCache      Boolean          @default(false)
+  isDemo         Boolean          @default(false)
+  deliveredAt    DateTime         @default(now())
+  unlockedAt     DateTime?
+  // Lightweight prospecting status (not a CRM). Missing = NEW.
+  // NEW | SAVED | CONTACTED | INTERESTED | NOT_INTERESTED
+  prospectStatus  String?
+  statusUpdatedAt DateTime?
+
+  @@unique([searchJobId, businessId])
+  @@index([userId, prospectStatus])
+  @@index([userId, deliveredAt])
+  @@index([searchJobId, position])
+  @@map("search_results")
+}
+
+// ---------------------------- Businesses ----------------------------
+
+enum BusinessStatus {
+  ACTIVE
+  CLOSED
+  SUPPRESSED
+  MERGED
+}
+
+model Business {
+  id                String         @id @default(auto()) @map("_id") @db.ObjectId
+  uid               String         @unique
+  displayName       String
+  normalizedName    String
+  categoryKey       String?
+  rawCategories     String[]
+  governorateKey    String?
+  cityKey           String?
+  districtKey       String?
+  address           String?
+  lat               Float?
+  lng               Float?
+  website           String?
+  domain            String?
+  phones            String[]
+  emails            String[]
+  socialLinks       String[]
+  coverageScore     Int            @default(0)
+  primarySource     String
+  exportAllowed     Boolean        @default(false)
+  reuseAllowed      Boolean        @default(false)
+  displayRestricted Boolean        @default(false)
+  isDemo            Boolean        @default(false)
+  status            BusinessStatus @default(ACTIVE)
+  mergedIntoId      String?        @db.ObjectId
+  lastCheckedAt     DateTime       @default(now())
+  freshUntil        DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  identifiers BusinessIdentifier[]
+  externalIds BusinessExternalId[]
+  evidence    BusinessEvidence[]
+  results     SearchResult[]
+
+  @@index([categoryKey, governorateKey, cityKey])
+  @@index([domain])
+  @@index([phones])
+  @@index([normalizedName])
+  @@index([isDemo, status])
+  @@map("businesses")
+}
+
+// Reliable source identifiers (place id, vendor id): unique per source.
+model BusinessExternalId {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  source     String
+  externalId String
+  businessId String   @db.ObjectId
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([source, externalId])
+  @@index([businessId])
+  @@map("business_external_ids")
+}
+
+// Non-unique matching signals (a phone/domain may be shared by branches).
+model BusinessIdentifier {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  businessId String   @db.ObjectId
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  kind       String // PHONE | DOMAIN
+  value      String
+  source     String
+  confidence Float    @default(0.5)
+  createdAt  DateTime @default(now())
+
+  @@unique([businessId, kind, value])
+  @@index([kind, value])
+  @@map("business_identifiers")
+}
+
+model BusinessEvidence {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  businessId    String    @db.ObjectId
+  business      Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  field         String
+  value         String?
+  source        String
+  sourceRef     String?
+  capturedAt    DateTime  @default(now())
+  lastCheckedAt DateTime  @default(now())
+  confidence    Float     @default(0.5)
+  permittedUses String[] // DISPLAY | EXPORT | REUSE | CACHE
+  expiresAt     DateTime?
+  rightsNote    String?
+  searchJobId   String?   @db.ObjectId
+
+  @@index([businessId, field])
+  @@index([expiresAt])
+  @@map("business_evidence")
+}
+
+model BusinessMergeCandidate {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  existingBusinessId String    @db.ObjectId
+  incomingBusinessId String    @db.ObjectId
+  score              Float
+  signals            Json
+  status             String    @default("PENDING") // PENDING | MERGED | KEPT_DISTINCT
+  searchJobId        String?   @db.ObjectId
+  reviewedById       String?   @db.ObjectId
+  reviewedAt         DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@unique([existingBusinessId, incomingBusinessId])
+  @@index([status, createdAt])
+  @@map("business_merge_candidates")
+}
+
+// ---------------------------- Providers -----------------------------
+
+enum RightsStatus {
+  UNREVIEWED
+  APPROVED
+  RESTRICTED
+  BLOCKED
+}
+
+enum ProviderHealth {
+  UNKNOWN
+  HEALTHY
+  DEGRADED
+  DOWN
+}
+
+enum CircuitState {
+  CLOSED
+  OPEN
+  HALF_OPEN
+}
+
+model SourceProvider {
+  id                   String         @id @default(auto()) @map("_id") @db.ObjectId
+  key                  String         @unique
+  adapterKey           String
+  name                 String
+  enabled              Boolean        @default(false)
+  isDemo               Boolean        @default(false)
+  priority             Int            @default(100)
+  permittedUses        String[]
+  rightsStatus         RightsStatus   @default(UNREVIEWED)
+  rightsReviewedAt     DateTime?
+  rightsNotes          String?
+  // Name of the env var that holds the secret. Secrets are NEVER stored here.
+  credentialEnvVar     String?
+  supportedIntents     String[]
+  supportedCategories  String[]
+  supportedRegions     String[]
+  currency             String         @default("USD")
+  // { perRun, perQuery, perRawRecord, perDetailCall, perEnrichmentCall, fixedMinimum }
+  costModel            Json
+  fxRateToEgp          Float          @default(1)
+  fxRateUpdatedAt      DateTime?
+  maxRecordsPerRequest Int            @default(20)
+  concurrency          Int            @default(1)
+  rateLimitPerMinute   Int            @default(30)
+  timeoutMs            Int            @default(30000)
+  retryCount           Int            @default(2)
+  dailySpendCapEgp     Float          @default(0)
+  monthlySpendCapEgp   Float          @default(0)
+  maxSpendPerJobEgp    Float          @default(0)
+  fallbackEligible     Boolean        @default(true)
+  freshnessDays        Int            @default(30)
+  minQualityScore      Int            @default(0)
+  requiredFields       String[]
+  health               ProviderHealth @default(UNKNOWN)
+  lastHealthCheckAt    DateTime?
+  lastHealthMessage    String?
+  lastLatencyMs        Int?
+  circuitState         CircuitState   @default(CLOSED)
+  circuitOpenedUntil   DateTime?
+  consecutiveFailures  Int            @default(0)
+  configVersion        Int            @default(1)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  @@map("source_providers")
+}
+
+model ProviderConfigVersion {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  providerKey String
+  version     Int
+  snapshot    Json
+  changedById String?  @db.ObjectId
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@unique([providerKey, version])
+  @@map("provider_config_versions")
+}
+
+enum RoutingMode {
+  MANUAL_PRIMARY
+  CHEAPEST_ELIGIBLE
+  QUALITY_FIRST
+  AUTO_BALANCED
+}
+
+model ProviderRoutingPolicy {
+  id                          String      @id @default(auto()) @map("_id") @db.ObjectId
+  key                         String      @unique
+  mode                        RoutingMode @default(MANUAL_PRIMARY)
+  primaryProviderKey          String?
+  fallbackChain               String[]
+  useCacheFirst               Boolean     @default(true)
+  killSwitch                  Boolean     @default(false)
+  targetGrossMarginPct        Float       @default(60)
+  maxInternalCostPerRecordEgp Float       @default(0.5)
+  infraCostPerRecordEgp       Float       @default(0.02)
+  paymentCostPct              Float       @default(0)
+  globalDailySpendCapEgp      Float       @default(0)
+  version                     Int         @default(1)
+  updatedById                 String?     @db.ObjectId
+  createdAt                   DateTime    @default(now())
+  updatedAt                   DateTime    @updatedAt
+
+  @@map("provider_routing_policies")
+}
+
+model RoutingPolicyVersion {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  policyKey   String
+  version     Int
+  snapshot    Json
+  changedById String?  @db.ObjectId
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@unique([policyKey, version])
+  @@map("routing_policy_versions")
+}
+
+enum CostEventKind {
+  ESTIMATE
+  USAGE
+  INVOICE
+  BENCHMARK
+}
+
+// Immutable cost history. USAGE = computed from the configured formula after
+// a real call. INVOICE = vendor-billed amount entered by an admin.
+model ProviderCostEvent {
+  id                   String        @id @default(auto()) @map("_id") @db.ObjectId
+  providerKey          String
+  kind                 CostEventKind
+  searchJobId          String?       @db.ObjectId
+  requestCount         Int           @default(0)
+  rawCount             Int           @default(0)
+  uniqueQualifiedCount Int           @default(0)
+  duplicateCount       Int           @default(0)
+  unusableCount        Int           @default(0)
+  errorCount           Int           @default(0)
+  cacheHits            Int           @default(0)
+  detailCalls          Int           @default(0)
+  enrichmentCalls      Int           @default(0)
+  retries              Int           @default(0)
+  costVendor           Float         @default(0)
+  currency             String
+  fxRateToEgp          Float
+  costEgp              Float         @default(0)
+  latencyMs            Int?
+  configVersion        Int?
+  note                 String?
+  createdById          String?       @db.ObjectId
+  createdAt            DateTime      @default(now())
+
+  @@index([providerKey, createdAt])
+  @@index([searchJobId])
+  @@index([kind, createdAt])
+  @@map("provider_cost_events")
+}
+
+// ---------------------------- Payments ------------------------------
+
+enum PaymentKind {
+  CREDITS
+  COURSE
+}
+
+enum PaymentOrderStatus {
+  AWAITING_TRANSFER
+  PENDING_REVIEW
+  NEEDS_INFO
+  APPROVED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+model CreditPackage {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String   @unique
+  name        String
+  description String?
+  priceMinor  Int
+  currency    String   @default("EGP")
+  credits     Int
+  // Phase 1 allowances; missing on old packages = 0 / export allowed.
+  aiInsights    Int?
+  deepResearch  Int?
+  exportAllowed Boolean?
+  enabled     Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("credit_packages")
+}
+
+model PaymentOrder {
+  id                        String             @id @default(auto()) @map("_id") @db.ObjectId
+  reference                 String             @unique
+  userId                    String             @db.ObjectId
+  provider                  String             @default("VODAFONE_CASH_MANUAL")
+  kind                      PaymentKind
+  packageId                 String?            @db.ObjectId
+  courseId                  String?            @db.ObjectId
+  itemSnapshot              Json
+  amountMinor               Int
+  currency                  String             @default("EGP")
+  creditsQuantity           Int                @default(0)
+  aiInsightsQuantity        Int?
+  deepResearchQuantity      Int?
+  includedCourseCredits     Int                @default(0)
+  destinationNumberSnapshot String
+  recipientNameSnapshot     String
+  instructionsSnapshot      String
+  status                    PaymentOrderStatus @default(AWAITING_TRANSFER)
+  idempotencyKey            String             @unique
+  /// Phase 6: attribution + consent snapshot at checkout (UTM params, consent flags, Meta browser ids).
+  attribution               Json?
+  fulfillmentIdempotencyKey String             @unique
+  expiresAt                 DateTime
+  submissionCount           Int                @default(0)
+  flags                     String[]
+  reviewedById              String?            @db.ObjectId
+  reviewedAt                DateTime?
+  approvedAt                DateTime?
+  fulfilledAt               DateTime?
+  rejectionReason           String?
+  infoRequest               String?
+  verifiedAmountMinor       Int?
+  verifiedExternalReference String?
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
+
+  submissions ManualPaymentSubmission[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("payment_orders")
+}
+
+enum SubmissionStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  NEEDS_INFO
+  SUPERSEDED
+}
+
+model ManualPaymentSubmission {
+  id                        String           @id @default(auto()) @map("_id") @db.ObjectId
+  orderId                   String           @db.ObjectId
+  order                     PaymentOrder     @relation(fields: [orderId], references: [id])
+  userId                    String           @db.ObjectId
+  version                   Int
+  paymentMethod             String           @default("VODAFONE_CASH")
+  expectedAmountMinor       Int
+  destinationNumberSnapshot String
+  senderNumber              String?
+  customerReference         String?
+  screenshotStorageKey      String
+  screenshotSha256          String
+  screenshotMime            String
+  screenshotBytes           Int
+  screenshotWidth           Int?
+  screenshotHeight          Int?
+  screenshotDeletedAt       DateTime?
+  status                    SubmissionStatus @default(PENDING_REVIEW)
+  flags                     String[]
+  submittedAt               DateTime         @default(now())
+  reviewedById              String?          @db.ObjectId
+  reviewedAt                DateTime?
+  adminNotes                String?
+  rejectionReason           String?
+
+  @@unique([orderId, version])
+  @@index([screenshotSha256])
+  @@index([customerReference])
+  @@index([status, submittedAt])
+  @@map("manual_payment_submissions")
+}
+
+// Admin-verified wallet transaction references; uniqueness enforced here.
+model VerifiedTransferReference {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  reference   String   @unique
+  orderId     String   @db.ObjectId
+  createdById String   @db.ObjectId
+  createdAt   DateTime @default(now())
+
+  @@map("verified_transfer_references")
+}
+
+// Reserved for a future automatic gateway (webhook dedupe/audit).
+model PaymentEvent {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  providerEventId String   @unique
+  provider        String
+  orderId         String?  @db.ObjectId
+  type            String
+  payloadDigest   String
+  result          String
+  processedAt     DateTime @default(now())
+
+  @@map("payment_events")
+}
+
+model EntitlementGrant {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String   @db.ObjectId
+  kind           String // COURSE_ACCESS | COURSE_CREDITS | PACKAGE_CREDITS | ADMIN_GRANT
+  courseId       String?  @db.ObjectId
+  orderId        String?  @db.ObjectId
+  credits        Int      @default(0)
+  idempotencyKey String   @unique
+  grantedById    String?  @db.ObjectId
+  note           String?
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("entitlement_grants")
+}
+
+// ---------------------------- Course --------------------------------
+
+model Course {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug            String   @unique
+  title           String
+  subtitle        String?
+  description     String?
+  priceMinor      Int
+  currency        String   @default("EGP")
+  includedCredits Int      @default(50)
+  published       Boolean  @default(false)
+  checkoutEnabled Boolean  @default(true)
+  instructorName  String?
+  instructorBio   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  modules CourseModule[]
+  lessons Lesson[]
+
+  @@map("courses")
+}
+
+model CourseModule {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  courseId    String   @db.ObjectId
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  track       String   @default("COMMON") // COMMON | EMPLOYMENT | FREELANCE_BUSINESS
+  order       Int
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons Lesson[]
+
+  @@index([courseId, order])
+  @@map("course_modules")
+}
+
+model Lesson {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  courseId      String       @db.ObjectId
+  course        Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleId      String       @db.ObjectId
+  module        CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  slug          String
+  title         String
+  summary       String?
+  kind          String       @default("TEXT") // TEXT | VIDEO
+  body          String?
+  videoUrl      String?
+  templateUrl   String?
+  exercise      String?
+  checklist     String[]
+  durationMin   Int?
+  order         Int
+  published     Boolean      @default(false)
+  isFreePreview Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  progress LessonProgress[]
+
+  @@unique([courseId, slug])
+  @@index([moduleId, order])
+  @@map("lessons")
+}
+
+model CourseEnrollment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  courseId  String   @db.ObjectId
+  orderId   String?  @db.ObjectId
+  source    String // PAID_ORDER | ADMIN_GRANT
+  status    String   @default("ACTIVE") // ACTIVE | REVOKED
+  createdAt DateTime @default(now())
+
+  @@unique([userId, courseId])
+  @@map("course_enrollments")
+}
+
+model LessonProgress {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String    @db.ObjectId
+  courseId       String    @db.ObjectId
+  lessonId       String    @db.ObjectId
+  lesson         Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt    DateTime?
+  checklistState Json?
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId, courseId])
+  @@map("lesson_progress")
+}
+
+// ---------------------------- Lists & exports -----------------------
+
+model SavedList {
+  id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String          @db.ObjectId
+  name        String
+  description String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  items       SavedListItem[]
+
+  @@index([userId, createdAt])
+  @@map("saved_lists")
+}
+
+model SavedListItem {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  listId         String    @db.ObjectId
+  list           SavedList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  userId         String    @db.ObjectId
+  businessId     String    @db.ObjectId
+  searchResultId String    @db.ObjectId
+  note           String?
+  createdAt      DateTime  @default(now())
+
+  @@unique([listId, businessId])
+  @@map("saved_list_items")
+}
+
+enum ExportStatus {
+  PENDING
+  READY
+  FAILED
+  EXPIRED
+}
+
+model ExportJob {
+  id                String       @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String       @db.ObjectId
+  searchJobId       String?      @db.ObjectId
+  listId            String?      @db.ObjectId
+  format            String // CSV | XLSX
+  status            ExportStatus @default(PENDING)
+  storageKey        String?
+  rowCount          Int          @default(0)
+  excludedCount     Int          @default(0)
+  includedResultIds String[]
+  error             String?
+  expiresAt         DateTime
+  createdAt         DateTime     @default(now())
+  completedAt       DateTime?
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("export_jobs")
+}
+
+// ---------------------------- Platform ------------------------------
+
+model SuppressionEntry {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  kind             String // PHONE | DOMAIN | EMAIL | BUSINESS_UID
+  value            String
+  reason           String?
+  source           String // OPT_OUT_REQUEST | ADMIN
+  requesterContact String?
+  createdById      String?  @db.ObjectId
+  createdAt        DateTime @default(now())
+
+  @@unique([kind, value])
+  @@map("suppression_entries")
+}
+
+model AdminConfig {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String   @unique
+  value       Json
+  version     Int      @default(1)
+  updatedById String?  @db.ObjectId
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@map("admin_config")
+}
+
+model AdminConfigVersion {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String
+  version     Int
+  value       Json
+  changedById String?  @db.ObjectId
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@unique([key, version])
+  @@map("admin_config_versions")
+}
+
+model Notification {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
+  type      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model RateLimitBucket {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  key         String   @unique
+  count       Int      @default(0)
+  windowStart DateTime
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+  @@map("rate_limit_buckets")
+}
+
+model ContactMessage {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String
+  topic     String // GENERAL | SUPPORT | OPT_OUT | PRIVACY | PAYMENT_DISPUTE
+  message   String
+  userId    String?  @db.ObjectId
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@map("contact_messages")
+}
+
+// =====================================================================
+// PHASE 1 — AI-assisted prospecting
+// =====================================================================
+
+// What the customer sells and who they want to reach. Reused across campaigns.
+model BusinessProfile {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId             String    @db.ObjectId
+  businessName       String
+  industry           String?
+  website            String?
+  description        String?
+  services           String[]
+  mainOffer          String
+  idealCustomers     String?
+  targetCategories   String[]
+  targetGovernorates String[]
+  targetCities       String[]
+  notes              String?
+  isDefault          Boolean   @default(false)
+  archivedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@map("business_profiles")
+}
+
+// Opportunity analysis + outreach suggestion for ONE business in ONE campaign.
+// Customer-specific by design: never shared across customers or offers.
+model OpportunityInsight {
+  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
+  searchJobId         String   @db.ObjectId
+  userId              String   @db.ObjectId
+  businessId          String   @db.ObjectId
+  businessProfileId   String?  @db.ObjectId
+  fingerprint         String
+  opportunityAngle    String
+  relevanceReason     String
+  suggestedService    String
+  conversationAngle   String
+  whatsappMessage     String
+  emailSubject        String?
+  emailOpening        String?
+  evidence            Json // [{ claim, sourceUrl?, evidenceType: OBSERVED | INDUSTRY_INFERENCE }]
+  limitations         String[]
+  insufficientEvidence Boolean @default(false)
+  // Customer's own edit of the suggested message (null = unedited).
+  whatsappEdited      String?
+  emailEdited         String?
+  model               String
+  promptVersion       String
+  isMock              Boolean  @default(false)
+  fromCache           Boolean  @default(false)
+  generatedAt         DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([searchJobId, businessId])
+  @@index([userId, fingerprint])
+  @@index([userId, generatedAt])
+  @@map("opportunity_insights")
+}
+
+// One row per AI API call (batch). Cost is computed from admin-configured prices.
+model AiUsageEvent {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  searchJobId  String?  @db.ObjectId
+  userId       String?  @db.ObjectId
+  feature      String // OPPORTUNITY_BATCH | OPPORTUNITY_SINGLE
+  model        String
+  batchSize    Int      @default(1)
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  costUsd      Float    @default(0)
+  costEgp      Float    @default(0)
+  latencyMs    Int?
+  success      Boolean
+  errorCode    String?
+  isMock       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([searchJobId])
+  @@map("ai_usage_events")
+}
+
+/// Phase 6 — first-party funnel analytics. No PII: ids, enum-like names and short labels only.
+model AnalyticsEvent {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  /// Exactly-once key: "<event>:<entity id>" for server events, random for client events.
+  dedupeKey   String   @unique
+  /// "client" (browser, analytics consent) | "server" (business records).
+  source      String
+  anonymousId String?
+  userId      String?  @db.ObjectId
+  sessionId   String?
+  path        String?
+  props       Json?
+  utm         Json?
+  variants    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([anonymousId])
+  @@index([userId, createdAt])
+  @@map("analytics_events")
+}
+
+/// Phase 6 — ad spend entered manually by admins (cost per approved customer).
+model AdSpend {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  day         DateTime
+  /// utm_source it belongs to (e.g. "facebook"), or "all".
+  source      String
+  amountMinor Int
+  note        String?
+  createdById String   @db.ObjectId
+  createdAt   DateTime @default(now())
+
+  @@index([day])
+  @@map("ad_spend")
+}

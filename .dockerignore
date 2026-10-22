@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.mongo-test
+.storage
+.storage-test
+backups
+uploads
+test-results
+playwright-report
+*.log
+_legacy
+.mongo-preview
+.storage-preview

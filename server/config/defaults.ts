@@ -1,0 +1,139 @@
+import { z } from "zod"
+
+/**
+ * Admin-configurable settings with safe defaults. Values live in the
+ * AdminConfig collection (versioned + audited); these defaults apply until an
+ * admin saves a value. All prices/credits here are business hypotheses.
+ */
+
+export const searchConfigSchema = z.object({
+  creditsPerRecord: z.number().int().min(1).max(100),
+  unlockCostCredits: z.number().int().min(1).max(100),
+  maxRequestedPerJob: z.number().int().min(1).max(5000),
+  maxActiveJobsPerUser: z.number().int().min(1).max(20),
+  maxJobsPerUserPerDay: z.number().int().min(1).max(1000),
+  trialPreviewLimit: z.number().int().min(0).max(100),
+  // A record is "qualified" when it has at least one of these fields.
+  qualificationAnyOf: z.array(z.enum(["phone", "website", "email"])).min(1),
+  minCoverageScore: z.number().int().min(0).max(100),
+  exportExpiryHours: z.number().int().min(1).max(24 * 30),
+  maxExportsPerUserPerDay: z.number().int().min(1).max(500),
+  enrichmentEnabled: z.boolean(),
+  cacheFreshnessDays: z.number().int().min(1).max(365),
+  evidenceRetentionDays: z.number().int().min(1).max(3650),
+})
+export type SearchConfig = z.infer<typeof searchConfigSchema>
+
+export const DEFAULT_SEARCH_CONFIG: SearchConfig = {
+  creditsPerRecord: 1,
+  unlockCostCredits: 1,
+  maxRequestedPerJob: 500,
+  maxActiveJobsPerUser: 2,
+  maxJobsPerUserPerDay: 30,
+  trialPreviewLimit: 10,
+  qualificationAnyOf: ["phone", "website"],
+  minCoverageScore: 0,
+  exportExpiryHours: 24,
+  maxExportsPerUserPerDay: 20,
+  enrichmentEnabled: false,
+  cacheFreshnessDays: 30,
+  evidenceRetentionDays: 180,
+}
+
+export const vodafoneCashConfigSchema = z.object({
+  enabled: z.boolean(),
+  destinationNumber: z.string().max(32),
+  recipientName: z.string().max(120),
+  instructionsAr: z.string().max(4000),
+  supportTextAr: z.string().max(1000),
+  orderExpiryHours: z.number().int().min(1).max(24 * 14),
+  maxScreenshotBytes: z.number().int().min(50_000).max(15_000_000),
+  maxScreenshotDimension: z.number().int().min(200).max(12_000),
+  allowedMimeTypes: z.array(z.enum(["image/jpeg", "image/png", "image/webp"])).min(1),
+  maxSubmissionsPerOrder: z.number().int().min(1).max(20),
+  screenshotRetentionDays: z.number().int().min(1).max(3650),
+})
+export type VodafoneCashConfig = z.infer<typeof vodafoneCashConfigSchema>
+
+// No real wallet number is committed. Checkout stays disabled until an admin
+// configures the number in /admin/settings.
+export const DEFAULT_VODAFONE_CASH_CONFIG: VodafoneCashConfig = {
+  enabled: false,
+  destinationNumber: "",
+  recipientName: "",
+  instructionsAr:
+    "١. افتح تطبيق فودافون كاش أو اطلب ‎*9*7#‎.\n" +
+    "٢. اختار «تحويل أموال» وحوّل المبلغ المطلوب بالظبط للرقم الظاهر.\n" +
+    "٣. خد سكرين شوت لرسالة أو شاشة التأكيد.\n" +
+    "٤. ارجع لصفحة الطلب وارفع الصورة واكتب رقم العملية لو موجود.\n" +
+    "التفعيل بيتم بعد مراجعة يدوية من فريقنا، مش أوتوماتيك.",
+  supportTextAr: "لو عندك مشكلة في الدفع، ابعتلنا من صفحة «تواصل معانا» واكتب رقم الطلب.",
+  orderExpiryHours: 72,
+  maxScreenshotBytes: 5_000_000,
+  maxScreenshotDimension: 8000,
+  allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+  maxSubmissionsPerOrder: 5,
+  screenshotRetentionDays: 180,
+}
+
+/**
+ * AI opportunity engine. The API key is NEVER stored here: it is read from
+ * the `OPENAI_API_KEY` env var on the server. Prices are per 1M tokens in
+ * USD and must be checked against the vendor's current price list.
+ */
+export const aiConfigSchema = z.object({
+  enabled: z.boolean(),
+  model: z.string().min(1).max(80),
+  apiBaseUrl: z.string().url().max(200),
+  inputPricePer1MUsd: z.number().min(0).max(1000),
+  outputPricePer1MUsd: z.number().min(0).max(1000),
+  usdToEgp: z.number().min(1).max(1000),
+  maxOutputTokensPerLead: z.number().int().min(100).max(4000),
+  batchSize: z.number().int().min(1).max(20),
+  timeoutMs: z.number().int().min(5_000).max(180_000),
+  retryCount: z.number().int().min(0).max(3),
+  // 0 = no cap. Checked before every call; projected cost uses the token caps.
+  maxCostPerCampaignEgp: z.number().min(0),
+  dailyBudgetEgp: z.number().min(0),
+  monthlyBudgetEgp: z.number().min(0),
+  maxLeadsPerCampaign: z.number().int().min(1).max(1000),
+  deepResearchEnabled: z.boolean(),
+  maxDeepResearchPerCampaign: z.number().int().min(0).max(200),
+  // Demo campaigns (fixture data) get a clearly-labelled template insight.
+  mockForDemo: z.boolean(),
+})
+export type AiConfig = z.infer<typeof aiConfigSchema>
+
+export const DEFAULT_AI_CONFIG: AiConfig = {
+  enabled: false,
+  model: "gpt-5-mini",
+  apiBaseUrl: "https://api.openai.com/v1",
+  inputPricePer1MUsd: 0.25,
+  outputPricePer1MUsd: 2,
+  usdToEgp: 50,
+  maxOutputTokensPerLead: 900,
+  batchSize: 5,
+  timeoutMs: 90_000,
+  retryCount: 1,
+  maxCostPerCampaignEgp: 50,
+  dailyBudgetEgp: 300,
+  monthlyBudgetEgp: 3000,
+  maxLeadsPerCampaign: 300,
+  deepResearchEnabled: true,
+  maxDeepResearchPerCampaign: 30,
+  mockForDemo: true,
+}
+
+export const CONFIG_KEYS = {
+  search: "search",
+  vodafoneCash: "payments.vodafoneCash",
+  ai: "ai",
+} as const
+
+export const CONFIG_REGISTRY = {
+  [CONFIG_KEYS.search]: { schema: searchConfigSchema, defaults: DEFAULT_SEARCH_CONFIG },
+  [CONFIG_KEYS.vodafoneCash]: { schema: vodafoneCashConfigSchema, defaults: DEFAULT_VODAFONE_CASH_CONFIG },
+  [CONFIG_KEYS.ai]: { schema: aiConfigSchema, defaults: DEFAULT_AI_CONFIG },
+} as const
+
+export type ConfigKey = keyof typeof CONFIG_REGISTRY

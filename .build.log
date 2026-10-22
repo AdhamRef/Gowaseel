@@ -1,0 +1,136 @@
+   ▲ Next.js 15.2.4
+   - Environments: .env
+   - Experiments (use with caution):
+     · cpus: 1
+     ✓ webpackMemoryOptimizations
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/51) ...
+   Generating static pages (12/51) 
+   Generating static pages (25/51) 
+   Generating static pages (38/51) 
+ ✓ Generating static pages (51/51)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                              Size  First Load JS
+┌ ○ /                                                 5.32 kB         126 kB
+├ ○ /_not-found                                         990 B         102 kB
+├ ○ /acceptable-use                                   2.26 kB         119 kB
+├ ƒ /admin                                            6.76 kB         127 kB
+├ ƒ /admin/audit                                      5.36 kB         141 kB
+├ ƒ /admin/course                                     10.2 kB         164 kB
+├ ƒ /admin/data                                       8.92 kB         160 kB
+├ ƒ /admin/jobs                                         202 B         151 kB
+├ ƒ /admin/jobs/[id]                                  3.91 kB         164 kB
+├ ƒ /admin/packages                                   9.12 kB         154 kB
+├ ƒ /admin/payments                                   8.44 kB         162 kB
+├ ƒ /admin/payments/[orderId]                         13.3 kB         159 kB
+├ ƒ /admin/privacy                                    8.21 kB         171 kB
+├ ƒ /admin/provider-costs                             8.64 kB         155 kB
+├ ƒ /admin/providers                                  19.8 kB         179 kB
+├ ƒ /admin/settings                                   11.4 kB         160 kB
+├ ƒ /admin/users                                      5.86 kB         142 kB
+├ ƒ /admin/users/[id]                                 10.3 kB         155 kB
+├ ƒ /api/account/delete                                 299 B         101 kB
+├ ƒ /api/account/export                                 299 B         101 kB
+├ ƒ /api/account/onboarding                             299 B         101 kB
+├ ƒ /api/admin/audit                                    299 B         101 kB
+├ ƒ /api/admin/contact                                  299 B         101 kB
+├ ƒ /api/admin/course                                   299 B         101 kB
+├ ƒ /api/admin/dashboard                                299 B         101 kB
+├ ƒ /api/admin/data                                     299 B         101 kB
+├ ƒ /api/admin/jobs                                     299 B         101 kB
+├ ƒ /api/admin/jobs/[id]                                299 B         101 kB
+├ ƒ /api/admin/overview                                 299 B         101 kB
+├ ƒ /api/admin/packages                                 299 B         101 kB
+├ ƒ /api/admin/payments                                 299 B         101 kB
+├ ƒ /api/admin/payments/[orderId]                       299 B         101 kB
+├ ƒ /api/admin/payments/[orderId]/screenshot/[subId]    299 B         101 kB
+├ ƒ /api/admin/provider-costs                           299 B         101 kB
+├ ƒ /api/admin/providers                                299 B         101 kB
+├ ƒ /api/admin/providers/[key]                          299 B         101 kB
+├ ƒ /api/admin/providers/[key]/health                   299 B         101 kB
+├ ƒ /api/admin/providers/[key]/rollback                 299 B         101 kB
+├ ƒ /api/admin/providers/benchmark                      299 B         101 kB
+├ ƒ /api/admin/providers/simulate                       299 B         101 kB
+├ ƒ /api/admin/routing-policy                           299 B         101 kB
+├ ƒ /api/admin/settings                                 299 B         101 kB
+├ ƒ /api/admin/suppressions                             299 B         101 kB
+├ ƒ /api/admin/users                                    299 B         101 kB
+├ ƒ /api/admin/users/[id]                               299 B         101 kB
+├ ƒ /api/auth/[...nextauth]                             299 B         101 kB
+├ ƒ /api/auth/signup                                    299 B         101 kB
+├ ƒ /api/checkout                                       299 B         101 kB
+├ ƒ /api/contact                                        299 B         101 kB
+├ ƒ /api/course                                         299 B         101 kB
+├ ƒ /api/course/lessons/[id]                            299 B         101 kB
+├ ƒ /api/course/lessons/[id]/progress                   299 B         101 kB
+├ ƒ /api/dashboard/summary                              299 B         101 kB
+├ ƒ /api/exports                                        299 B         101 kB
+├ ƒ /api/exports/[id]                                   299 B         101 kB
+├ ƒ /api/files                                          299 B         101 kB
+├ ƒ /api/health                                         299 B         101 kB
+├ ƒ /api/lists                                          299 B         101 kB
+├ ƒ /api/lists/[id]                                     299 B         101 kB
+├ ƒ /api/lists/[id]/export                              299 B         101 kB
+├ ƒ /api/lists/[id]/items                               299 B         101 kB
+├ ƒ /api/me                                             299 B         101 kB
+├ ƒ /api/notifications                                  299 B         101 kB
+├ ƒ /api/notifications/read                             299 B         101 kB
+├ ƒ /api/packages                                       299 B         101 kB
+├ ƒ /api/payments                                       299 B         101 kB
+├ ƒ /api/payments/[orderId]                             299 B         101 kB
+├ ƒ /api/payments/[orderId]/cancel                      299 B         101 kB
+├ ƒ /api/payments/[orderId]/proof                       299 B         101 kB
+├ ƒ /api/results/[id]/unlock                            299 B         101 kB
+├ ƒ /api/search/estimate                                299 B         101 kB
+├ ƒ /api/search/jobs                                    299 B         101 kB
+├ ƒ /api/search/jobs/[id]                               299 B         101 kB
+├ ƒ /api/search/jobs/[id]/cancel                        299 B         101 kB
+├ ƒ /api/search/jobs/[id]/export                        299 B         101 kB
+├ ƒ /api/search/jobs/[id]/results                       299 B         101 kB
+├ ƒ /api/search/jobs/[id]/retry                         299 B         101 kB
+├ ƒ /api/wallet                                         299 B         101 kB
+├ ƒ /api/wallet/transactions                            299 B         101 kB
+├ ƒ /auth/signin                                      1.69 kB         132 kB
+├ ƒ /auth/signup                                      2.58 kB         133 kB
+├ ƒ /contact                                          6.78 kB         137 kB
+├ ƒ /course                                           2.26 kB         119 kB
+├ ƒ /course/lessons/[id]                              2.26 kB         119 kB
+├ ƒ /dashboard                                        10.8 kB         166 kB
+├ ƒ /dashboard/billing                                  299 B         101 kB
+├ ƒ /dashboard/billing/[orderId]                      10.2 kB         156 kB
+├ ƒ /dashboard/course                                 7.91 kB         154 kB
+├ ƒ /dashboard/course/lessons/[id]                    10.7 kB         157 kB
+├ ƒ /dashboard/credits                                10.6 kB         157 kB
+├ ƒ /dashboard/jobs                                    8.6 kB         155 kB
+├ ƒ /dashboard/jobs/[id]                              8.02 kB         154 kB
+├ ƒ /dashboard/lists                                  7.29 kB         154 kB
+├ ƒ /dashboard/lists/[id]                             3.44 kB         160 kB
+├ ƒ /dashboard/results/[id]                           5.17 kB         180 kB
+├ ƒ /dashboard/search                                 14.6 kB         179 kB
+├ ƒ /dashboard/settings                               8.89 kB         164 kB
+├ ○ /for-business                                     2.26 kB         119 kB
+├ ○ /for-individuals                                  2.26 kB         119 kB
+├ ƒ /login                                              299 B         101 kB
+├ ƒ /onboarding                                       5.97 kB         164 kB
+├ ƒ /pricing                                          2.26 kB         119 kB
+├ ○ /privacy                                          2.26 kB         119 kB
+├ ƒ /register                                           299 B         101 kB
+└ ○ /terms                                            2.26 kB         119 kB
++ First Load JS shared by all                          101 kB
+  ├ chunks/1684-a21bf1cbd6d45c6c.js                   45.8 kB
+  ├ chunks/4bd1b696-b0b97db6bd17ab19.js               53.3 kB
+  └ other shared chunks (total)                          2 kB
+
+
+ƒ Middleware                                          59.1 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

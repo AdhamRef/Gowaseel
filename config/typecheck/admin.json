@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "../../next-env.d.ts",
+    "../../app/admin/**/*.tsx",
+    "../../components/admin-app/**/*.tsx",
+    "../../components/admin-console/**/*.tsx",
+    "../../types/**/*.d.ts"
+  ]
+}

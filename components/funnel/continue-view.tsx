@@ -1,0 +1,155 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { AlertCircle, ArrowLeft, Loader2, ShieldCheck } from "lucide-react"
+import { ONBOARDING } from "@/content/copy"
+import { api, ApiError } from "@/lib/client/api"
+import { clearDraft, isDraftComplete, loadDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
+import { PRIMARY_CTA, SECONDARY_CTA } from "@/components/public/home/ui"
+import { FunnelShell } from "./funnel-shell"
+
+type State = { kind: "working" } | { kind: "consent" } | { kind: "noDraft" } | { kind: "error"; message: string }
+
+const C = ONBOARDING.continue
+
+/**
+ * First stop after sign-up / sign-in from the funnel: applies the saved draft
+ * (completes onboarding, creates the business profile) and opens the builder
+ * at the next unanswered step. The visitor is never asked the questions again.
+ */
+export function ContinueView() {
+  const router = useRouter()
+  // next-auth v4 ignores update() while the session is still loading, so the draft is applied
+  // only once the session is known — otherwise the token keeps hasCompletedOnboarding=false
+  // and the middleware bounces the new customer back to /start (found by the Phase 7 journey).
+  const { status, update } = useSession()
+  const [state, setState] = useState<State>({ kind: "working" })
+  const [agree, setAgree] = useState(false)
+  const draftRef = useRef<CampaignDraft | null>(null)
+  const started = useRef(false)
+
+  const apply = useCallback(
+    async (acceptTerms?: boolean) => {
+      const d = draftRef.current
+      if (!d) return
+      setState({ kind: "working" })
+      try {
+        const res = await api<{ builderUrl: string }>("/api/funnel/apply-draft", {
+          body: {
+            offer: d.offer,
+            businessName: d.businessName,
+            seller: d.seller,
+            categoryKey: d.categoryKey,
+            keywords: d.keywords,
+            governorateKey: d.governorateKey,
+            cityKey: d.cityKey,
+            count: d.count,
+            ...(acceptTerms ? { acceptTerms: true } : {}),
+          },
+        })
+        // Refresh the JWT so the middleware sees the completed onboarding.
+        const refreshed = await update().catch(() => null)
+        if (!(refreshed as { user?: { hasCompletedOnboarding?: boolean } } | null)?.user?.hasCompletedOnboarding) {
+          // One more try (e.g. a slow session fetch); the dashboard re-checks the database anyway.
+          await update().catch(() => null)
+        }
+        clearDraft()
+        router.replace(res.builderUrl)
+      } catch (e) {
+        if (e instanceof ApiError && e.details?.needsConsent) setState({ kind: "consent" })
+        else setState({ kind: "error", message: e instanceof ApiError ? e.message : "حصل خطأ غير متوقع. جرّب تاني." })
+      }
+    },
+    [router, update],
+  )
+
+  useEffect(() => {
+    if (status !== "authenticated" || started.current) return
+    started.current = true
+    const d = loadDraft()
+    if (!d || !isDraftComplete(d)) {
+      clearDraft()
+      setState({ kind: "noDraft" })
+      return
+    }
+    draftRef.current = d
+    void apply()
+  }, [apply, status])
+
+  return (
+    <FunnelShell>
+      <div className="w-full max-w-lg pt-6 text-center sm:pt-12">
+        {state.kind === "working" ? (
+          <div role="status" aria-live="polite">
+            <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#EA2264]" aria-hidden />
+            <h1 className="mt-6 text-2xl font-extrabold text-[#0D1164]">{C.title}</h1>
+            <p className="mt-3 text-base leading-8 text-gray-600">{C.body}</p>
+          </div>
+        ) : null}
+
+        {state.kind === "consent" ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (agree) void apply(true)
+            }}
+            className="rounded-3xl border border-gray-200 bg-white p-6 text-start shadow-sm sm:p-8"
+          >
+            <ShieldCheck className="h-9 w-9 text-[#640D5F]" aria-hidden />
+            <h1 className="mt-4 text-2xl font-extrabold text-[#0D1164]">{C.consentTitle}</h1>
+            <p className="mt-2 text-base leading-8 text-gray-600">{C.consentBody}</p>
+            <label className="mt-5 flex cursor-pointer items-start gap-3 text-[0.9375rem] leading-7 text-zinc-800">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1.5 h-4 w-4 accent-[#EA2264]" />
+              <span>
+                {C.consentLabel} ·{" "}
+                <Link href="/terms" target="_blank" className="text-[#C2185B] underline-offset-2 hover:underline">
+                  الشروط
+                </Link>{" "}
+                ·{" "}
+                <Link href="/privacy" target="_blank" className="text-[#C2185B] underline-offset-2 hover:underline">
+                  الخصوصية
+                </Link>
+              </span>
+            </label>
+            <button type="submit" disabled={!agree} className={`${PRIMARY_CTA} mt-6 w-full px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50`}>
+              {C.consentCta} <ArrowLeft className="h-4 w-4" aria-hidden />
+            </button>
+          </form>
+        ) : null}
+
+        {state.kind === "noDraft" ? (
+          <div>
+            <h1 className="text-2xl font-extrabold text-[#0D1164]">{C.noDraftTitle}</h1>
+            <p className="mt-3 text-base leading-8 text-gray-600">{C.noDraftBody}</p>
+            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+              <Link href="/start" className={`${PRIMARY_CTA} px-6 py-3.5 text-base`}>
+                {C.noDraftCta} <ArrowLeft className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link href="/dashboard" className={`${SECONDARY_CTA} px-5 py-3 text-base`}>
+                لوحة التحكم
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
+        {state.kind === "error" ? (
+          <div role="alert">
+            <AlertCircle className="mx-auto h-10 w-10 text-red-500" aria-hidden />
+            <h1 className="mt-4 text-xl font-bold text-zinc-800">{state.message}</h1>
+            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+              <button type="button" onClick={() => void apply()} className={`${PRIMARY_CTA} px-6 py-3 text-base`}>
+                {C.retry}
+              </button>
+              <Link href="/start" className={`${SECONDARY_CTA} px-5 py-3 text-base`}>
+                {ONBOARDING.steps.summary.edit}
+              </Link>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </FunnelShell>
+  )
+}
