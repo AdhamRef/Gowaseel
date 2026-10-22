@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs"
 import path from "path"
-import { devices, expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test"
+import { devices, expect, test, type Browser, type BrowserContextOptions } from "@playwright/test"
 import { makePng } from "../fixtures"
 
 /**
@@ -124,7 +124,7 @@ for (const profile of PROFILES) {
       const cv = await page.addStyleTag({ content: ".gw-cv{content-visibility:visible!important}" })
       await page.waitForTimeout(300)
       await page.screenshot({ path: path.join(dir, file), fullPage: true, type: "jpeg", quality: 60 })
-      await cv.evaluate((el) => el.remove())
+      await cv.evaluate((el) => (el as Element).remove())
       shots.push(file)
     }
 
