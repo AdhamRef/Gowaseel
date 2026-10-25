@@ -176,6 +176,11 @@ async function writeEvidence(
     ...(nb.lat !== null && nb.lng !== null ? ([["coordinates", `${nb.lat},${nb.lng}`]] as [string, string][]) : []),
     ...nb.phones.map((p) => ["phone", p] as [string, string]),
     ...nb.emails.map((e) => ["email", e] as [string, string]),
+    // Source attributes, as the source reported them (not a Gowasel verification).
+    ...(nb.attributes.rating != null ? ([["source_rating", String(nb.attributes.rating)]] as [string, string][]) : []),
+    ...(nb.attributes.reviewCount != null ? ([["source_review_count", String(nb.attributes.reviewCount)]] as [string, string][]) : []),
+    ...(nb.attributes.businessStatus ? ([["source_business_status", nb.attributes.businessStatus]] as [string, string][]) : []),
+    ...(nb.attributes.verified != null ? ([["source_owner_claimed", String(nb.attributes.verified)]] as [string, string][]) : []),
   ]
   const data = fields
     .filter(([, v]) => !!v)
@@ -214,6 +219,8 @@ async function refreshBusiness(
     if (!existing.categoryKey && nb.categoryKey) data.categoryKey = nb.categoryKey
     if (!existing.freshUntil || existing.freshUntil < freshUntil) data.freshUntil = freshUntil
     if (nb.closed) data.status = "CLOSED"
+    // A current "operational" report reopens a record closed earlier.
+    else if (nb.attributes.businessStatus === "OPERATIONAL" && existing.status === "CLOSED") data.status = "ACTIVE"
     const merged = {
       displayName: existing.displayName,
       categoryKey: (data.categoryKey as string | undefined) ?? existing.categoryKey,

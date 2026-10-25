@@ -96,6 +96,8 @@ export const demoProvider: DiscoveryProvider = {
       displayRestricted: false,
       attribution: "بيانات تجريبية — مش حقيقية",
     },
+    // Demo rows carry no source attributes: filters run locally and unknown values pass.
+    filterSupport: { minRating: "LOCAL", minReviews: "LOCAL", statuses: "LOCAL", verified: "LOCAL", excludeTerms: "LOCAL", includeTerms: "LOCAL" },
   },
 
   async search(input): Promise<ProviderPage> {

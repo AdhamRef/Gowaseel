@@ -65,7 +65,8 @@ test("keyboard: Tab reaches the primary CTA with a visible focus ring; the /star
   await prepare(page, baseURL!)
   await page.evaluate(() => localStorage.clear())
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/")
+  // Tab only once the page (and its client components) has loaded — earlier presses can be lost.
+  await page.goto("/", { waitUntil: "networkidle" })
   let found = false
   for (let i = 0; i < 25 && !found; i++) {
     await page.keyboard.press("Tab")

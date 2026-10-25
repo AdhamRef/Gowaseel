@@ -101,7 +101,30 @@ export interface ResultRow {
   deliveredAt: string
   prospectStatus: ProspectStatus
   insight: InsightView | null
+  /** Lead validation (missing on old API responses). */
+  quality?: ResultQuality
   jobId: string
+}
+
+/** Three separate lead-validation scores (mirrors server ResultQuality). */
+export interface ResultQuality {
+  tier: "PRIMARY" | "LOWER_CONFIDENCE" | null
+  matchScore: number | null
+  matchReasons: string[]
+  activity: string | null
+  activityReasons: string[]
+  contactabilityScore: number | null
+  contactReasons: string[]
+  operatingStatus: string
+  latestReviewAt: string | null
+  phoneLineTypes: string[]
+  provider?: { operatingStatus: string; operatingStatusAt: string | null; rating: number | null; reviewCount: number | null }
+  checks?: {
+    review: { status: string; checkedAt: string | null } | null
+    website: { status: string; detail: string | null; checkedAt: string | null } | null
+    phone: { checkedAt: string | null; numbers: number; formatValid: number; connectivityVerified: number } | null
+  }
+  lastFetchedAt?: string
 }
 
 export type ProspectStatus = "NEW" | "SAVED" | "CONTACTED" | "INTERESTED" | "NOT_INTERESTED"

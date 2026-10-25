@@ -11,9 +11,16 @@ import { notifyUser } from "../notify"
 import { logger } from "../logger"
 import { aiAvailability } from "../ai/engine"
 import { trackServer } from "../analytics/ingest"
+import { assertTrialAllowed, recordTrialClaim } from "./trial"
+import { getAdapter } from "../providers/registry"
+import type { FilterKey, FilterSupport } from "../providers/types"
+import { hasLocalPostFilter, unsupportedFilters } from "../discovery/filters"
+import type { SearchConfig } from "../config/defaults"
 
 export interface JobSnapshot extends ProviderSnapshot {
   pricing: { creditsPerRecord: number; charging: boolean }
+  /** Funnel context: the campaign size the visitor asked for (a free preview delivers fewer). */
+  funnel?: { targetCount: number }
 }
 
 function startOfUtcDay() {
@@ -34,7 +41,37 @@ export interface SearchEstimate {
   providerAvailable: boolean
   providerMessage: string | null
   hiddenFieldsInPreview: string[]
+  /** How the active source honours each lead filter (SERVER / LOCAL / UNSUPPORTED). */
+  filterSupport: Partial<Record<FilterKey, FilterSupport>>
+  /** Filters in this request the source can't honour (the job would be refused). */
+  unsupportedFilters: FilterKey[]
+  /** Optional research-depth checks: availability and usage limits (no invented prices). */
+  enrichment: {
+    reviewRecency: { available: boolean; maxChecksPerCampaign: number; reviewsPerPlace: number; extraCredits: 0 }
+    websiteCheck: { available: boolean; extraCredits: 0 }
+  }
   notes: string[]
+}
+
+/** The non-cache provider a snapshot will call (the single primary). */
+function primaryOf(snap: ProviderSnapshot) {
+  return snap.chain.find((c) => c.adapterKey !== "local_cache") ?? null
+}
+
+/**
+ * How each filter / research-depth option is honoured for this request: the
+ * source adapter's declared support, plus Gowasel's own optional checks
+ * (available only when an admin enabled them; review recency also needs
+ * Outscraper as the primary, since it reads Outscraper's reviews endpoint).
+ */
+function filterSupportOf(snap: ProviderSnapshot | null, cfg: SearchConfig): Partial<Record<FilterKey, FilterSupport>> {
+  const p = snap ? primaryOf(snap) : null
+  const base = (p && getAdapter(p.adapterKey)?.capabilities.filterSupport) || {}
+  return {
+    ...base,
+    reviewRecency: cfg.reviewRecencyEnabled && p?.adapterKey === "outscraper" && !p.isDemo ? "ENRICHMENT" : "UNSUPPORTED",
+    websiteCheck: cfg.websiteCheckEnabled && !!p && !p.isDemo ? "ENRICHMENT" : "UNSUPPORTED",
+  }
 }
 
 /** Credit quote shown BEFORE the user confirms. Max charge = reserved amount. */
@@ -48,8 +85,9 @@ export async function estimateSearch(userId: string, input: unknown): Promise<Se
   let providerAvailable = true
   let providerMessage: string | null = null
   let charging = true
+  let snap: ProviderSnapshot | null = null
   try {
-    const snap = await buildProviderSnapshot(query)
+    snap = await buildProviderSnapshot(query)
     isDemo = snap.isDemo
     charging = !snap.isDemo || snap.demoChargesCredits
   } catch (e) {
@@ -63,7 +101,17 @@ export async function estimateSearch(userId: string, input: unknown): Promise<Se
     "الرقم ده الحد الأقصى. لو لقينا عدد أقل، الكريدت الباقي بيرجع لرصيدك.",
     "مش كل نتيجة فيها موقع أو إيميل — الحقول اللي مش موجودة هتبان «غير متاح».",
   ]
+  if (hasLocalPostFilter(query.filters)) {
+    notes.push(`الفلاتر المتقدمة بتتطبق عندنا بعد ما البيانات تيجي من المصدر: ممكن نراجع لحد ${cfg.postFilterMaxFactor}× العدد المطلوب، وممكن الحملة تخلص بعدد أقل لو الفلاتر ضيقة — وبتدفع بس على اللي يتسلّم.`)
+  }
   if (isDemo) notes.unshift("وضع تجريبي: النتائج بيانات وهمية للتجربة فقط ومش حقيقية.")
+  const filterSupport = filterSupportOf(snap, cfg)
+  if (query.filters?.checkReviewRecency && filterSupport.reviewRecency === "ENRICHMENT") {
+    notes.push(`فحص تاريخ آخر تقييم: طلب إضافي للمصدر لحد ${cfg.reviewMaxChecksPerJob} شركة حالتها مش واضحة — من غير كريدت إضافي، وممكن الحملة تاخد وقت أطول. لو الفحص فشل، الشركة مش بتتشال.`)
+  }
+  if (query.filters?.checkWebsites && filterSupport.websiteCheck === "ENRICHMENT") {
+    notes.push("فحص المواقع: بنفتح الصفحة الرئيسية لكل موقع — من غير كريدت إضافي. البطء أو الحماية بيتسجلوا «غير حاسم»، مش «الموقع واقع».")
+  }
   if (req.mode === "PREVIEW") notes.unshift("معاينة مجانية: بعض الحقول هتكون مخفية جزئيًا لحد ما تفتحها بكريدت.")
   return {
     query,
@@ -78,6 +126,12 @@ export async function estimateSearch(userId: string, input: unknown): Promise<Se
     providerAvailable,
     providerMessage,
     hiddenFieldsInPreview: ["phone", "website", "email"],
+    filterSupport,
+    unsupportedFilters: snap ? unsupportedFilters(query.filters, filterSupport) : [],
+    enrichment: {
+      reviewRecency: { available: filterSupport.reviewRecency === "ENRICHMENT", maxChecksPerCampaign: cfg.reviewMaxChecksPerJob, reviewsPerPlace: cfg.reviewsPerCheck, extraCredits: 0 },
+      websiteCheck: { available: filterSupport.websiteCheck === "ENRICHMENT", extraCredits: 0 },
+    },
     notes,
   }
 }
@@ -98,9 +152,17 @@ export interface CampaignOptions {
   campaignName?: string | null
   offerOverride?: string | null
   deepResearchCount?: number
+  /** Campaign size the visitor intends to buy (kept on free previews for the upgrade step). */
+  targetCount?: number | null
 }
 
-export async function createSearchJob(userId: string, input: SearchRequest | unknown, clientKey: string, campaign?: CampaignOptions): Promise<SearchJob> {
+export async function createSearchJob(
+  userId: string,
+  input: SearchRequest | unknown,
+  clientKey: string,
+  campaign?: CampaignOptions,
+  ctx: { ip?: string | null } = {},
+): Promise<SearchJob> {
   const req = searchRequestSchema.parse(input)
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(clientKey)) throw new AppError("VALIDATION_FAILED", "Idempotency-Key غير صالح")
   const idempotencyKey = `${userId}:${clientKey}`
@@ -120,11 +182,26 @@ export async function createSearchJob(userId: string, input: SearchRequest | unk
   if (today >= cfg.maxJobsPerUserPerDay) throw new AppError("RATE_LIMITED", "وصلت للحد اليومي لعمليات البحث.")
 
   const snapshot = await buildProviderSnapshot(query)
+  // Never pretend: a filter the source can't honour refuses the job instead of being ignored.
+  const notHonoured = unsupportedFilters(query.filters, filterSupportOf(snapshot, cfg))
+  if (notHonoured.length) {
+    throw new AppError("VALIDATION_FAILED", "في فلاتر مش متاحة مع مصدر البيانات الحالي — شيلها وجرّب تاني.", { unsupportedFilters: notHonoured })
+  }
+  // Real-data free previews spend a shared source allowance: platform, network and mailbox limits.
+  const realTrial = req.mode === "PREVIEW" && !snapshot.isDemo
+  if (realTrial) await assertTrialAllowed(userId, ctx.ip)
   const charging = req.mode === "PAID" && (!snapshot.isDemo || snapshot.demoChargesCredits)
-  const jobSnapshot: JobSnapshot = { ...snapshot, pricing: { creditsPerRecord: cfg.creditsPerRecord, charging } }
+  const targetCount = campaign?.targetCount && campaign.targetCount > 0 ? Math.min(campaign.targetCount, cfg.maxRequestedPerJob) : null
+  const jobSnapshot: JobSnapshot = {
+    ...snapshot,
+    pricing: { creditsPerRecord: cfg.creditsPerRecord, charging },
+    ...(targetCount ? { funnel: { targetCount } } : {}),
+  }
   const requestedCount = req.requestedCount
   const cost = charging ? requestedCount * cfg.creditsPerRecord : 0
   const ai = campaign?.productMode === "AI_PROSPECTING" ? await planAiUnits(userId, campaign, requestedCount, snapshot.isDemo, charging) : null
+  // Basic campaigns keep their business profile/offer too, so the campaign can be repeated or upgraded exactly.
+  const basicProfileId = !ai && campaign?.businessProfileId ? await ownedProfileId(userId, campaign.businessProfileId) : null
 
   try {
     const job = await withTransaction(async (tx) => {
@@ -157,7 +234,9 @@ export async function createSearchJob(userId: string, input: SearchRequest | unk
                 aiStatus: "PENDING", aiRequested: requestedCount, aiReserved: ai.aiReserve,
                 researchRequested: ai.researchCount, researchReserved: ai.researchReserve, aiCostEgp: 0,
               }
-            : {}),
+            : basicProfileId
+              ? { businessProfileId: basicProfileId, offerOverride: campaign?.offerOverride?.trim() || null }
+              : {}),
         },
       })
       if (cost > 0) await reserveCredits({ userId, amount: cost, jobId: created.id }, tx)
@@ -169,6 +248,7 @@ export async function createSearchJob(userId: string, input: SearchRequest | unk
       return created
     })
     await enqueueSearchJob(job.id).catch((e) => logger.warn({ err: e, jobId: job.id }, "enqueue failed; poller will pick it up"))
+    if (realTrial) await recordTrialClaim(userId, job.id).catch((e) => logger.warn({ err: e, jobId: job.id }, "trial claim not recorded"))
     return job
   } catch (e) {
     if (isUniqueViolation(e)) {
@@ -191,6 +271,19 @@ export async function getOwnedJob(userId: string, jobId: string) {
  * chargedCredits on delivered results (never more than reserved); the rest
  * of the reservation is released. Preview jobs return unused trial slots.
  */
+/** Free-preview endings speak about the preview, never about credits. */
+const PREVIEW_ENDINGS = {
+  none: "المعاينة مارجعتش شركات للنوع والمنطقة دول. المعاينة المجانية رجعتلك، جرّب نوع نشاط أو منطقة تانية.",
+  sourceLimit: "مصدر البيانات وصل لحده النهارده. المعاينة المجانية رجعتلك، جرّب تاني بكرة.",
+  sourceError: "مصدر البيانات واجه مشكلة. المعاينة المجانية رجعتلك، جرّب تاني بعد شوية.",
+  partial: "دي كل الشركات اللي لقيناها في المعاينة، والباقي من المعاينة المجانية رجعلك.",
+}
+
+function previewEnding(delivered: number, errorCode: string | null | undefined) {
+  if (delivered > 0) return PREVIEW_ENDINGS.partial
+  return errorCode === "BUDGET_EXCEEDED" ? PREVIEW_ENDINGS.sourceLimit : errorCode === "PROVIDER_ERROR" || errorCode === "PROVIDER_BUSY" ? PREVIEW_ENDINGS.sourceError : PREVIEW_ENDINGS.none
+}
+
 export async function finalizeJob(
   jobId: string,
   target: "COMPLETED" | "PARTIAL" | "FAILED" | "CANCELLED",
@@ -199,23 +292,27 @@ export async function finalizeJob(
   const result = await withTransaction(async (tx: Tx) => {
     const job = await tx.searchJob.findUniqueOrThrow({ where: { id: jobId } })
     if (isTerminal(job.status)) return { job, settled: false }
-    assertTransition(job.status, target)
     const agg = await tx.searchResult.aggregate({ where: { searchJobId: jobId }, _sum: { chargedCredits: true }, _count: true })
     const delivered = agg._count
+    // A free preview with nothing to show is a failure, not "partial" — and it says so in trial terms.
+    const preview = job.mode === "PREVIEW" && target !== "CANCELLED" && delivered < job.requestedCount
+    const status = preview && delivered === 0 && target === "PARTIAL" ? "FAILED" : target
+    const errorMessage = preview ? previewEnding(delivered, info.errorCode) : info.errorMessage ?? null
+    assertTransition(job.status, status)
     const charge = Math.min(agg._sum.chargedCredits ?? 0, job.reservedCredits)
     const release = job.reservedCredits - charge
 
     const moved = await tx.searchJob.updateMany({
       where: { id: jobId, status: job.status },
       data: {
-        status: target,
+        status,
         fulfilledCount: delivered,
         actualCharged: charge,
         releasedCredits: release,
         progress: 100,
         finishedAt: new Date(),
         errorCode: info.errorCode ?? null,
-        errorMessage: info.errorMessage ?? null,
+        errorMessage,
         lockedBy: null,
         lockedUntil: null,
         ...(info.metrics ? { providerMetrics: info.metrics as Prisma.InputJsonValue } : {}),
@@ -231,7 +328,7 @@ export async function finalizeJob(
       })
     }
     await tx.searchJobEvent.create({
-      data: { jobId, type: target, message: `انتهى البحث: ${delivered} نتيجة، اتخصم ${charge} كريدت ورجع ${release}`, data: { delivered, charge, release, errorCode: info.errorCode ?? null } },
+      data: { jobId, type: status, message: `انتهى البحث: ${delivered} نتيجة، اتخصم ${charge} كريدت ورجع ${release}`, data: { delivered, charge, release, errorCode: info.errorCode ?? null } },
     })
     const updated = await tx.searchJob.findUniqueOrThrow({ where: { id: jobId } })
     return { job: updated, settled: true }
@@ -243,14 +340,14 @@ export async function finalizeJob(
       await trackServer("first_campaign_completed", { userId: j.userId, dedupeKey: `first_campaign_completed:${j.userId}`, props: { jobId: j.id, delivered: j.fulfilledCount } })
     }
     // Notification copy only (settlement above is unchanged).
-    const title = j.status === "FAILED" ? "الحملة وقفت" : j.status === "CANCELLED" ? "الحملة اتلغت" : j.mode === "PREVIEW" ? "المعاينة المجانية جاهزة" : "حملتك جاهزة"
-    await notifyUser({
-      userId: j.userId,
-      type: `SEARCH_${j.status}`,
-      title,
-      body: `اتسلمتلك ${j.fulfilledCount} شركة من ${j.requestedCount}.${j.mode === "PAID" ? ` اتخصم ${j.actualCharged} كريدت${j.releasedCredits ? ` ورجعلك ${j.releasedCredits}` : ""}.` : ""}${j.fulfilledCount > 0 ? " افتحها وابدأ التواصل." : ""}`,
-      link: `/dashboard/results/${j.id}`,
-    }).catch((e) => logger.warn({ err: e }, "notify failed"))
+    const previewJob = j.mode === "PREVIEW"
+    const title = previewJob
+      ? j.fulfilledCount > 0 ? "المعاينة المجانية جاهزة" : j.status === "CANCELLED" ? "المعاينة اتلغت" : "المعاينة مارجعتش شركات"
+      : j.status === "FAILED" ? "الحملة وقفت" : j.status === "CANCELLED" ? "الحملة اتلغت" : "حملتك جاهزة"
+    const body = previewJob
+      ? j.fulfilledCount > 0 ? `لقينا ${j.fulfilledCount} شركة في المعاينة. شوفها وقرر تكمّل الحملة ولا لأ.` : j.errorMessage ?? "المعاينة المجانية رجعتلك."
+      : `اتسلمتلك ${j.fulfilledCount} شركة من ${j.requestedCount}. اتخصم ${j.actualCharged} كريدت${j.releasedCredits ? ` ورجعلك ${j.releasedCredits}` : ""}.${j.fulfilledCount > 0 ? " افتحها وابدأ التواصل." : ""}`
+    await notifyUser({ userId: j.userId, type: `SEARCH_${j.status}`, title, body, link: `/dashboard/results/${j.id}` }).catch((e) => logger.warn({ err: e }, "notify failed"))
   }
   return result.job
 }
@@ -264,6 +361,13 @@ export async function cancelSearchJob(userId: string, jobId: string) {
   await prisma.searchJob.update({ where: { id: jobId }, data: { cancelRequested: true } })
   await prisma.searchJobEvent.create({ data: { jobId, type: "CANCEL_REQUESTED", message: "طلب إلغاء — هيتوقف بعد الدفعة الحالية" } })
   return prisma.searchJob.findUniqueOrThrow({ where: { id: jobId } })
+}
+
+/** The profile id if it belongs to this user and isn't archived, else null. */
+async function ownedProfileId(userId: string, profileId: string) {
+  if (!/^[a-f0-9]{24}$/.test(profileId)) return null
+  const p = await prisma.businessProfile.findUnique({ where: { id: profileId }, select: { userId: true, archivedAt: true } })
+  return p && p.userId === userId && !p.archivedAt ? profileId : null
 }
 
 /** Validate an AI campaign and compute the units to reserve. */
@@ -301,6 +405,8 @@ export async function retrySearchJob(userId: string, jobId: string, clientKey: s
     {
       intent: f.intent, mode: job.mode, categoryKey: f.categoryKey, keywords: f.keywords, governorateKey: f.governorateKey,
       cityKey: f.cityKey, districtKey: f.districtKey, requestedCount: remaining, requirePhone: f.requirePhone, requireWebsite: f.requireWebsite,
+      // A retry must deliver the SAME campaign: keep the lead filters.
+      filters: f.filters ?? null,
     },
     clientKey,
     job.productMode === "AI_PROSPECTING"

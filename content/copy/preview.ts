@@ -34,5 +34,9 @@ export const PREVIEW = {
   honesty: [POLICY.noIntent, POLICY.dataVaries],
   cta: "كمّل حملتك وشوف النتايج",
   ctaLoggedIn: "كمّل للحملة",
-  realPreviewOffer: "بعد ما تعمل حسابك، تقدر تشغّل معاينة مجانية بنتايج حقيقية محدودة لنفس الحملة.",
+  /** Destination-accurate CTA: signup → the free preview starts by itself. */
+  ctaTrial: "ابدأ المعاينة المجانية",
+  trialOffer: (n: number) => `هتعمل حسابك في خطوة واحدة، وبعدها المعاينة المجانية بتبدأ على طول: أول ${n.toLocaleString("ar-EG")} ${n >= 3 && n <= 10 ? "شركات" : "شركة"} حقيقية لنفس الحملة، ببيانات تواصل مخفية جزئيًا.`,
+  paidOffer: "بعد ما تعمل حسابك هتختار باقة وتبدأ الحملة — وبتدفع بس على الشركات اللي تتسلّملك.",
+  catalogError: "مقدرناش نجيب الباقات دلوقتي — هتشوفها بعد ما تعمل حسابك.",
 } as const

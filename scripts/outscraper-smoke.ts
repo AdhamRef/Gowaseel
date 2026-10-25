@@ -28,7 +28,11 @@ async function main() {
   const withPhone = page.items.filter((i) => i.phones.length).length
   const withSite = page.items.filter((i) => i.website).length
   console.log(`got ${page.items.length} places in ${Date.now() - t0}ms · with phone ${withPhone} · with website ${withSite} · requests ${page.usage.requests}`)
-  for (const i of page.items) console.log(`- ${i.name} | ${i.phones[0] ?? "—"} | ${i.website ?? "—"} | ${i.address ?? "—"}`)
+  // Aggregates only — never print business names, phones or addresses to logs.
+  const known = (k: "rating" | "reviewCount" | "businessStatus" | "verified") => page.items.filter((i) => i.attributes?.[k] != null).length
+  const statuses = page.items.reduce<Record<string, number>>((m, i) => ({ ...m, [i.attributes?.businessStatus ?? "unknown"]: (m[i.attributes?.businessStatus ?? "unknown"] ?? 0) + 1 }), {})
+  console.log(`fields known · rating ${known("rating")} · reviews ${known("reviewCount")} · status ${known("businessStatus")} · verified ${known("verified")} · billed places ${page.usage.rawRecords}`)
+  console.log(`statuses: ${JSON.stringify(statuses)}`)
 }
 
 main().catch((e) => {

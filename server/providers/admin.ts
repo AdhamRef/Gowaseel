@@ -6,6 +6,7 @@ import { writeAudit } from "../audit"
 import { getConfig } from "../config/adminConfig"
 import { canonicalizeQuery } from "../search/query"
 import { credentialStatus, getAdapter, listAdapters } from "./registry"
+import { isRetiredAdapter } from "./sources"
 import { isFreeMode, quotaUsage } from "./freeTier"
 import { checkEligibility, DEFAULT_POLICY_KEY, expectedCostPerQualified, getActivePolicy, observedStats, toRuntimeConfig } from "./routing"
 import { computeVendorCost, effectiveCostPerQualified, estimatePageCostEgp, packageMargin, toEgp } from "./cost"
@@ -86,6 +87,7 @@ export async function updateProvider(actor: Actor, key: string, input: unknown, 
   const patch = providerPatchSchema.parse(input)
   const current = await prisma.sourceProvider.findUnique({ where: { key } })
   if (!current) throw new AppError("NOT_FOUND", "المصدر غير موجود")
+  if (patch.enabled === true && isRetiredAdapter(current.adapterKey)) throw new AppError("VALIDATION_FAILED", "المصدر ده اتوقف نهائيًا ومينفعش يتفعّل تاني.")
   const adapter = getAdapter(current.adapterKey)
   if (adapter?.capabilities.defaultRights.displayRestricted && patch.permittedUses?.some((u) => !adapter.capabilities.defaultRights.contentUses.includes(u) && u !== "CACHE")) {
     throw new AppError("VALIDATION_FAILED", "شروط هذا المصدر لا تسمح بالتصدير أو إعادة الاستخدام", { allowed: adapter.capabilities.defaultRights.contentUses })
@@ -120,10 +122,15 @@ export async function rollbackProvider(actor: Actor, key: string, version: numbe
 export async function updatePolicy(actor: Actor, input: unknown, opts: { confirm?: boolean; reason?: string }) {
   const patch = policyPatchSchema.parse(input)
   const current = await getActivePolicy()
-  const providers = await prisma.sourceProvider.findMany({ select: { key: true } })
-  const known = new Set(providers.map((p) => p.key))
+  const providers = await prisma.sourceProvider.findMany({ select: { key: true, adapterKey: true } })
+  const known = new Map(providers.map((p) => [p.key, p.adapterKey]))
   for (const k of [patch.primaryProviderKey, ...(patch.fallbackChain ?? [])]) {
     if (k && !known.has(k)) throw new AppError("VALIDATION_FAILED", `المصدر ${k} غير مثبت`)
+  }
+  // Single-provider policy: no fallbacks, and a retired source can never be routed to.
+  if (patch.fallbackChain?.length) throw new AppError("VALIDATION_FAILED", "مفيش مصادر بديلة: البحث الجديد بيستخدم المصدر الأساسي بس (Outscraper).")
+  if (patch.primaryProviderKey && isRetiredAdapter(known.get(patch.primaryProviderKey) ?? "")) {
+    throw new AppError("VALIDATION_FAILED", "المصدر ده اتوقف نهائيًا ومينفعش يبقى المصدر الأساسي.")
   }
   const risks: string[] = []
   if (patch.primaryProviderKey !== undefined && patch.primaryProviderKey !== current.primaryProviderKey) risks.push("CHANGE_PRIMARY_PROVIDER")
@@ -147,7 +154,8 @@ export async function rollbackPolicy(actor: Actor, version: number, reason: stri
   if (!v) throw new AppError("NOT_FOUND", "النسخة غير موجودة")
   const snap = v.snapshot as Record<string, unknown>
   const restore = policyPatchSchema.parse(Object.fromEntries(Object.entries(snap).filter(([k]) => k in policyPatchSchema.shape)))
-  return updatePolicy(actor, restore, { confirm: true, reason: `rollback to v${version}: ${reason}` })
+  // Old versions may carry fallbacks from before the single-provider policy: never restore them.
+  return updatePolicy(actor, { ...restore, fallbackChain: [] }, { confirm: true, reason: `rollback to v${version}: ${reason}` })
 }
 
 export async function providerConsole() {

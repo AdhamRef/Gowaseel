@@ -5,6 +5,8 @@ export interface FaqItem {
   id: string
   q: string
   a: string
+  /** Answer without AI claims, used while AI analyses are unavailable. */
+  aData?: string
   /** Where else this answer is useful (pricing page, preview, etc.). */
   also?: ("pricing" | "preview" | "payment")[]
 }
@@ -14,6 +16,7 @@ export const FAQ: FaqItem[] = [
     id: "intent",
     q: "هل الشركات دي أكيد محتاجة خدمتي؟",
     a: `لا. ${POLICY.noIntent} الاقتراح بيوضح إيه معلومة ملحوظة عن الشركة وإيه استنتاج من طبيعة نشاطها.`,
+    aData: "لا. جو واصل مش بيعرف مين ناوي يشتري، ومش بيوعدك بمبيعات. بيساعدك تلاقي شركات مناسبة لنشاطك ببيانات التواصل المتاحة، والبيع عليك.",
     also: ["preview"],
   },
   {
@@ -37,6 +40,7 @@ export const FAQ: FaqItem[] = [
     id: "failure",
     q: "إيه اللي بيحصل لو عملية البحث فشلت؟",
     a: `${POLICY.searchFailure} ${POLICY.aiFailure}`,
+    aData: POLICY.searchFailure,
     also: ["pricing"],
   },
   {
@@ -48,7 +52,7 @@ export const FAQ: FaqItem[] = [
   {
     id: "sources",
     q: "البيانات جاية منين؟ وحديثة؟",
-    a: `${POLICY.sources} ممكن رقم يكون اتغيّر أو نشاط يكون قفل — عشان كده بنعرض تاريخ آخر مراجعة.`,
+    a: `${POLICY.sources} ممكن رقم يكون اتغيّر أو نشاط يكون قفل، وصيغة الرقم الصحيحة مش معناها إنه شغال.`,
   },
   {
     id: "try",

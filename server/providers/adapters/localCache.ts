@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client"
 import { prisma } from "../../db"
 import type { DiscoveryProvider, ProviderPage } from "../types"
+import { CACHE_REUSABLE_SOURCES } from "../sources"
 
 /**
  * Local licensed database / permitted cache. Serves Business records we
@@ -37,6 +38,8 @@ export const localCacheProvider: DiscoveryProvider = {
       status: "ACTIVE",
       reuseAllowed: true,
       isDemo: input.isDemoJob,
+      // Only active sources: records from retired providers (e.g. Yellow Pages) are never re-served.
+      primarySource: { in: input.isDemoJob ? ["demo"] : [...CACHE_REUSABLE_SOURCES] },
       governorateKey: q.governorateKey,
       OR: [{ freshUntil: null }, { freshUntil: { isSet: false } }, { freshUntil: { gt: new Date() } }],
     }

@@ -3,9 +3,12 @@
  * When a customer leaves the builder to buy a package, the builder state is
  * encoded as a builder URL and stored on the payment order (itemSnapshot).
  * After admin approval the notification, order page and dashboard link back
- * to it with every answer filled. Only builder paths are ever accepted.
+ * to it with every answer filled. Only builder paths — and a free preview's own
+ * results page (to unlock it after approval) — are ever accepted.
  */
 export const RESUME_PATH = "/dashboard/campaigns/new"
+/** A free preview's results page: /dashboard/results/<24-hex job id>. */
+const PREVIEW_PATH = /^\/dashboard\/results\/[a-f0-9]{24}$/
 
 export interface ReturnTo {
   /** Internal builder URL (path + query). */
@@ -23,14 +26,15 @@ export function sanitizeReturnTo(raw: unknown): ReturnTo | null {
   if (typeof r.path !== "string" || typeof r.label !== "string") return null
   const path = r.path.trim()
   if (!path || path.length > MAX_PATH || /[\s\\]/.test(path) || path.includes("//")) return null
-  if (path !== RESUME_PATH && !path.startsWith(`${RESUME_PATH}?`)) return null
+  const builder = path === RESUME_PATH || path.startsWith(`${RESUME_PATH}?`)
+  if (!builder && !PREVIEW_PATH.test(path.split("?")[0])) return null
   let url: URL
   try {
     url = new URL(path, "http://gw.local")
   } catch {
     return null
   }
-  if (url.origin !== "http://gw.local" || url.pathname !== RESUME_PATH) return null
+  if (url.origin !== "http://gw.local" || (url.pathname !== RESUME_PATH && !PREVIEW_PATH.test(url.pathname))) return null
   const label = r.label.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120)
   if (label.length < 2) return null
   return { path: `${url.pathname}${url.search}`, label }

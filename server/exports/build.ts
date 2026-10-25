@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs"
+import { sourceLabel } from "../search/results"
 import { z } from "zod"
 import { prisma } from "../db"
 import { AppError } from "../errors"
@@ -11,11 +12,14 @@ import { geoLabel } from "../taxonomy/geo"
 import { guardFormula, toCsv } from "./escape"
 import { writeAudit } from "../audit"
 import { trackServer } from "../analytics/ingest"
+import { ACTIVITY_LABEL, TIER_LABEL } from "@/content/copy/quality"
 
 export const exportRequestSchema = z.object({ format: z.enum(["CSV", "XLSX"]).default("CSV") })
 
 const HEADERS = [
-  "الاسم", "التصنيف", "المنطقة", "العنوان", "التليفون", "الموقع", "الإيميل", "المصدر", "آخر مراجعة", "تاريخ الجمع",
+  "الاسم", "التصنيف", "المنطقة", "العنوان", "التليفون", "الموقع", "الإيميل", "المصدر", "تاريخ الجلب من المصدر", "تاريخ التسليم",
+  // Gowasel's three separate validation scores (rules, not probabilities).
+  "الثقة إن النشاط شغال", "مجموعة الثقة", "المطابقة للاستهداف (من 100)", "قابلية التواصل (من 100)",
   "الفرصة المقترحة", "ليه الشركة دي", "الخدمة المقترحة", "رسالة واتساب مقترحة", "تصنيف الأدلة", "حالة التواصل", "بيانات تجريبية",
 ]
 
@@ -100,9 +104,14 @@ export async function createExport(userId: string, source: { jobId?: string; lis
       b.phones.filter((p) => can(b.id, "phone", p)).map((p) => (p.startsWith("DEMO-") ? `تجريبي-${p.slice(5)}` : displayPhone(p))).join(" | "),
       can(b.id, "website", b.website) ? b.website ?? "" : "",
       b.emails.filter((e) => can(b.id, "email", e)).join(" | "),
-      b.primarySource,
+      sourceLabel(b.primarySource),
+      // When Gowasel fetched the record — not a verification of the business.
       b.lastCheckedAt.toISOString().slice(0, 10),
       r.deliveredAt.toISOString().slice(0, 10),
+      r.activityConfidence ? ACTIVITY_LABEL[r.activityConfidence]?.label ?? r.activityConfidence : "",
+      r.qualityTier === "PRIMARY" || r.qualityTier === "LOWER_CONFIDENCE" ? TIER_LABEL[r.qualityTier] : "",
+      r.matchScore != null ? String(r.matchScore) : "",
+      r.contactabilityScore != null ? String(r.contactabilityScore) : "",
       ...(() => {
         const i = insightOf.get(`${r.searchJobId}:${r.businessId}`)
         return i

@@ -9,10 +9,11 @@ import { formatDate, formatNumber } from "@/lib/client/format"
 import { cn } from "@/lib/utils"
 import { CopyButton, PROSPECT_STATUS, type FieldState, type ResultRow } from "./shared"
 import { InsightSections, ProspectStatusControl } from "./insight-panel"
+import { QualityCell, QualitySection } from "./lead-quality"
 import { ColumnLabel, RESULT_COLUMNS, type ColumnKey } from "./workspace"
 
 export const FRESHNESS: Record<ResultRow["freshness"], { label: string; dot: string; text: string }> = {
-  RECENTLY_CHECKED: { label: "اتراجع مؤخرًا", dot: "bg-emerald-500", text: "text-[#11704a]" },
+  RECENTLY_CHECKED: { label: "اتجاب مؤخرًا", dot: "bg-emerald-500", text: "text-[#11704a]" },
   OLDER: { label: "أقدم من 30 يوم", dot: "bg-amber-500", text: "text-[#94590b]" },
   EXPIRED: { label: "انتهت صلاحيته", dot: "bg-rose-500", text: "text-[#b4213f]" },
 }
@@ -79,10 +80,12 @@ function Cell({ col, r }: { col: ColumnKey; r: ResultRow }) {
           <More n={r.emails.length - 1} />
         </span>
       )
+    case "quality":
+      return <QualityCell q={r.quality} />
     case "source": {
       const f = FRESHNESS[r.freshness]
       return (
-        <span className="flex min-w-0 items-center gap-1.5" title={`${f.label} · آخر مراجعة ${formatDate(r.lastCheckedAt)}`}>
+        <span className="flex min-w-0 items-center gap-1.5" title={`${f.label} · اتجاب من المصدر ${formatDate(r.lastCheckedAt)}`}>
           <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", f.dot)} />
           <span className="truncate">{r.source}</span>
           <span className="sr-only">({f.label})</span>
@@ -331,6 +334,7 @@ export function RecordSheet({
                   <InsightSections key={row.resultId} row={row} insight={row.insight} />
                 </div>
               ) : null}
+              <QualitySection q={row.quality} />
               <h3 className="pt-3.5 text-xs font-semibold text-foreground">بيانات الشركة</h3>
               <dl className="divide-y divide-border">
                 <FieldRow col={col("phone")}>
@@ -401,7 +405,7 @@ export function RecordSheet({
                 <FieldRow col={col("source")}>
                   <span className="block">{row.source}</span>
                   {row.attribution ? <span className="block text-xs text-muted-foreground">المصدر: {row.attribution}</span> : null}
-                  <span className={cn("block text-xs", FRESHNESS[row.freshness].text)}>آخر مراجعة {formatDate(row.lastCheckedAt)}</span>
+                  <span className={cn("block text-xs", FRESHNESS[row.freshness].text)}>اتجاب من المصدر {formatDate(row.lastCheckedAt)}</span>
                 </FieldRow>
                 <FieldRow col={col("coverage")}>
                   <span className="tabular-nums">{formatNumber(Math.round(row.coverageScore))}%</span>

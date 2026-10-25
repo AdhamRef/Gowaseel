@@ -7,8 +7,9 @@ import { authOptions } from "@/lib/auth"
 import { PublicShell } from "@/components/public/sections"
 import { BRAND, FAQ, PRICING } from "@/content/copy"
 import { PackageCards } from "@/components/public/pricing/package-cards"
-import { loadPublicPackages } from "@/components/public/home/pricing-section"
+import { loadPublicPackages } from "@/components/public/landing/pricing"
 import { FaqSection } from "@/components/public/home/faq-section"
+import { getPublicCapabilities } from "@/server/public/capabilities"
 import { PRIMARY_CTA, Section, SectionHead } from "@/components/public/home/ui"
 import { getConfig } from "@/server/config/adminConfig"
 import { DEFAULT_SEARCH_CONFIG } from "@/server/config/defaults"
@@ -58,7 +59,9 @@ async function settings() {
  * Every number comes from CreditPackage / admin config.
  */
 export default async function PricingPage() {
-  const [{ packages, creditsPerRecord, failed }, { search, checkoutEnabled }, session] = await Promise.all([loadPublicPackages(), settings(), getServerSession(authOptions)])
+  const [{ packages: catalog, creditsPerRecord, failed }, { search, checkoutEnabled }, session, caps] = await Promise.all([loadPublicPackages(), settings(), getServerSession(authOptions), getPublicCapabilities()])
+  // Export is listed only when the live source permits it (same rule as the homepage).
+  const packages = catalog.map((p) => ({ ...p, exportAllowed: p.exportAllowed && caps.export }))
   const signedIn = !!session?.user
   const sellsAi = packages.some((p) => p.aiInsights > 0)
   const sellsResearch = packages.some((p) => p.deepResearch > 0)
@@ -69,17 +72,20 @@ export default async function PricingPage() {
     { label: P.rules.duplicate, cost: P.rules.notCharged, tone: "free" },
     { label: P.rules.incomplete, cost: P.rules.notCharged, tone: "free" },
     { label: P.rules.released, cost: P.rules.returns, tone: "back" },
-    ...(search.trialPreviewLimit > 0 ? [{ label: P.trialRule(search.trialPreviewLimit), cost: P.rules.free, tone: "free" as const }] : []),
+    ...(caps.trial ? [{ label: P.trialRule(caps.trialSize), cost: P.rules.free, tone: "free" as const }] : []),
   ]
-  const faq = FAQ.filter((f) => f.also?.includes("pricing") || f.also?.includes("payment"))
+  // Only answers that hold right now (same rules as the homepage FAQ).
+  const faq = FAQ.filter((f) => (f.also?.includes("pricing") || f.also?.includes("payment")) && (f.id !== "try" || caps.trial) && (f.id !== "topup" || caps.checkout)).map((f) =>
+    !caps.ai && f.aData ? { ...f, a: f.aData } : f,
+  )
 
   return (
     <PublicShell>
       {/* Hero */}
       <section aria-labelledby="pricing-hero" className="relative isolate overflow-hidden px-4 pb-6 pt-16 text-center sm:px-6 sm:pt-20">
         <div aria-hidden className="gw-dot-pattern absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(60vw_circle_at_top,black,transparent)]" />
-        <p className="mx-auto inline-flex items-center gap-1.5 rounded-full border border-[#EA2264]/20 bg-[#EA2264]/5 px-3 py-1 text-xs font-bold text-[#C2185B] sm:text-sm">{P.title}</p>
-        <h1 id="pricing-hero" className="mx-auto mt-4 max-w-3xl text-[2rem] font-extrabold leading-tight text-[#0D1164] sm:text-5xl">
+        <p className="mx-auto inline-flex items-center gap-1.5 rounded-full border border-mk-plum/20 bg-mk-plum/5 px-3 py-1 text-xs font-bold text-mk-pink-ink sm:text-sm">{P.title}</p>
+        <h1 id="pricing-hero" className="mx-auto mt-4 max-w-3xl text-[2rem] font-extrabold leading-tight text-mk-ink sm:text-5xl">
           {PRICING.headline}
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-gray-600 sm:text-lg">{sellsAi ? PRICING.lead : PRICING.leadData}</p>
@@ -113,12 +119,12 @@ export default async function PricingPage() {
       </Section>
 
       {/* What you buy */}
-      <Section labelledBy="units-title" className="bg-[#640D5F]/5">
+      <Section labelledBy="units-title" className="bg-mk-plum/5">
         <SectionHead id="units-title" title={P.unitsTitle} />
         <ul className={cn("grid grid-cols-1 gap-5 sm:grid-cols-2", units.length >= 4 ? "lg:grid-cols-4" : units.length === 3 ? "lg:grid-cols-3" : "mx-auto max-w-4xl")}>
           {units.map((u) => (
             <li key={u.key} className="min-w-0 rounded-2xl border border-gray-200 bg-white p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fdf2f8] text-[#C2185B]">{UNIT_ICON[u.key]}</span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mk-tint text-mk-pink-ink">{UNIT_ICON[u.key]}</span>
               <h3 className="mt-4 text-lg font-bold text-zinc-800">{u.title}</h3>
               <p className="mt-2 text-[0.9375rem] leading-7 text-gray-600">{u.body}</p>
             </li>
@@ -165,7 +171,7 @@ export default async function PricingPage() {
       </Section>
 
       {/* Payment */}
-      <Section labelledBy="pay-title" className="bg-[#640D5F]/5">
+      <Section labelledBy="pay-title" className="bg-mk-plum/5">
         <SectionHead id="pay-title" title={P.payTitle} lead={P.payLead} />
         <ol className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {P.paySteps.map((s, i) => {
@@ -173,7 +179,7 @@ export default async function PricingPage() {
             return (
               <li key={s.title} className="min-w-0 rounded-2xl border border-gray-200 bg-white p-6">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#640D5F] to-[#EA2264] text-white">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mk-plum text-white">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <span className="text-sm font-bold tabular-nums text-gray-300">{formatNumber(i + 1)}</span>
@@ -184,8 +190,8 @@ export default async function PricingPage() {
             )
           })}
         </ol>
-        <div role="note" className="mt-6 flex items-start gap-3 rounded-2xl border border-[#640D5F]/15 bg-white p-5">
-          <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-[#640D5F]" aria-hidden />
+        <div role="note" className="mt-6 flex items-start gap-3 rounded-2xl border border-mk-plum/15 bg-white p-5">
+          <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-mk-plum" aria-hidden />
           <div>
             <h3 className="text-base font-bold text-zinc-800">{P.verificationTitle}</h3>
             <p className="mt-1 text-[0.9375rem] leading-7 text-gray-600">{P.verificationBody}</p>
@@ -197,7 +203,7 @@ export default async function PricingPage() {
 
       {/* Final CTA */}
       <section aria-labelledby="pricing-final" className="px-4 pb-20 sm:px-6">
-        <div className="mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-[#640D5F] to-[#0D1164] px-6 py-12 text-center text-white sm:px-12">
+        <div className="mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-mk-plum to-mk-ink px-6 py-12 text-center text-white sm:px-12">
           <h2 id="pricing-final" className="text-2xl font-extrabold sm:text-3xl">
             {P.finalTitle}
           </h2>

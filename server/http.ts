@@ -41,9 +41,16 @@ export async function requireAdminUser(roles: SessionUser["role"][] = ["ADMIN"])
   return u
 }
 
+/**
+ * Client IP for rate limits. The FIRST X-Forwarded-For entry is whatever the
+ * client sent; the entry appended by our own proxy is the rightmost one
+ * (TRUSTED_PROXY_HOPS proxies in front of the app, default 1).
+ */
 export function clientIp(req: NextRequest | Request): string | null {
   const h = req.headers
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null
+  const chain = (h.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean)
+  const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS) || 1)
+  return chain[Math.max(0, chain.length - hops)] || h.get("x-real-ip") || null
 }
 
 export async function parseJson<T>(req: Request, schema: ZodSchema<T>): Promise<T> {

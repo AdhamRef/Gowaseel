@@ -4,13 +4,15 @@ import { isSocialUrl, normalizeDomain, normalizeEmail, normalizeUrl } from "../n
 import { mapProviderCategories } from "../taxonomy/categories"
 import { resolveGeoFromText, type ResolvedGeo } from "../taxonomy/geo"
 import type { CanonicalQuery } from "../search/query"
-import type { RawBusiness } from "../providers/types"
+import type { RawBusiness, SourceAttributes } from "../providers/types"
 
 export interface NormalizedBusiness {
   externalId: string | null
   displayName: string
   normalizedName: string
   categoryKey: string | null
+  /** The source categories didn't map: the category is the searched one (match evidence, not a fact). */
+  categoryFromQuery: boolean
   rawCategories: string[]
   geo: ResolvedGeo
   geoFromQuery: boolean
@@ -23,6 +25,8 @@ export interface NormalizedBusiness {
   emails: string[]
   socialLinks: string[]
   closed: boolean
+  /** Source-provided rating / review count / status / owner-claimed flag (unknown = null). */
+  attributes: SourceAttributes
 }
 
 /**
@@ -48,11 +52,13 @@ export function normalizeRaw(raw: RawBusiness, query: CanonicalQuery, opts: { is
     geo = { governorateKey: query.governorateKey, cityKey: query.cityKey, districtKey: query.districtKey }
     geoFromQuery = true
   }
+  const mappedCategory = mapProviderCategories(raw.categories)
   return {
     externalId: raw.externalId,
     displayName,
     normalizedName: normalizeName(displayName),
-    categoryKey: mapProviderCategories(raw.categories) ?? query.categoryKey,
+    categoryKey: mappedCategory ?? query.categoryKey,
+    categoryFromQuery: !mappedCategory,
     rawCategories: raw.categories.slice(0, 10),
     geo,
     geoFromQuery,
@@ -65,5 +71,6 @@ export function normalizeRaw(raw: RawBusiness, query: CanonicalQuery, opts: { is
     emails,
     socialLinks: [...new Set(socialLinks)].slice(0, 10),
     closed: !!raw.permanentlyClosed,
+    attributes: raw.attributes ?? {},
   }
 }

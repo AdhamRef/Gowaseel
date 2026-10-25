@@ -74,7 +74,7 @@ describe("honest-claims checklist", () => {
     expect(findings(/آراء العملاء|قالوا عننا|شركة بتثق فينا|أكتر من\s+[0-9٠-٩]+\s+(عميل|شركة بتستخدم)|عملاءنا بيقولوا/)).toEqual([])
   })
   it("every illustrative sample in the funnel is labelled", () => {
-    const funnel = SOURCES.filter((s) => /components[\\/](funnel|public[\\/]home)[\\/](preview-view|mini-builder|product-proof|before-after|industry-example)/.test(s.f))
+    const funnel = SOURCES.filter((s) => /components[\\/](funnel|public[\\/]landing)[\\/](preview-view|results-showcase|lead-anatomy|use-cases)/.test(s.f))
     expect(funnel.length).toBeGreaterThanOrEqual(4)
     for (const s of funnel) expect(s.text, s.f).toMatch(/ExampleBadge|exampleBadge|exampleLabel|مثال توضيحي/)
   })

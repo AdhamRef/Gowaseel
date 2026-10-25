@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { ChevronLeft, Building2, Globe, Gauge, Mail, MapPin, Phone, ShieldCheck, Tag, type LucideIcon } from "lucide-react"
+import { Activity, ChevronLeft, Building2, Globe, Gauge, Mail, MapPin, Phone, ShieldCheck, Tag, type LucideIcon } from "lucide-react"
 import { HueDot, focusRing, type Hue } from "@/components/kit"
 import { cn } from "@/lib/utils"
 
@@ -54,7 +54,7 @@ export function WorkspaceToolbar({ children, className }: { children: ReactNode;
 /* Result columns                                                      */
 /* ------------------------------------------------------------------ */
 
-export type ColumnKey = "name" | "category" | "area" | "phone" | "website" | "email" | "source" | "coverage"
+export type ColumnKey = "name" | "category" | "area" | "phone" | "website" | "email" | "quality" | "source" | "coverage"
 
 export interface ColumnDef {
   key: ColumnKey
@@ -73,6 +73,7 @@ export const RESULT_COLUMNS: ColumnDef[] = [
   { key: "phone", label: "التليفون", icon: Phone, hue: "emerald", width: 160 },
   { key: "website", label: "الموقع", icon: Globe, hue: "blue", width: 180 },
   { key: "email", label: "الإيميل", icon: Mail, hue: "amber", width: 200 },
+  { key: "quality", label: "النشاط", icon: Activity, hue: "emerald", width: 200 },
   { key: "source", label: "المصدر", icon: ShieldCheck, hue: "teal", width: 170 },
   { key: "coverage", label: "الاكتمال", icon: Gauge, hue: "magenta", width: 110 },
 ]

@@ -32,7 +32,7 @@ Complete this **per provider** before setting its rights status to APPROVED in `
 |---|---|---|
 | `local_cache` | Enabled | Re-serves only records whose evidence permits REUSE (e.g. owner-imported licensed data) |
 | `demo` | Enabled | Fictitious data, labeled; never charges in production |
-| `outscraper` | Disabled, UNREVIEWED, DISPLAY | Google-Maps-derived. Endpoint shape follows public docs but could not be machine-verified at build time — verify `/maps/search-v3` params and pricing |
+| `outscraper` | Disabled, UNREVIEWED, DISPLAY | Google-Maps-derived. The ONLY discovery source. Protocol verified 2026-10-25 against the official spec/SDK (`POST /google-maps-search`, async + `/requests/{id}`) — see docs/OUTSCRAPER_MIGRATION.md. Rights review still required before export/reuse |
 | `apify` (compass/crawler-google-places) | Disabled, UNREVIEWED, DISPLAY | Pay-per-event; contacts/social add-ons intentionally not requested |
 | `google_places` | Disabled, RESTRICTED | Official API; display-only, attribution, short retention; code prevents EXPORT/REUSE |
 

@@ -4,6 +4,7 @@ import { demoCampaignsArePaid, env } from "../env"
 import { AppError } from "../errors"
 import type { CanonicalQuery } from "../search/query"
 import { credentialsReady, getAdapter } from "./registry"
+import { isRetiredAdapter } from "./sources"
 import { estimatePageCostEgp } from "./cost"
 import { effectiveQuota, isFreeMode } from "./freeTier"
 import type { CostModel, PermittedUse, ProviderRuntimeConfig } from "./types"
@@ -56,6 +57,7 @@ export interface EligibilityResult {
 /** Why a provider can or cannot serve new jobs (shown in admin console). */
 export function checkEligibility(p: SourceProvider, query?: CanonicalQuery, now = new Date()): EligibilityResult {
   const reasons: string[] = []
+  if (isRetiredAdapter(p.adapterKey)) return { eligible: false, reasons: ["PROVIDER_RETIRED"] }
   const adapter = getAdapter(p.adapterKey)
   if (!adapter) reasons.push("ADAPTER_NOT_INSTALLED")
   if (!p.enabled) reasons.push("DISABLED")
@@ -151,10 +153,16 @@ export function orderByMode(
   return list
 }
 
+/** The policy's named primary if it is eligible, else null (no fallback, in every routing mode). */
+export function selectPrimary(eligible: SourceProvider[], policy: Pick<ProviderRoutingPolicy, "primaryProviderKey">): SourceProvider | null {
+  return eligible.find((p) => p.key === policy.primaryProviderKey) ?? null
+}
+
 /**
  * Build the immutable provider snapshot for a NEW job:
- * cache/licensed DB first (if allowed) → chosen eligible provider →
- * permitted fallbacks. Demo providers are never mixed with real ones.
+ * cache/licensed DB first (if allowed) → the ONE chosen eligible provider.
+ * There are no fallbacks: if the primary can't serve, the job is refused
+ * with a clear error instead of silently switching sources.
  */
 export async function buildProviderSnapshot(query: CanonicalQuery): Promise<ProviderSnapshot> {
   const policy = await getActivePolicy()
@@ -162,14 +170,13 @@ export async function buildProviderSnapshot(query: CanonicalQuery): Promise<Prov
 
   const all = await prisma.sourceProvider.findMany({ orderBy: { priority: "asc" } })
   const eligible = all.filter((p) => p.adapterKey !== "local_cache" && checkEligibility(p, query).eligible)
-  const withStats = await Promise.all(eligible.map(async (p) => ({ p, stats: await observedStats(p.key) })))
-  // The first pick is the primary; later entries must be fallback-eligible.
-  const ordered = orderByMode(policy.mode, withStats, policy).filter((x, i) => i === 0 || x.p.fallbackEligible)
-  if (ordered.length === 0) {
-    throw new AppError("PROVIDER_UNAVAILABLE", "مفيش مصدر بيانات متاح حاليًا. الإدارة محتاجة تفعّل مصدر.")
+  // Exactly the provider the policy names — never a fallback, never an auto-picked (e.g. free demo) source.
+  const primary = selectPrimary(eligible, policy)
+  if (!primary) {
+    throw new AppError("PROVIDER_UNAVAILABLE", "مصدر البيانات (Outscraper) مش متاح دلوقتي — جرّب بعد شوية، ولو المشكلة استمرت كلّمنا.")
   }
-  const isDemo = ordered[0].p.isDemo
-  const chainProviders = ordered.filter((x) => x.p.isDemo === isDemo).map((x) => x.p)
+  const isDemo = primary.isDemo
+  const chainProviders = [primary]
 
   const cache = all.find((p) => p.adapterKey === "local_cache")
   const chain: ProviderRuntimeConfig[] = []

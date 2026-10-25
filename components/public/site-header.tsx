@@ -12,7 +12,7 @@ import { HOME } from "@/content/copy"
 
 const NAV = HOME.nav.links
 
-const CTA = "gw-btn-gradient inline-flex items-center justify-center rounded-lg font-bold"
+const CTA = "inline-flex items-center justify-center rounded-lg bg-mk-plum font-bold text-white transition-colors hover:bg-mk-plum-deep"
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
 
@@ -59,8 +59,8 @@ export function SiteHeader() {
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-3 py-2 text-[0.9375rem] font-semibold text-foreground/75 transition-colors hover:text-[#EA2264]",
-                    isActive(item.href) && "text-[#EA2264]",
+                    "rounded-md px-3 py-2 text-[0.9375rem] font-semibold text-mk-body transition-colors hover:text-mk-plum",
+                    isActive(item.href) && "text-mk-plum",
                     focusRing,
                   )}
                 >

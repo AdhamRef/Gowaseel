@@ -46,3 +46,29 @@ shadcn primitives in `components/ui/*` are already restyled (buttons `rounded-xl
 6. Tables collapse to stacked cards below `sm` when they have more than 4 columns.
 7. Accessibility: labels for every input, `aria-current` for nav, focus ring `ring-brand-magenta`, respect `motion-reduce`.
 8. Don't hand-roll card/border/shadow styles — use `Panel`.
+
+## Marketing V2 (homepage, `/for/[industry]`, `/start`, `/pricing`)
+
+Tokens live in `app/globals.css` (`@theme`, prefix `mk-`) — **the values there are authoritative**; this table lists roles only. Tints, hazes and shadows are derived from the tokens with `color-mix()`, so changing a token re-colours everything.
+
+| Token | Role |
+|---|---|
+| `mk-ink` | headings, key numbers |
+| `mk-body` / `mk-muted` | body copy / metadata (keep AA on white and on `mk-canvas`) |
+| `mk-plum` (`-deep` on hover) | the brand colour: the ONE primary button per view, step numbers, checks, selection |
+| `mk-pink` | accent for LARGE text and decoration only (hero accent line) — must reach 3:1 on white |
+| `mk-pink-ink` | small accent text (eyebrows, links) — AA (4.5:1) |
+| `mk-canvas` / `mk-line` / `mk-tint` | alternating section bands / hairlines / icon tiles |
+| `rounded-mk-card` / `rounded-mk-frame` | cards / product frames |
+| `shadow-mk-card` / `shadow-mk-frame` | the only two elevations |
+
+Utilities: `.mk-haze` (hero light, CSS only), `.mk-fade-b` (product frame fades into the page).
+Primitives: `components/public/landing/ui.tsx` (`BTN_PRIMARY`, `BTN_SECONDARY`, `CARD`, `MkSection`, `MkHeading`, `StepNumber`).
+Template: `components/public/landing/landing-page.tsx`.
+
+Rules:
+1. **Claims follow capabilities.** Pages read `getPublicCapabilities()` (`server/public/capabilities.ts`): AI, export, free preview, checkout and source names are shown only when live. Copy that depends on one comes in pairs (`subheadline` / `subheadlineData`, FAQ `a` / `aData`).
+2. Product visuals use the real components (`ResultsTable`) with labelled rows from `landing/demo-data.ts` (`.example` domains, masked phones) and always show `ExampleBadge`.
+3. Every primary CTA opens `/start` (industry pages: `/start?industry=…`). There is no second builder.
+4. No letter-spacing on Arabic text; Arabic headings need line-height ≥ 1.2.
+5. Packages are highlighted only by a computed fact (fits the visitor's campaign, or per-company saving) — never "most popular".

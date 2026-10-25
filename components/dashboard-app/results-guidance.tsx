@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import useSWR from "swr"
+import { toast } from "sonner"
 import { ArrowLeft, Bookmark, ChevronDown, Eye, FileSpreadsheet, Lightbulb, MessageCircle, X } from "lucide-react"
 import { DASHBOARD } from "@/content/copy"
-import { builderLink, type BuilderState } from "@/server/campaigns/resume"
-import { shortfall } from "@/server/campaigns/resume"
+import { type BuilderState } from "@/server/campaigns/resume"
+import { api, ApiError, fetcher } from "@/lib/client/api"
+import { formatNumber } from "@/lib/client/format"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { JobDetail } from "./job-detail"
@@ -96,37 +100,89 @@ export function ResultsTips() {
   )
 }
 
+interface UpgradeResponse {
+  plan: { previewCompanies: number; targetCount: number; remaining: number; creditsNeeded: number; aiNeeded: number }
+  wallet: { availableCredits: number; aiAvailable: number }
+  nextJobId: string | null
+}
+
 /**
- * Decision point: a finished free preview. Offer the same campaign in full —
- * straight to the builder if the balance covers it, else to the package that
- * does (the campaign is remembered through payment approval).
+ * Decision point: a finished free preview. One action unlocks the previewed
+ * companies and runs the rest of the campaign size the visitor chose — or,
+ * without enough balance, opens the package that covers it and comes back
+ * here after approval (the preview is the return target).
  */
-export function PreviewUpgrade({ job, wallet, creditsPerRecord }: { job: JobDetail; wallet: { available: number; ai: number }; creditsPerRecord: number }) {
-  const ai = job.productMode === "AI_PROSPECTING"
-  const state = jobBuilderState(job, ai ? "AI_PROSPECTING" : "BASIC")
-  const need = { leads: job.requestedCount * Math.max(1, creditsPerRecord), ai: ai ? job.requestedCount : 0, research: 0 }
-  const gap = shortfall(need, { leads: wallet.available, ai: wallet.ai, research: 0 })
-  const canRun = gap.leads === 0 && gap.ai === 0
-  const runHref = builderLink(state, { step: "review", from: "repeat" })
+export function PreviewUpgrade({ job }: { job: JobDetail }) {
+  const router = useRouter()
+  const { data, mutate } = useSWR<UpgradeResponse>(`/api/search/jobs/${job.id}/upgrade`, fetcher)
+  const [busy, setBusy] = useState(false)
+  const P = DASHBOARD.preview
+  if (!data) return null
+  const { plan, wallet, nextJobId } = data
+  const shown = formatNumber(plan.previewCompanies)
+  const target = formatNumber(plan.targetCount)
+  const bar = "flex flex-wrap items-center gap-3 border-b border-[#e2e1fb] bg-[#f7f7fe] px-4 py-2.5 text-xs leading-5 text-[#2f2a7a] lg:px-5"
+
+  if (plan.previewCompanies === 0) {
+    return nextJobId ? (
+      <div className={bar}>
+        <Eye className="h-4 w-4 shrink-0" aria-hidden />
+        <p className="min-w-0 flex-1">{P.done}</p>
+        <Button asChild size="sm" className="h-7">
+          <Link href={`/dashboard/results/${nextJobId}`}>
+            {P.doneCta} <ArrowLeft aria-hidden />
+          </Link>
+        </Button>
+      </div>
+    ) : null
+  }
+
+  const canRun = wallet.availableCredits >= plan.creditsNeeded && wallet.aiAvailable >= plan.aiNeeded
   const buyHref = `/dashboard/credits?${new URLSearchParams({
-    leads: String(gap.leads),
-    ai: String(gap.ai),
+    leads: String(Math.max(0, plan.creditsNeeded - wallet.availableCredits)),
+    ai: String(Math.max(0, plan.aiNeeded - wallet.aiAvailable)),
     research: "0",
-    returnTo: builderLink(state, { step: "review", from: "order" }),
+    returnTo: `/dashboard/results/${job.id}`,
     campaign: jobLabel(job),
   })}#buy`
-  const P = DASHBOARD.preview
+
+  async function run() {
+    setBusy(true)
+    try {
+      const res = await api<{ nextJobId: string | null }>(`/api/search/jobs/${job.id}/upgrade`, { body: { targetCount: plan.targetCount } })
+      toast.success(P.done)
+      if (res.nextJobId) router.push(`/dashboard/results/${res.nextJobId}`)
+      else await mutate()
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "حصل خطأ. جرّب تاني.")
+      await mutate()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <div className={cn("flex flex-wrap items-center gap-3 border-b border-[#e2e1fb] bg-[#f7f7fe] px-4 py-2.5 text-xs leading-5 text-[#2f2a7a] lg:px-5")}>
+    <div className={bar} aria-busy={busy}>
       <Eye className="h-4 w-4 shrink-0" aria-hidden />
       <p className="min-w-0 flex-1">
-        <strong className="font-semibold">{P.title}.</strong> {canRun ? P.bodyHasCredits : P.bodyBuy}
+        <strong className="font-semibold">{P.title}.</strong>{" "}
+        {canRun
+          ? plan.remaining > 0
+            ? P.bodyRun(shown, target, formatNumber(plan.creditsNeeded))
+            : P.bodyUnlockOnly(shown, formatNumber(plan.creditsNeeded))
+          : P.bodyBuy(shown, target)}
       </p>
-      <Button asChild size="sm" className="h-7">
-        <Link href={canRun ? runHref : buyHref}>
-          {canRun ? P.ctaRun : P.ctaBuy} <ArrowLeft aria-hidden />
-        </Link>
-      </Button>
+      {canRun ? (
+        <Button size="sm" className="h-7" disabled={busy} onClick={() => void run()}>
+          {busy ? P.working : plan.remaining > 0 ? P.ctaRun(target) : P.ctaUnlock} {busy ? null : <ArrowLeft aria-hidden />}
+        </Button>
+      ) : (
+        <Button asChild size="sm" className="h-7">
+          <Link href={buyHref}>
+            {P.ctaBuy} <ArrowLeft aria-hidden />
+          </Link>
+        </Button>
+      )}
     </div>
   )
 }

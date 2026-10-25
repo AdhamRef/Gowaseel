@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { outscraperPageSize, outscraperProvider, outscraperQueryText } from "@/server/providers/adapters/outscraper"
+import { mapOutscraperItem, outscraperPageSize, outscraperProvider, outscraperQueryText } from "@/server/providers/adapters/outscraper"
 import type { ProviderContext, ProviderRuntimeConfig } from "@/server/providers/types"
 
 const query = { intent: "BUSINESS" as const, categoryKey: "restaurants", keywords: null, keywordsNormalized: null, governorateKey: "cairo", cityKey: "cairo-city", districtKey: "nasr-city", requirePhone: false, requireWebsite: false }
@@ -44,10 +44,14 @@ describe("Outscraper adapter", () => {
     expect(calls[0].url).toBe("https://api.app.outscraper.com/google-maps-search")
     expect(calls[0].method).toBe("POST")
     expect(calls[0].headers["X-API-KEY"]).toBe("test-key")
-    expect(calls[0].body).toMatchObject({ query: ["restaurant, Nasr City, Cairo, Egypt"], organizationsPerQueryLimit: 40, skipPlaces: 0, language: "ar", region: "EG", dropDuplicates: true, async: false })
+    expect(calls[0].body).toMatchObject({ query: ["restaurant, Nasr City, Cairo, Egypt"], organizationsPerQueryLimit: 40, skipPlaces: 0, language: "ar", region: "EG", dropDuplicates: true, async: true })
     expect(page.items.map((i) => i.externalId)).toEqual(["p1", "p2"])
     expect(page.items[0]).toMatchObject({ website: "https://r1.example", lat: 30.05 })
     expect(page.usage).toMatchObject({ requests: 1, rawRecords: 2 })
+    // Only the fields we map are requested (no paid enrichments).
+    expect((calls[0].body as { fields: string }).fields.split(",")).toEqual(expect.arrayContaining(["rating", "reviews", "business_status", "verified", "site", "phone"]))
+    expect(calls[0].body).not.toHaveProperty("enrichment")
+    expect(calls[0].body).not.toHaveProperty("filters")
     // fewer than requested → no next page
     expect(page.nextCursor).toBeNull()
   })
@@ -109,5 +113,73 @@ describe("Outscraper adapter", () => {
     expect(res.ok).toBe(true)
     expect(h.calls[0].url).toContain("/requests")
     expect(h.calls[0].method).toBe("GET")
+  })
+})
+
+/** In-memory stand-in for the job memo the worker provides (SearchJobEvent-backed in production). */
+function memo(initial: Record<string, string> = {}) {
+  const store = { ...initial }
+  return { store, api: { get: async (k: string) => store[k] || null, set: async (k: string, v: string) => void (store[k] = v) } }
+}
+
+describe("Outscraper adapter — attributes, billing and retries", () => {
+  it("maps source attributes as-is (unknown stays null) and splits subtypes", () => {
+    const r = mapOutscraperItem({ name: "x", place_id: "p", rating: 4.4, reviews: "37", business_status: "closed_temporarily", verified: "true", subtypes: "Cafe, Bakery" })!
+    expect(r.attributes).toEqual({ rating: 4.4, reviewCount: 37, businessStatus: "CLOSED_TEMPORARILY", verified: true })
+    expect(r.categories).toEqual(["Cafe", "Bakery"])
+    expect(r.permanentlyClosed).toBe(false)
+    const unknown = mapOutscraperItem({ name: "y", rating: 9, business_status: "whatever" })!
+    expect(unknown.attributes).toEqual({ rating: null, reviewCount: null, businessStatus: null, verified: null })
+    expect(mapOutscraperItem({ name: "z", business_status: "CLOSED_PERMANENTLY" })!.permanentlyClosed).toBe(true)
+    // Emails/socials need paid enrichments we never request.
+    expect(mapOutscraperItem({ name: "e", email_1: "a@b.example", facebook: "https://facebook.com/x" })!).toMatchObject({ emails: [], socialLinks: [] })
+  })
+
+  it("an empty search is billed as one place (documented)", async () => {
+    const { ctx: c } = ctx(() => json({ status: "Success", data: [[]] }))
+    expect((await outscraperProvider.search(input(20), c)).usage.rawRecords).toBe(1)
+  })
+
+  it("maps documented status codes to safe, typed errors", async () => {
+    await expect(outscraperProvider.search(input(20), ctx(() => json({}, 402)).ctx)).rejects.toMatchObject({ kind: "AUTH", retryable: false, message: expect.stringMatching(/payment/) })
+    await expect(outscraperProvider.search(input(20), ctx(() => json({}, 422)).ctx)).rejects.toMatchObject({ kind: "CONFIG", retryable: false })
+    await expect(outscraperProvider.search(input(20), ctx(() => json({}, 429)).ctx)).rejects.toMatchObject({ kind: "RATE_LIMIT", retryable: true })
+    // The key never appears in error messages.
+    await expect(outscraperProvider.search(input(20), ctx(() => json({}, 401)).ctx)).rejects.not.toThrow(/test-key/)
+  })
+
+  it("stores the async task id, and a retry RESUMES it instead of paying for a new search", async () => {
+    process.env.OUTSCRAPER_POLL_MS = "1"
+    const m = memo()
+    let posts = 0
+    const pending = ctx((call) => {
+      if (call.method === "POST") {
+        posts++
+        return json({ id: "task-1", status: "Pending" })
+      }
+      return json({ id: "task-1", status: "Pending" })
+    })
+    const short = { ...pending.ctx, config: { timeoutMs: 20 } as typeof pending.ctx.config, memo: m.api }
+    await expect(outscraperProvider.search(input(20), short)).rejects.toMatchObject({ kind: "TIMEOUT", retryable: true })
+    expect(JSON.parse(m.store["outscraper:0:20"]).id).toBe("task-1")
+
+    // The worker retries: no new POST, just the stored task.
+    const done = ctx((call) => {
+      if (call.method === "POST") posts++
+      return json({ id: "task-1", status: "Success", data: [[place(1), place(2)]] })
+    })
+    const page = await outscraperProvider.search(input(20), { ...done.ctx, memo: m.api })
+    expect(posts).toBe(1)
+    expect(done.calls.map((x) => `${x.method} ${new URL(x.url).pathname}`)).toEqual(["GET /requests/task-1"])
+    expect(page.items).toHaveLength(2)
+  })
+
+  it("a failed task (204) is forgotten so the next attempt submits a fresh one", async () => {
+    process.env.OUTSCRAPER_POLL_MS = "1"
+    const m = memo({ "outscraper:0:20": JSON.stringify({ id: "dead", at: Date.now() }) })
+    const failed = ctx(() => new Response(null, { status: 204 }))
+    await expect(outscraperProvider.search(input(20), { ...failed.ctx, memo: m.api })).rejects.toMatchObject({ kind: "UPSTREAM", retryable: true })
+    expect(m.store["outscraper:0:20"]).toBe("")
+    expect(failed.calls.every((x) => x.method === "GET")).toBe(true)
   })
 })

@@ -202,14 +202,17 @@ describe("free-tier guard", () => {
     expect(effectiveQuota(osmOverpassProvider, "osm_overpass")).toMatchObject({ unit: "requests", perDay: 5000 })
   })
   it("a free-mode source is eligible without price or spend caps; a paid one is not", () => {
+    // Geoapify (like every non-Outscraper source) is retired: never eligible again.
+    expect(checkEligibility({ key: "geoapify", adapterKey: "geoapify", enabled: true } as unknown as SourceProvider)).toEqual({ eligible: false, reasons: ["PROVIDER_RETIRED"] })
     const base = {
-      key: "geoapify", adapterKey: "geoapify", enabled: true, isDemo: false, rightsStatus: "APPROVED", permittedUses: ["DISPLAY"], circuitState: "CLOSED", circuitOpenedUntil: null,
+      key: "outscraper", adapterKey: "outscraper", enabled: true, isDemo: false, rightsStatus: "APPROVED", permittedUses: ["DISPLAY"], circuitState: "CLOSED", circuitOpenedUntil: null,
       supportedIntents: [], supportedCategories: ["*"], supportedRegions: ["EG"], costModel: {}, fxRateToEgp: 1, maxRecordsPerRequest: 100,
       dailySpendCapEgp: 0, monthlySpendCapEgp: 0, maxSpendPerJobEgp: 0,
     } as unknown as SourceProvider
-    process.env.GEOAPIFY_API_KEY = "k"
+    process.env.OUTSCRAPER_API_KEY = "k"
     expect(checkEligibility(base)).toEqual({ eligible: true, reasons: [] })
     const priced = { ...base, costModel: { perQuery: 0.01 } } as unknown as SourceProvider
     expect(checkEligibility(priced).reasons).toContain("SPEND_CAPS_NOT_SET")
+    delete process.env.OUTSCRAPER_API_KEY
   })
 })

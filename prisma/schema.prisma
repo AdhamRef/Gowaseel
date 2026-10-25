@@ -305,6 +305,14 @@ model SearchResult {
   // NEW | SAVED | CONTACTED | INTERESTED | NOT_INTERESTED
   prospectStatus  String?
   statusUpdatedAt DateTime?
+  // Lead validation snapshot at delivery (three separate scores, never combined).
+  matchScore          Int?
+  activityConfidence  String?
+  contactabilityScore Int?
+  // PRIMARY | LOWER_CONFIDENCE (missing = delivered before validation existed)
+  qualityTier         String?
+  // { match: { score, reasons }, activity: { state, reasons }, contactability: { score, reasons } }
+  validation          Json?
 
   @@unique([searchJobId, businessId])
   @@index([userId, prospectStatus])
@@ -352,6 +360,33 @@ model Business {
   freshUntil        DateTime?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
+
+  // Lead validation (docs/LEAD_VALIDATION.md). All optional: missing = unknown, never "bad".
+  // operational | temporarily_closed | permanently_closed | unknown (provider-independent)
+  operatingStatus       String?
+  operatingStatusSource String?
+  // When the source last reported the status (a fresh fetch).
+  operatingStatusAt     DateTime?
+  sourceRating          Float?
+  sourceReviewCount     Int?
+  // Newest review timestamp actually retrieved from the reviews endpoint.
+  latestReviewAt        DateTime?
+  reviewCheckedAt       DateTime?
+  reviewEvidenceSource  String?
+  // FOUND | NO_REVIEW_DATE | NO_REVIEWS_FOUND | NO_REVIEWS_RETURNED | FAILED
+  reviewCheckStatus     String?
+  // REACHABLE | INCONCLUSIVE | DOMAIN_NOT_FOUND | INVALID_URL | BLOCKED_UNSAFE
+  websiteCheckStatus    String?
+  websiteCheckDetail    String?
+  websiteCheckedAt      DateTime?
+  // [{ e164, syntax, lineType, connectivity, whatsapp, checkedAt }]
+  phoneChecks           Json?
+  // high_confidence | medium_confidence | uncertain | confirmed_closed | needs_review
+  activityConfidence    String?
+  contactabilityScore   Int?
+  // { activity: { state, reasons, evidence }, contactability: { score, channels, reasons } }
+  validationEvidence    Json?
+  validatedAt           DateTime?
 
   identifiers BusinessIdentifier[]
   externalIds BusinessExternalId[]
@@ -1119,4 +1154,32 @@ model AdSpend {
 
   @@index([day])
   @@map("ad_spend")
+}
+
+/// Admin quality judgement of one sampled lead (manual calibration workflow).
+/// The model's prediction is snapshotted server-side at review time.
+model LeadQualityReview {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// `${pool}:${searchResultId ?? businessId}` — each sampled item is judged once.
+  sampleKey      String   @unique
+  /// ACCEPTED (a delivered lead) | CLOSED (excluded as confirmed closed)
+  pool           String
+  businessId     String   @db.ObjectId
+  searchJobId    String?  @db.ObjectId
+  searchResultId String?  @db.ObjectId
+  reviewerId     String   @db.ObjectId
+  /// What the reviewer found: operating | closed | unknown
+  operating      String
+  relevant       Boolean?
+  duplicate      Boolean?
+  /// usable | unusable | not_checked
+  contact        String
+  reason         String
+  /// { activityConfidence, matchScore, contactabilityScore, qualityTier, operatingStatus }
+  predicted      Json
+  createdAt      DateTime @default(now())
+
+  @@index([pool, createdAt])
+  @@index([searchJobId])
+  @@map("lead_quality_reviews")
 }

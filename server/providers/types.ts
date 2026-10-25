@@ -45,6 +45,11 @@ export interface ProviderPricing {
    * PROVIDER_QUOTA_<KEY>_PER_DAY / _PER_MONTH.
    */
   freeQuota?: FreeQuota
+  /**
+   * Upper bound of vendor requests one page of `limit` records costs
+   * (default 1). Scrapers that fetch a detail page per listing cost more.
+   */
+  requestsPerPage?: (limit: number) => number
   /** Human summary of the vendor's published pricing (verify before relying on it). */
   summary: string
   pricingUrl?: string
@@ -69,6 +74,43 @@ export interface ProviderCapabilities {
   rightsSummary: string
   /** Default rights; admin-reviewed SourceProvider.permittedUses can only narrow these. */
   defaultRights: FieldRights
+  /**
+   * How each lead filter is honoured by this source: SERVER (sent to the API),
+   * LOCAL (applied by Gowasel after retrieval — extra records may be fetched),
+   * or UNSUPPORTED (refused, never pretended). Missing = UNSUPPORTED.
+   */
+  filterSupport?: Partial<Record<FilterKey, FilterSupport>>
+}
+
+/** ENRICHMENT = honoured through a separate (possibly paid) request after the search. */
+export type FilterSupport = "SERVER" | "LOCAL" | "ENRICHMENT" | "UNSUPPORTED"
+export type FilterKey =
+  | "minRating"
+  | "minReviews"
+  | "statuses"
+  | "verified"
+  | "excludeTerms"
+  | "includeTerms"
+  | "emailEnrichment"
+  | "sourceUpdatedRange"
+  /** Newest-review-date check (Outscraper Google Maps Reviews). */
+  | "reviewRecency"
+  /** Website reachability check (Gowasel's own SSRF-safe request). */
+  | "websiteCheck"
+
+/** Google-Maps-style business status, as returned by the source (null = not provided). */
+export type BusinessStatus = "OPERATIONAL" | "CLOSED_TEMPORARILY" | "CLOSED_PERMANENTLY"
+
+/**
+ * Optional source attributes. Values are the SOURCE's own data — not a
+ * Gowasel verification. null/undefined means "unknown", never "bad".
+ */
+export interface SourceAttributes {
+  rating?: number | null
+  reviewCount?: number | null
+  businessStatus?: BusinessStatus | null
+  /** The listing is claimed by its owner on the source (not a contact verification). */
+  verified?: boolean | null
 }
 
 export interface RawBusiness {
@@ -83,6 +125,7 @@ export interface RawBusiness {
   emails: string[]
   socialLinks: string[]
   permanentlyClosed?: boolean
+  attributes?: SourceAttributes
 }
 
 export interface ProviderUsage {
@@ -151,6 +194,12 @@ export interface ProviderContext {
   signal: AbortSignal
   fetchImpl: typeof fetch
   getSecret: (envVar: string) => string | undefined
+  /**
+   * Durable per-job memo (survives worker retries/crashes). Paid async sources
+   * store their vendor request id here so a retry resumes the SAME task
+   * instead of submitting (and paying for) a new one.
+   */
+  memo?: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<void> }
 }
 
 export interface HealthResult {

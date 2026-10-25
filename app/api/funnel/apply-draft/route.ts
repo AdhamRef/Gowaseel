@@ -1,4 +1,4 @@
-import { json, requireUser, route } from "@/server/http"
+import { clientIp, json, requireUser, route } from "@/server/http"
 import { enforceRateLimit } from "@/server/ratelimit"
 import { applyCampaignDraft } from "@/server/campaigns/apply-draft"
 import { TERMS_COOKIE } from "@/lib/client/campaign-draft"
@@ -13,5 +13,5 @@ export const POST = route(async (req) => {
   await enforceRateLimit(`apply-draft:${user.id}`, 30, 3600)
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const consented = req.cookies.get(TERMS_COOKIE)?.value === "1"
-  return json(await applyCampaignDraft(user.id, consented && body && typeof body === "object" ? { ...body, acceptTerms: true } : body))
+  return json(await applyCampaignDraft(user.id, consented && body && typeof body === "object" ? { ...body, acceptTerms: true } : body, { ip: clientIp(req) }))
 })

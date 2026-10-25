@@ -19,7 +19,7 @@ const ICONS: Record<Industry["icon"], LucideIcon> = { megaphone: Megaphone, came
 const TOTAL = 5
 const STEP_NAMES = ["seller", "offer", "target", "area", "summary"]
 const field =
-  "w-full rounded-xl border border-gray-200 bg-white px-4 text-base text-zinc-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-[#EA2264]/50 focus:ring-4 focus:ring-[#EA2264]/10"
+  "w-full rounded-xl border border-gray-200 bg-white px-4 text-base text-zinc-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-mk-plum/50 focus:ring-4 focus:ring-mk-plum/10"
 
 /** Seed from the URL (industry pages, ?q, deep links) — validated on the server page. */
 export interface StartSeed {
@@ -75,8 +75,8 @@ function applySeed(d: Draft, seed: StartSeed): Draft {
 function Question({ eyebrow, title, hint, children }: { eyebrow: string; title: string; hint?: string; children: ReactNode }) {
   return (
     <section aria-labelledby="q-title" className="animate-fade-up">
-      <p className="text-sm font-bold text-[#C2185B]">{eyebrow}</p>
-      <h1 id="q-title" className="mt-2 text-[1.75rem] font-extrabold leading-tight text-[#0D1164] sm:text-4xl">
+      <p className="text-sm font-bold text-mk-pink-ink">{eyebrow}</p>
+      <h1 id="q-title" className="mt-2 text-[1.75rem] font-extrabold leading-tight text-mk-ink sm:text-4xl">
         {title}
       </h1>
       {hint ? <p className="mt-3 text-base leading-7 text-gray-600">{hint}</p> : null}
@@ -185,15 +185,15 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
                       update({ industry: i.slug, seller: i.seller, ...(d.industry && d.industry !== i.slug ? { offer: "", categoryKey: null, keywords: null } : {}) })
                     }}
                     className={cn(
-                      "flex items-center gap-3 rounded-2xl border bg-white p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA2264]/40",
-                      on ? "border-[#EA2264] shadow-[0_0_0_1px_#EA2264,0_14px_30px_-18px_rgba(234,34,100,0.6)]" : "border-gray-200 hover:border-[#EA2264]/40",
+                      "flex items-center gap-3 rounded-2xl border bg-white p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
+                      on ? "border-mk-plum shadow-[0_0_0_1px_var(--color-mk-plum),0_14px_30px_-18px_color-mix(in_srgb,var(--color-mk-plum)_60%,transparent)]" : "border-gray-200 hover:border-mk-plum/40",
                     )}
                   >
-                    <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", on ? "bg-gradient-to-br from-[#640D5F] to-[#EA2264] text-white" : "bg-[#fdf2f8] text-[#C2185B]")}>
+                    <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", on ? "bg-mk-plum text-white" : "bg-mk-tint text-mk-pink-ink")}>
                       <Icon className="h-5 w-5" aria-hidden />
                     </span>
                     <span className="flex-1 text-base font-bold text-zinc-800">{i.seller}</span>
-                    {on ? <Check className="h-5 w-5 text-[#EA2264]" strokeWidth={3} aria-hidden /> : null}
+                    {on ? <Check className="h-5 w-5 text-mk-plum" strokeWidth={3} aria-hidden /> : null}
                   </button>
                 )
               })}
@@ -229,7 +229,7 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
             </label>
             <textarea id="offer" rows={3} maxLength={300} className={cn(field, "py-3 leading-7")} placeholder={S.offer.placeholder} value={d.offer} onChange={(e) => update({ offer: e.target.value })} autoFocus />
             {industry && d.offer.trim() !== industry.example.offer ? (
-              <button type="button" onClick={() => update({ offer: industry.example.offer })} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#EA2264]/40 bg-[#fdf2f8] px-3 py-1.5 text-sm text-[#C2185B] hover:bg-[#fce7f3]">
+              <button type="button" onClick={() => update({ offer: industry.example.offer })} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-mk-plum/40 bg-mk-tint px-3 py-1.5 text-sm text-mk-pink-ink hover:bg-mk-tint">
                 <Sparkles className="h-4 w-4" aria-hidden /> {ONBOARDING.offerSuggestion} «{industry.example.offer}»
               </button>
             ) : null}
@@ -255,13 +255,13 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
                     aria-checked={on}
                     onClick={() => update({ categoryKey: on ? null : c.key, keywords: null })}
                     className={cn(
-                      "relative flex items-center gap-2.5 rounded-xl border bg-white p-3 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA2264]/40",
-                      on ? "border-[#EA2264] shadow-[0_0_0_1px_#EA2264]" : "border-gray-200 hover:border-[#EA2264]/40",
+                      "relative flex items-center gap-2.5 rounded-xl border bg-white p-3 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
+                      on ? "border-mk-plum shadow-[0_0_0_1px_var(--color-mk-plum)]" : "border-gray-200 hover:border-mk-plum/40",
                     )}
                   >
-                    <Icon className={cn("h-5 w-5 shrink-0", on ? "text-[#EA2264]" : "text-gray-400")} aria-hidden />
+                    <Icon className={cn("h-5 w-5 shrink-0", on ? "text-mk-plum" : "text-gray-400")} aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-800">{c.ar}</span>
-                    {suggested ? <span className="absolute -top-2 left-2 rounded-full bg-[#640D5F] px-1.5 py-px text-[0.625rem] font-bold text-white">{ONBOARDING.suggestedTarget}</span> : null}
+                    {suggested ? <span className="absolute -top-2 left-2 rounded-full bg-mk-plum px-1.5 py-px text-[0.625rem] font-bold text-white">{ONBOARDING.suggestedTarget}</span> : null}
                   </button>
                 )
               })}
@@ -310,7 +310,7 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
 
         {step === 4 ? (
           <Question eyebrow={S.summary.eyebrow} title={S.summary.question}>
-            <p className="rounded-2xl border border-[#EA2264]/20 bg-gradient-to-l from-white to-[#fdf2f8] p-5 text-lg leading-9 text-zinc-800">
+            <p className="rounded-2xl border border-mk-plum/20 bg-gradient-to-l from-white to-mk-tint p-5 text-lg leading-9 text-zinc-800">
               {S.summary.sentence(targetLabel, areaLabel, d.offer.trim())}
             </p>
             <ul className="mt-5 divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
@@ -349,10 +349,9 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
               <ArrowRight className="h-4 w-4" aria-hidden /> {ONBOARDING.back}
             </button>
           ) : null}
-          <span className="flex-1 text-xs text-gray-500">
-            <span className="hidden sm:inline">{ONBOARDING.saved}</span>
-          </span>
-          <button type="submit" disabled={!ready[step]} className={`${PRIMARY_CTA} whitespace-nowrap px-5 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:px-6`}>
+          <span className="hidden flex-1 text-xs text-gray-500 sm:block">{ONBOARDING.saved}</span>
+          {/* Phones (down to 320px): the main action takes the rest of the row and may wrap. */}
+          <button type="submit" disabled={!ready[step]} className={`${PRIMARY_CTA} min-w-0 flex-1 px-4 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:whitespace-nowrap sm:px-6`}>
             {step < TOTAL - 1 ? ONBOARDING.next : S.summary.cta} <ArrowLeft className="h-4 w-4" aria-hidden />
           </button>
         </div>

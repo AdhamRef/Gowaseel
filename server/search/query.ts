@@ -4,6 +4,7 @@ import { normalizeName } from "../normalize/arabic"
 import { getCategory, resolveCategory } from "../taxonomy/categories"
 import { getCity, getDistrict, getGovernorate } from "../taxonomy/geo"
 import { AppError } from "../errors"
+import { canonicalFilters, leadFiltersSchema, type LeadFilters } from "../discovery/filters"
 
 export const searchRequestSchema = z.object({
   intent: z.enum(["INDIVIDUAL", "BUSINESS"]),
@@ -16,6 +17,8 @@ export const searchRequestSchema = z.object({
   requestedCount: z.coerce.number().int().min(1).max(5000),
   requirePhone: z.boolean().optional().default(false),
   requireWebsite: z.boolean().optional().default(false),
+  /** Advanced lead filters (see server/discovery/filters.ts for hard vs preference semantics). */
+  filters: leadFiltersSchema.nullable().optional(),
 })
 
 export type SearchRequest = z.infer<typeof searchRequestSchema>
@@ -30,6 +33,8 @@ export interface CanonicalQuery {
   districtKey: string | null
   requirePhone: boolean
   requireWebsite: boolean
+  /** Canonical advanced filters (null = none). Absent on jobs created before filters existed. */
+  filters?: LeadFilters | null
 }
 
 /**
@@ -62,6 +67,7 @@ export function canonicalizeQuery(input: SearchRequest): CanonicalQuery {
     districtKey,
     requirePhone: !!input.requirePhone,
     requireWebsite: !!input.requireWebsite,
+    filters: canonicalFilters(input.filters),
   }
 }
 
@@ -70,6 +76,8 @@ export function queryHash(q: CanonicalQuery): string {
   const material = JSON.stringify({
     c: q.categoryKey, k: q.keywordsNormalized, g: q.governorateKey, ci: q.cityKey, d: q.districtKey,
     p: q.requirePhone, w: q.requireWebsite,
+    // Filters change what is delivered, so they are part of the identity (absent → same hash as before).
+    ...(q.filters ? { f: q.filters } : {}),
   })
   return createHash("sha256").update(material).digest("hex").slice(0, 32)
 }

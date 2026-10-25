@@ -36,6 +36,9 @@ interface SearchConfig {
   maxActiveJobsPerUser: number
   maxJobsPerUserPerDay: number
   trialPreviewLimit: number
+  maxTrialJobsPerDay: number
+  maxTrialsPerIpPerDay: number
+  postFilterMaxFactor: number
   qualificationAnyOf: Array<"phone" | "website" | "email">
   minCoverageScore: number
   exportExpiryHours: number
@@ -43,6 +46,19 @@ interface SearchConfig {
   enrichmentEnabled: boolean
   cacheFreshnessDays: number
   evidenceRetentionDays: number
+  statusMaxAgeDays: number
+  reviewRecentDays: number
+  lowMatchThreshold: number
+  minMatchScore: number
+  minContactabilityScore: number
+  reviewRecencyEnabled: boolean
+  reviewMaxChecksPerJob: number
+  reviewsPerCheck: number
+  reviewRefreshDays: number
+  reviewFailedRetryHours: number
+  reviewFreeQuotaPerMonth: number
+  websiteCheckEnabled: boolean
+  websiteCheckRefreshDays: number
 }
 
 type Builder<T> = RefObject<(() => T | null) | null>
@@ -197,17 +213,34 @@ const SEARCH_INTS: IntFieldDef<string>[] = [
   { key: "maxActiveJobsPerUser", label: "أقصى عمليات بحث شغالة في نفس الوقت للمستخدم", min: 1, max: 20 },
   { key: "maxJobsPerUserPerDay", label: "أقصى عمليات بحث للمستخدم في اليوم", min: 1, max: 1000 },
   { key: "trialPreviewLimit", label: "عدد نتائج المعاينة التجريبية", min: 0, max: 100 },
+  { key: "maxTrialJobsPerDay", label: "أقصى معاينات مجانية على المنصة في اليوم (0 = موقفة)", min: 0, max: 10000 },
+  { key: "maxTrialsPerIpPerDay", label: "أقصى معاينات مجانية من نفس الشبكة في اليوم", min: 1, max: 100 },
+  { key: "postFilterMaxFactor", label: "أقصى سجلات من المصدر لكل شركة مطلوبة لما الفلاتر بتتطبق بعد الجلب", min: 1, max: 10 },
   { key: "minCoverageScore", label: "أقل درجة تغطية مقبولة", min: 0, max: 100 },
   { key: "exportExpiryHours", label: "صلاحية ملف التصدير (ساعات)", min: 1, max: 720 },
   { key: "maxExportsPerUserPerDay", label: "أقصى تصديرات للمستخدم في اليوم", min: 1, max: 500 },
   { key: "cacheFreshnessDays", label: "مدة صلاحية البيانات المخزّنة (أيام)", min: 1, max: 365 },
   { key: "evidenceRetentionDays", label: "مدة الاحتفاظ بالأدلة والمصادر (أيام)", min: 1, max: 3650 },
+  { key: "statusMaxAgeDays", label: "حالة النشاط من المصدر تعتبر حالية لمدة (أيام)", min: 1, max: 365 },
+  { key: "reviewRecentDays", label: "التقييم يعتبر حديث لو عمره أقل من (أيام)", min: 30, max: 3650 },
+  { key: "lowMatchThreshold", label: "أقل مطابقة لمجموعة «ثقة أعلى» (من 100)", min: 0, max: 100 },
+  { key: "minMatchScore", label: "أقل مطابقة للتسليم (0 = مفيش استبعاد)", min: 0, max: 100 },
+  { key: "minContactabilityScore", label: "أقل قابلية تواصل للتسليم (0 = مفيش استبعاد)", min: 0, max: 100 },
+  { key: "reviewMaxChecksPerJob", label: "أقصى شركات يتفحص تاريخ تقييمها في البحث الواحد", min: 0, max: 500 },
+  { key: "reviewsPerCheck", label: "عدد التقييمات المطلوبة لكل شركة (الأحدث)", min: 1, max: 10 },
+  { key: "reviewRefreshDays", label: "إعادة استخدام فحص التقييمات الناجح لمدة (أيام)", min: 1, max: 365 },
+  { key: "reviewFailedRetryHours", label: "إعادة محاولة الفحص الفاشل بعد (ساعات)", min: 1, max: 720 },
+  { key: "reviewFreeQuotaPerMonth", label: "حد التقييمات المجانية في الشهر (لما مفيش سعر)", min: 0, max: 100000 },
+  { key: "websiteCheckRefreshDays", label: "إعادة استخدام فحص الموقع لمدة (أيام)", min: 1, max: 365 },
 ]
 
 const SEARCH_GROUPS: Array<{ title: string; description: string; keys: string[] }> = [
-  { title: "الكريدت والمعاينة", description: "تسعير النتايج والمعاينة المجانية.", keys: ["creditsPerRecord", "unlockCostCredits", "trialPreviewLimit"] },
-  { title: "حدود الاستخدام", description: "حدود لكل مستخدم ولكل بحث.", keys: ["maxRequestedPerJob", "maxActiveJobsPerUser", "maxJobsPerUserPerDay", "maxExportsPerUserPerDay", "exportExpiryHours"] },
+  { title: "الكريدت والمعاينة", description: "تسعير النتايج والمعاينة المجانية.", keys: ["creditsPerRecord", "unlockCostCredits", "trialPreviewLimit", "maxTrialJobsPerDay", "maxTrialsPerIpPerDay"] },
+  { title: "حدود الاستخدام", description: "حدود لكل مستخدم ولكل بحث.", keys: ["maxRequestedPerJob", "postFilterMaxFactor", "maxActiveJobsPerUser", "maxJobsPerUserPerDay", "maxExportsPerUserPerDay", "exportExpiryHours"] },
   { title: "جودة البيانات والاحتفاظ", description: "التغطية المقبولة ومدة صلاحية البيانات.", keys: ["minCoverageScore", "cacheFreshnessDays", "evidenceRetentionDays"] },
+  { title: "التحقق من الشركات", description: "قواعد واضحة مش نسب احتمالية. الحدود الدنيا بصفر = محدش بيتشال بسبب درجة؛ الأقل ثقة بيتسلّم في مجموعة لوحده.", keys: ["statusMaxAgeDays", "reviewRecentDays", "lowMatchThreshold", "minMatchScore", "minContactabilityScore"] },
+  { title: "فحص تاريخ آخر تقييم (مدفوع)", description: "Outscraper بيحاسب على كل تقييم: أول 500 مجانًا ثم ‎$3‎ لكل 1000. بيتفحص بس للشركات اللي حالتها مش واضحة.", keys: ["reviewMaxChecksPerJob", "reviewsPerCheck", "reviewRefreshDays", "reviewFailedRetryHours", "reviewFreeQuotaPerMonth"] },
+  { title: "فحص المواقع", description: "طلب آمن للصفحة الرئيسية (بيمنع العناوين الداخلية والتحويلات غير الآمنة).", keys: ["websiteCheckRefreshDays"] },
 ]
 
 const QUAL_OPTIONS: Array<{ value: SearchConfig["qualificationAnyOf"][number]; label: string }> = [
@@ -220,6 +253,8 @@ function SearchForm({ initial, builder }: { initial: SearchConfig; builder: Buil
   const [ints, setInts] = useState<Record<string, string>>(() => Object.fromEntries(SEARCH_INTS.map((d) => [d.key, String(initial[d.key])])))
   const [qual, setQual] = useState(initial.qualificationAnyOf)
   const [enrichment, setEnrichment] = useState(initial.enrichmentEnabled)
+  const [reviewRecency, setReviewRecency] = useState(!!initial.reviewRecencyEnabled)
+  const [websiteCheck, setWebsiteCheck] = useState(!!initial.websiteCheckEnabled)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   builder.current = () => {
@@ -233,7 +268,7 @@ function SearchForm({ initial, builder }: { initial: SearchConfig; builder: Buil
     if (qual.length === 0) errs.qual = "اختار شرط واحد على الأقل."
     setErrors(errs)
     if (Object.keys(errs).length) return null
-    return { ...initial, ...out, qualificationAnyOf: qual, enrichmentEnabled: enrichment } as SearchConfig
+    return { ...initial, ...out, qualificationAnyOf: qual, enrichmentEnabled: enrichment, reviewRecencyEnabled: reviewRecency, websiteCheckEnabled: websiteCheck } as SearchConfig
   }
 
   const intField = (d: IntFieldDef<string>) => <IntInput key={d.key} def={d} value={ints[d.key] ?? ""} error={errors[d.key]} onChange={(v) => setInts((s) => ({ ...s, [d.key]: v }))} />
@@ -280,6 +315,22 @@ function SearchForm({ initial, builder }: { initial: SearchConfig; builder: Buil
           </Label>
         </div>
         <Callout tone="warning">تشغيل الإثراء بيزوّد تكلفة كل نتيجة وبيبعت بيانات لمزوّدين خارجيين. اتأكد من التكاليف والحقوق في صفحة مصادر البيانات قبل التشغيل.</Callout>
+      </FormSection>
+
+      <FormSection title="أدلة التحقق الإضافية" description="الاتنين متوقفين افتراضيًا. الفحص الفاشل أو المتخطّي مبيشيلش أي شركة.">
+        <div className="flex h-9 items-center gap-3">
+          <Switch id="review-recency" checked={reviewRecency} onCheckedChange={setReviewRecency} />
+          <Label htmlFor="review-recency" className="text-[0.8125rem]">
+            فحص تاريخ آخر تقييم {reviewRecency ? "شغال" : "متوقف"}
+          </Label>
+        </div>
+        <div className="flex h-9 items-center gap-3">
+          <Switch id="website-check" checked={websiteCheck} onCheckedChange={setWebsiteCheck} />
+          <Label htmlFor="website-check" className="text-[0.8125rem]">
+            فحص إن الموقع بيفتح {websiteCheck ? "شغال" : "متوقف"}
+          </Label>
+        </div>
+        <Callout tone="warning">فحص التقييمات بيستخدم حدود الميزانية والسعر المسجّلين لـ Outscraper (سعر «Enrichment call» = سعر التقييم الواحد). من غير سعر بيفضل جوه الحد المجاني بس.</Callout>
       </FormSection>
     </>
   )

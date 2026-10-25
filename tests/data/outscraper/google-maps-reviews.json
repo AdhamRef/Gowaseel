@@ -1,0 +1,66 @@
+{
+  "_source": "Outscraper OpenAPI spec (app.outscraper.cloud/api-docs-data.json), GET /google-maps-reviews, 200 example, fetched 2026-10-25. Field names and values unchanged except personal data (author names/ids/links/images, review text) replaced with placeholders.",
+  "response": {
+    "id": "your-request-id",
+    "status": "Success",
+    "data": [
+      {
+        "name": "The NoMad Restaurant",
+        "full_address": "1170 Broadway, New York, NY 10001",
+        "rating": 4.7,
+        "reviews": 775,
+        "reviews_data": [
+          {
+            "google_id": "0x89c259a60b120b1d:0xec845e2f4e9ce9f0",
+            "author_title": "Reviewer 1",
+            "author_id": "author-1",
+            "review_text": "(text removed)",
+            "review_rating": 5,
+            "review_timestamp": 1616000898,
+            "review_datetime_utc": "03/17/2021 17:08:18",
+            "review_likes": 0,
+            "owner_answer": null,
+            "owner_answer_timestamp": null,
+            "reviews_id": "-1403893626557371920"
+          },
+          {
+            "google_id": "0x89c259a60b120b1d:0xec845e2f4e9ce9f0",
+            "author_title": "Reviewer 2",
+            "author_id": "author-2",
+            "review_text": "(text removed)",
+            "review_rating": 5,
+            "review_timestamp": 1611152718,
+            "review_datetime_utc": "01/20/2021 14:25:18",
+            "review_likes": 1,
+            "owner_answer": null,
+            "owner_answer_timestamp": null,
+            "reviews_id": "-1403893626557371920"
+          },
+          {
+            "google_id": "0x89c259a60b120b1d:0xec845e2f4e9ce9f0",
+            "author_title": "Reviewer 3",
+            "author_id": "author-3",
+            "review_text": "(text removed)",
+            "review_rating": 5,
+            "review_timestamp": 1615839713,
+            "review_datetime_utc": "03/15/2021 20:21:53",
+            "review_likes": 0,
+            "owner_answer": null,
+            "owner_answer_timestamp": null,
+            "reviews_id": "-1403893626557371920"
+          }
+        ],
+        "google_id": "0x89c259a60b120b1d:0xec845e2f4e9ce9f0",
+        "place_id": "ChIJHQsSC6ZZwokR8OmcTi9ehOw",
+        "reviews_id": "-1403893626557371920",
+        "reviews_per_score": {
+          "1": 9,
+          "2": 9,
+          "3": 38,
+          "4": 124,
+          "5": 595
+        }
+      }
+    ]
+  }
+}

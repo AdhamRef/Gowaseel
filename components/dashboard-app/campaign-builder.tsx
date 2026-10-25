@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import useSWR from "swr"
 import { toast } from "sonner"
 import {
-  ArrowLeft, ArrowRight, Briefcase, Building2, Check, CheckCircle2, Database, Eye, Globe, Lightbulb, Loader2, Map, MapPin, Navigation, Phone, Rocket, Search,
+  ArrowLeft, ArrowRight, Briefcase, Building2, Check, CheckCircle2, Database, Eye, Lightbulb, Loader2, Map, MapPin, Navigation, Rocket, Search,
   Sparkles, Target, UserSearch, Users, type LucideIcon,
 } from "lucide-react"
 import { CATEGORY_ICON } from "@/lib/ui/category-icons"
@@ -24,6 +24,8 @@ import type { CampaignPrefill } from "@/server/campaigns/prefill"
 import { resumeUrl, shortfall } from "@/server/campaigns/resume"
 import { errorMessage, useMe, type BusinessProfile } from "./shared"
 import { ShortfallPanel } from "./shortfall-panel"
+import { ContactRequirements, LeadFilters, cleanFilters, type EnrichmentInfo, type FilterSupportMap, type LeadFiltersValue } from "./lead-filters"
+import { leadFiltersCopy } from "@/content/copy/lead-filters"
 import { DASHBOARD } from "@/content/copy"
 
 /**
@@ -44,6 +46,9 @@ interface Estimate {
   isDemo: boolean
   providerAvailable: boolean
   providerMessage: string | null
+  filterSupport?: FilterSupportMap
+  unsupportedFilters?: string[]
+  enrichment?: EnrichmentInfo
   notes: string[]
   ai: {
     available: boolean
@@ -130,27 +135,6 @@ function Field({ label, hint, htmlFor, optional, children }: { label: string; hi
   )
 }
 
-function Toggle({ on, onChange, icon, title, text }: { on: boolean; onChange: (v: boolean) => void; icon: ReactNode; title: string; text: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className={cn("flex w-full items-center gap-3 rounded-xl border p-3.5 text-start transition-colors", on ? "border-[#bfe7d2] bg-[#f3fbf7]" : "border-border bg-white hover:bg-[#fafaf9]", focusRing)}
-    >
-      <HueDot hue={on ? "emerald" : "slate"} icon={icon} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-foreground">{title}</span>
-        <span className="block text-[0.8125rem] text-muted-foreground">{text}</span>
-      </span>
-      <span aria-hidden className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", on ? "bg-emerald-500" : "bg-[#dcdcd8]")}>
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-0.5" : "left-[1.375rem]")} />
-      </span>
-    </button>
-  )
-}
-
 /** Big, tile-style select for the "where" step. */
 function PlaceSelect({ icon, hue, label, value, placeholder, disabled, onChange, options, anyLabel }: {
   icon: ReactNode
@@ -213,6 +197,8 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   const [requireWebsite, setRequireWebsite] = useState(initial.requireWebsite)
   const [mode, setMode] = useState<Mode>(initial.mode ?? (initial.intent === "INDIVIDUAL" ? "BASIC" : "AI_PROSPECTING"))
   const [research, setResearch] = useState(initial.research)
+  const [filters, setFilters] = useState<LeadFiltersValue>({})
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [estimate, setEstimate] = useState<Estimate | null>(null)
   const [estimating, setEstimating] = useState(false)
   const [estimateError, setEstimateError] = useState<string | null>(null)
@@ -260,6 +246,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
       requestedCount: effectiveMode === "PREVIEW" ? Math.min(count, Math.max(1, trialRemaining)) : count,
       requirePhone,
       requireWebsite,
+      filters: cleanFilters(filters),
       campaign: {
         productMode: aiMode ? "AI_PROSPECTING" : "BASIC",
         businessProfileId: aiMode ? profileId : null,
@@ -268,7 +255,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
         deepResearchCount: aiMode ? research : 0,
       },
     }),
-    [intent, effectiveMode, aiMode, categoryKey, keywords, gov, city, district, count, trialRemaining, requirePhone, requireWebsite, profileId, campaignName, profile, offer, research],
+    [intent, effectiveMode, aiMode, categoryKey, keywords, gov, city, district, count, trialRemaining, requirePhone, requireWebsite, filters, profileId, campaignName, profile, offer, research],
   )
   const targetReady = (!!categoryKey || keywords.trim().length >= 2) && !!gov
 
@@ -511,6 +498,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
           {step === 2 ? (
             <>
               <StepHeading title="فين بالظبط؟" text="المحافظة إجبارية — والمدينة والحي لو عايز نتايج أدق." />
+              <p className="-mt-3 mb-5 text-[0.8125rem] text-muted-foreground">الدولة: مصر — مصدر البيانات الحالي بيغطي مصر بس.</p>
               <div className="grid gap-4 md:grid-cols-3">
                 <PlaceSelect
                   icon={<Map />}
@@ -573,10 +561,18 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                   <Input aria-label="عدد مخصص" dir="ltr" inputMode="numeric" className="h-10 w-24 bg-white text-center font-semibold" value={String(count)} onChange={(e) => setCount(Math.max(1, Math.min(1000, Number(e.target.value.replace(/\D/g, "")) || 1)))} />
                 </div>
               </Field>
-              <div className="mt-5 grid gap-3 md:grid-cols-2">
-                <Toggle on={requirePhone} onChange={setRequirePhone} icon={<Phone />} title="لازم يكون فيه تليفون" text="ادفع بس على شركات تقدر تكلمها." />
-                <Toggle on={requireWebsite} onChange={setRequireWebsite} icon={<Globe />} title="لازم يكون ليها موقع" text="عدد أقل، بس معلومات أغنى." />
-              </div>
+              <ContactRequirements
+                requirePhone={requirePhone}
+                onRequirePhone={setRequirePhone}
+                requireWebsite={requireWebsite}
+                preferWebsite={!!filters.preferWebsite}
+                onWebsite={(w) => {
+                  setRequireWebsite(w.requireWebsite)
+                  setFilters((f) => ({ ...f, preferWebsite: w.preferWebsite || undefined }))
+                }}
+              />
+              <LeadFilters value={filters} onChange={setFilters} support={estimate?.filterSupport ?? {}} enrichment={estimate?.enrichment ?? null} open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} />
+              {estimate?.unsupportedFilters?.length ? <Callout tone="warning">{leadFiltersCopy().unsupportedWarning}</Callout> : null}
               <div className="mt-7 border-t border-border pt-6">
                 <p className="mb-3 text-sm font-semibold text-foreground">نوع الحملة</p>
                 <div className="grid gap-3 xl:grid-cols-3">
@@ -669,7 +665,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                 type="button"
                 size="lg"
                 className="min-w-[11rem] bg-[linear-gradient(135deg,#18181b,#4c1d95)] hover:opacity-95"
-                disabled={busy || estimating || !estimate || !estimate.providerAvailable || cannotAfford || aiBlocked || !targetReady}
+                disabled={busy || estimating || !estimate || !estimate.providerAvailable || cannotAfford || aiBlocked || !targetReady || !!estimate.unsupportedFilters?.length}
                 onClick={() => void create()}
               >
                 {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Rocket aria-hidden />} ابدأ الحملة

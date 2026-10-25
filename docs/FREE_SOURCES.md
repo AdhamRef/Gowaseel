@@ -1,5 +1,9 @@
 # Free data sources
 
+> **Superseded (2026-10-25):** new business discovery now uses Outscraper only. Yellow Pages, Google Places, Apify,
+> SerpApi, Geoapify and OpenStreetMap are **retired** (kept installed nowhere; their stored records stay for purchase
+> history). See docs/OUTSCRAPER_MIGRATION.md. The rest of this page is kept for history.
+
 Gowasel can discover businesses from several sources that are free, or free up to a monthly/daily allowance.
 They run in **free mode**: as long as no price is configured for the source in `/admin/provider-costs`,
 the worker checks recorded usage before **every** call and stops using the source before the vendor's

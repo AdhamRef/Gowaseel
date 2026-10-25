@@ -88,14 +88,10 @@ test("§19 journey: marketing agency → restaurants in Giza → paid campaign �
     await expect.poll(async () => (await page.context().cookies()).find((c) => c.name === "gw_attr")?.value ?? "").toContain("facebook")
   })
 
-  await test.step("3–4 · configure restaurants in Giza without an account", async () => {
-    const tryBox = page.locator("#try")
-    await tryBox.scrollIntoViewIfNeeded()
-    await tryBox.getByRole("button", { name: /شوف حملتك/ }).click()
-    const card = tryBox.locator("article", { hasText: "مثال توضيحي — مش نتايج حقيقية" })
-    await expect(card).toBeVisible()
-    await expect(card).toContainText("مطاعم")
-    await card.getByRole("button", { name: /كمّل حملتك وشوف النتايج/ }).click()
+  await test.step("3–4 · the hero CTA opens the builder with restaurants in Giza preselected", async () => {
+    await page.locator("[data-cta=hero]").click()
+    await page.waitForURL(/\/start\?industry=marketing-agencies/)
+    await page.getByRole("button", { name: "شوف شكل النتايج" }).click()
     await page.waitForURL(/\/start\/preview$/)
   })
 

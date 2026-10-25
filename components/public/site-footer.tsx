@@ -15,7 +15,7 @@ const COLUMNS = [
     label: "روابط المنتج",
     links: [
       { href: "/#how", label: "إزاي بيشتغل" },
-      { href: "/#try", label: "جرّب حملتك" },
+      { href: "/start", label: "ابدأ حملة" },
       { href: "/pricing", label: "الأسعار" },
       { href: "/auth/signin", label: "دخول" },
     ],
@@ -56,7 +56,7 @@ export function SiteFooter() {
           <p className="mt-4 max-w-xs text-sm leading-7 text-muted-foreground">
             {BRAND.ar} بيساعدك تلاقي شركات مناسبة لخدمتك، ويجهزلك فكرة بيع ورسالة بداية لكل شركة. {POLICY.noBulkSend}
           </p>
-          <Link href={HOME.nav.ctaHref} data-cta="footer" className={`gw-btn-gradient mt-5 inline-flex h-11 items-center justify-center rounded-lg px-6 text-[0.9375rem] font-bold ${focusRing}`}>
+          <Link href={HOME.nav.ctaHref} data-cta="footer" className={`mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-mk-plum px-6 text-white transition-colors hover:bg-mk-plum-deep text-[0.9375rem] font-bold ${focusRing}`}>
             {HOME.nav.cta}
           </Link>
         </div>

@@ -19,6 +19,7 @@ import {
   Table2,
   UserSearch,
   Users,
+  Gauge,
   type LucideIcon,
 } from "lucide-react"
 import type { Hue } from "@/components/kit"
@@ -90,6 +91,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/provider-costs", label: "التكاليف والهوامش", icon: BarChart3 },
       { href: "/admin/ai", label: "الذكاء الاصطناعي", icon: Sparkles },
       { href: "/admin/data", label: "جودة البيانات", icon: Database },
+      { href: "/admin/quality", label: "جودة الشركات والمعايرة", icon: Gauge },
     ],
   },
   {

@@ -86,14 +86,16 @@ describe("search job lifecycle", () => {
     expect((await prisma.sourceProvider.findUniqueOrThrow({ where: { key: "mock" } })).consecutiveFailures).toBe(1)
   })
 
-  it("falls back to the next permitted provider", async () => {
+  it("never falls back to another provider: a failing primary fails the job clearly and releases credits", async () => {
     await installMockProvider("mock2", { priority: 20 })
-    await usePrimary("mock", ["mock2"])
+    await usePrimary("mock", ["mock2"]) // a stored fallback is ignored (single-provider policy)
     behaviors.mock.failWith = new ProviderError("auth failed", "AUTH", false)
     behaviors.mock2.pages = [Array.from({ length: 5 }, () => biz())]
     const u = await createUser({ credits: 20 })
     const job = await createSearchJob(u.id, { ...Q, requestedCount: 5 }, key())
-    expect(await run(job.id)).toMatchObject({ status: "COMPLETED", fulfilledCount: 5 })
+    expect((job.providerSnapshot as { chain: { key: string }[] }).chain.map((c) => c.key)).not.toContain("mock2")
+    expect(await run(job.id)).toMatchObject({ status: "FAILED", fulfilledCount: 0, actualCharged: 0, releasedCredits: 5, errorCode: "PROVIDER_ERROR" })
+    expect(behaviors.mock2.calls).toBe(0)
   })
 
   it("cancels a queued job and releases the full reservation", async () => {

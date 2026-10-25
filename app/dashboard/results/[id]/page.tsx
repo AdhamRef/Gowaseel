@@ -15,6 +15,7 @@ import { RecordSheet, ResultsTable } from "@/components/dashboard-app/results-ta
 import { SaveToListDialog } from "@/components/dashboard-app/save-to-list-dialog"
 import { ExportMenu } from "@/components/dashboard-app/export-buttons"
 import { ACTIVE_STATUSES, JobDetailsSheet, RETRYABLE_STATUSES, aiActive, jobErrorText, type JobDetailResponse } from "@/components/dashboard-app/job-detail"
+import { RelaxSuggestions } from "@/components/dashboard-app/relax-suggestions"
 import { FilterChips, FilterMenu, GridLoading, GridPager, RowSearch, type Tri, type TriFilter } from "@/components/dashboard-app/table-chrome"
 import { WorkspaceHeader, WorkspaceToolbar } from "@/components/dashboard-app/workspace"
 import { CampaignStages } from "@/components/dashboard-app/next-step"
@@ -40,7 +41,6 @@ export default function TablePage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const me = useMe()
-  const wallet = useSWR<{ availableCredits: number; aiAvailable?: number; creditsPerRecord: number }>("/api/wallet", fetcher)
   const [page, setPage] = useState(1)
   const [hasPhone, setHasPhone] = useState<Tri>("any")
   const [hasWebsite, setHasWebsite] = useState<Tri>("any")
@@ -262,8 +262,8 @@ export default function TablePage() {
         </p>
       ) : null}
       {/* Decision point: a finished free preview → the same campaign in full. */}
-      {j && j.mode === "PREVIEW" && !active && !isDemo && delivered > 0 && wallet.data ? (
-        <PreviewUpgrade job={j} wallet={{ available: wallet.data.availableCredits, ai: wallet.data.aiAvailable ?? 0 }} creditsPerRecord={wallet.data.creditsPerRecord} />
+      {j && j.mode === "PREVIEW" && !active && !isDemo && delivered > 0 ? (
+        <PreviewUpgrade job={j} />
       ) : previewCount > 0 ? (
         <p className="border-b border-border bg-[#f7f7fe] px-4 py-2 text-xs leading-5 text-[#2f2a7a] lg:px-5">في شركات معاينة: بيانات التواصل مخفية جزئيًا. افتح أي شركة بكريدت عشان تشوفها كاملة وتقدر تصدّرها.</p>
       ) : null}
@@ -278,6 +278,7 @@ export default function TablePage() {
           ) : null}
         </div>
       ) : null}
+      {j && !active && j.relaxSuggestions?.length ? <RelaxSuggestions items={j.relaxSuggestions} /> : null}
 
       <WorkspaceToolbar>
         <RowSearch value={qInput} onChange={setQInput} />

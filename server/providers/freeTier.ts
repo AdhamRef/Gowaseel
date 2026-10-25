@@ -84,6 +84,37 @@ export function quotaDecision(
   return { allowed: true, reason: null }
 }
 
+/** Requests one page of `limit` records may cost (adapter-declared upper bound, default 1). */
+export function pageRequests(adapter: DiscoveryProvider, limit: number): number {
+  return Math.max(1, Math.ceil(adapter.capabilities.pricing.requestsPerPage?.(limit) ?? 1))
+}
+
+/** For request-based quotas: how many requests are left today/this month (null = unlimited). */
+export function requestsRemaining(quota: FreeQuota | null, used: { today: number; month: number }): number | null {
+  if (!quota || quota.unit !== "requests") return null
+  const left = [quota.perDay !== undefined ? quota.perDay - used.today : Infinity, quota.perMonth !== undefined ? quota.perMonth - used.month : Infinity]
+  const n = Math.min(...left)
+  return Number.isFinite(n) ? Math.max(0, n) : null
+}
+
+/** Largest page limit whose request cost fits in `left` requests (0 when none fits). */
+export function fitLimitToRequests(adapter: DiscoveryProvider, limit: number, left: number): number {
+  let l = limit
+  while (l > 0 && pageRequests(adapter, l) > left) l--
+  return l
+}
+
+/** Free previews may use at most this share of a free allowance; the rest is kept for paying customers. */
+export const TRIAL_QUOTA_SHARE = 0.5
+
+export function trialShareOf(quota: FreeQuota): FreeQuota {
+  return {
+    unit: quota.unit,
+    ...(quota.perDay !== undefined ? { perDay: Math.floor(quota.perDay * TRIAL_QUOTA_SHARE) } : {}),
+    ...(quota.perMonth !== undefined ? { perMonth: Math.floor(quota.perMonth * TRIAL_QUOTA_SHARE) } : {}),
+  }
+}
+
 /** For record-based quotas: how many records the next call may still request (null = unlimited). */
 export function recordsRemaining(quota: FreeQuota | null, used: { today: number; month: number }): number | null {
   if (!quota || quota.unit !== "records") return null

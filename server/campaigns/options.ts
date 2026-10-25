@@ -10,6 +10,7 @@ export const campaignOptionsSchema = z.object({
   campaignName: z.string().trim().max(120).optional().nullable(),
   offerOverride: z.string().trim().max(300).optional().nullable(),
   deepResearchCount: z.coerce.number().int().min(0).max(200).optional().default(0),
+  targetCount: z.coerce.number().int().min(1).max(5000).optional().nullable(),
 })
 
 /** `campaign` key of the job-creation body (absent = classic Basic search). */

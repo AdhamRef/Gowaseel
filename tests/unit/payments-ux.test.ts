@@ -42,6 +42,11 @@ describe("return-to-campaign contract", () => {
     ]) {
       expect(sanitizeReturnTo({ path, label: "مطاعم" }), path).toBeNull()
     }
+    // A free preview's own results page (to unlock it after approval) — and nothing else under /dashboard/results.
+    expect(sanitizeReturnTo({ path: "/dashboard/results/6adaadc101a0a2485384ddaf", label: "مطاعم" })?.path).toBe("/dashboard/results/6adaadc101a0a2485384ddaf")
+    for (const path of ["/dashboard/results/abc", "/dashboard/results/6adaadc101a0a2485384ddaf/../../admin", "//evil.example/dashboard/results/6adaadc101a0a2485384ddaf"]) {
+      expect(sanitizeReturnTo({ path, label: "مطاعم" }), path).toBeNull()
+    }
     expect(sanitizeReturnTo({ path: resumeUrl(state), label: "x" })).toBeNull()
     expect(sanitizeReturnTo(null)).toBeNull()
     expect(readReturnTo({ name: "Starter", returnTo: { path: resumeUrl(state), label: "مطاعم في الجيزة" } })?.label).toBe("مطاعم في الجيزة")

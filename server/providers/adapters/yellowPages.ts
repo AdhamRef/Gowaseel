@@ -334,6 +334,8 @@ export const yellowPagesProvider: DiscoveryProvider = {
       model: "FREE",
       // No vendor bill — this cap protects the site (and our IP) from heavy load.
       freeQuota: { unit: "requests", perDay: 3000 },
+      // The listing page + robots/place lookup + one profile request per listing.
+      requestsPerPage: (limit) => limit + 2,
       summary: "Free (direct scraping, no vendor). Capped at 3,000 polite requests/day: each page of 20 listings ≈ 21 requests (page + phones).",
       pricingUrl: "https://yellowpages.com.eg/en/terms-and-conditions.html",
     },

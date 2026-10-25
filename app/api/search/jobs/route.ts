@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { idempotencyKey, json, requireUser, route } from "@/server/http"
+import { clientIp, idempotencyKey, json, requireUser, route } from "@/server/http"
 import { createSearchJob } from "@/server/search/service"
 import { enforceRateLimit } from "@/server/ratelimit"
 import { prisma } from "@/server/db"
@@ -34,6 +34,6 @@ export const POST = route(async (req) => {
   const key = idempotencyKey(req)
   await enforceRateLimit(`search-create:${user.id}`, 20, 3600)
   const body = await req.json().catch(() => ({}))
-  const job = await createSearchJob(user.id, body, key, parseCampaignOptions(body))
+  const job = await createSearchJob(user.id, body, key, parseCampaignOptions(body), { ip: clientIp(req) })
   return json({ job: { id: job.id, status: job.status, reservedCredits: job.reservedCredits, isDemo: job.isDemo } }, 201)
 })

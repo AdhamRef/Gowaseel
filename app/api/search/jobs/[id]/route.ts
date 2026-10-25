@@ -1,6 +1,15 @@
 import { json, requireUser, route } from "@/server/http"
 import { getOwnedJob } from "@/server/search/service"
 import { prisma } from "@/server/db"
+import { relaxationSuggestions } from "@/server/validation/relax"
+
+const isTerminalStatus = (s: string) => s === "PARTIAL" || s === "FAILED" || s === "COMPLETED"
+
+/** Validation outcome counts only — provider costs stay internal. */
+function qualitySummary(metrics: unknown) {
+  const m = (metrics ?? {}) as { exclusions?: Record<string, number>; lowerConfidence?: number }
+  return { exclusions: m.exclusions ?? {}, lowerConfidence: m.lowerConfidence ?? 0 }
+}
 
 /** Job status for polling. Never exposes provider costs/snapshot to the customer. */
 export const GET = route<{ id: string }>(async (_req, { id }) => {
@@ -19,7 +28,10 @@ export const GET = route<{ id: string }>(async (_req, { id }) => {
       reservedCredits: job.reservedCredits, actualCharged: job.actualCharged, releasedCredits: job.releasedCredits,
       duplicateCount: job.duplicateCount, rejectedCount: job.rejectedCount, isDemo: job.isDemo, cancelRequested: job.cancelRequested,
       errorCode: job.errorCode, errorMessage: job.errorMessage, createdAt: job.createdAt, startedAt: job.startedAt, finishedAt: job.finishedAt,
-      productMode: job.productMode ?? "BASIC", campaignName: job.campaignName, offerOverride: job.offerOverride, businessProfileId: job.businessProfileId ?? null,
+      quality: qualitySummary(job.providerMetrics),
+      // Proposed (never applied) relaxations when the campaign ended short because of hard filters.
+      relaxSuggestions: isTerminalStatus(job.status) ? relaxationSuggestions(job) : [],
+      productMode: job.productMode ?? "BASIC", campaignName: job.campaignName, offerOverride: job.offerOverride, businessProfileId: job.businessProfileId ?? null, targetCount: (job.providerSnapshot as { funnel?: { targetCount?: number } } | null)?.funnel?.targetCount ?? null,
       ai: job.productMode === "AI_PROSPECTING"
         ? {
             status: job.aiStatus, requested: job.aiRequested ?? 0, delivered: job.aiDelivered ?? 0, reserved: job.aiReserved ?? 0,

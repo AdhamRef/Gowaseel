@@ -12,6 +12,7 @@ import { Callout, DataTable, EmptyState, ErrorState, KpiStrip, LoadingRows, Page
 import { RailDetails } from "@/components/admin-app/shared"
 import { EstimateTag, egp, errMsg, useRiskConfirm } from "./shared"
 import { filtersLabel, type JobFilters } from "./jobs-console"
+import { JobQualityPanel } from "./quality-report"
 
 const BACK = { href: "/admin/jobs", label: "عمليات البحث" }
 
@@ -200,6 +201,7 @@ export function JobDetail({ id }: { id: string }) {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-5">
+          <JobQualityPanel jobId={job.id} />
           <Panel title="نسخة المصادر الثابتة (snapshot)" description="الإعدادات اللي البحث ده اشتغل بيها وقت إنشائه — تعديلات المصادر بعد كده مش بتأثر عليه." padded={false}>
             {snap.policy ? (
               <p className="border-b border-border bg-[#fafaf9] px-4 py-2 text-xs text-muted-foreground">

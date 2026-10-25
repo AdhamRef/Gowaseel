@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { ERROR_CODE_AR, formatDate, formatNumber, JOB_STATUS } from "@/lib/client/format"
 import { RailList, describeFilters, INTENT_LABEL, type JobFilters, type RailItem } from "./shared"
+import { EXCLUSION_LABEL, TIER_LABEL } from "@/content/copy/quality"
+import type { RelaxSuggestion } from "./relax-suggestions"
 
 export interface JobDetail {
   id: string
@@ -23,6 +25,10 @@ export interface JobDetail {
   releasedCredits: number
   duplicateCount: number
   rejectedCount: number
+  /** Lead-validation outcome counts (no costs). */
+  quality?: { exclusions: Record<string, number>; lowerConfidence: number }
+  /** Proposed relaxations (applied only after the customer confirms). */
+  relaxSuggestions?: RelaxSuggestion[]
   isDemo: boolean
   cancelRequested: boolean
   errorCode: string | null
@@ -34,6 +40,8 @@ export interface JobDetail {
   campaignName: string | null
   offerOverride: string | null
   businessProfileId?: string | null
+  /** Campaign size the visitor intended (free previews deliver fewer). */
+  targetCount?: number | null
   ai: AiPhase | null
 }
 
@@ -73,6 +81,8 @@ export const ACTIVE_STATUSES = ["QUEUED", "RUNNING"]
 export const RETRYABLE_STATUSES = ["FAILED", "PARTIAL", "CANCELLED"]
 
 export function jobErrorText(job: JobDetail): string | null {
+  // Free previews carry trial wording from the server (never credit wording).
+  if (job.mode === "PREVIEW" && job.errorMessage) return job.errorMessage
   return job.errorCode ? ERROR_CODE_AR[job.errorCode] ?? job.errorMessage : job.errorMessage
 }
 
@@ -177,9 +187,18 @@ export function JobDetailsSheet({
                   items={[
                     ["مكرر", formatNumber(job.duplicateCount), "اتسلمتلك قبل كده أو متكررة في نفس الحملة"],
                     ["غير مؤهل", formatNumber(job.rejectedCount), "ناقص بيانات مطلوبة أو مش مطابق للفلاتر"],
+                    ...Object.entries(job.quality?.exclusions ?? {})
+                      .filter(([, n]) => n > 0)
+                      .map(([k, n]): RailItem => [`منها: ${EXCLUSION_LABEL[k] ?? k}`, formatNumber(n), "اتشالت بسبب حالة النشاط أو الحدود اللي اخترتها"]),
                   ]}
                 />
               </Section>
+            ) : null}
+
+            {job.quality && job.quality.lowerConfidence > 0 ? (
+              <Callout tone="info">
+                {formatNumber(job.quality.lowerConfidence)} شركة اتسلمت في مجموعة «{TIER_LABEL.LOWER_CONFIDENCE}»: الأدلة على إنها شغالة أو مطابقة للاستهداف أقل. مش معناها إنها مقفولة — اتأكد قبل التواصل. افتح أي شركة عشان تشوف الأسباب.
+              </Callout>
             ) : null}
 
             <Section title="سجل الأحداث">

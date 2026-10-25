@@ -14,7 +14,7 @@ for (const path of PAGES) {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow, `overflow at ${width}px`).toBeLessThanOrEqual(0)
       if (width === 320) continue
-      const cta = page.locator("section[aria-labelledby=hero-title] a[href='#try']").first()
+      const cta = page.locator("section[aria-labelledby=hero-title] a[data-cta=hero]").first()
       await expect(page.locator("#hero-title")).toBeInViewport()
       await expect(cta).toBeInViewport()
     }
@@ -27,9 +27,13 @@ for (const path of PAGES) {
 }
 
 test("industry landing preselects its audience in the builder", async ({ page }) => {
-  await page.goto("/for/cctv-security#try")
-  await expect(page.locator("#try-offer")).toHaveValue("تركيب وصيانة كاميرات المراقبة")
-  await expect(page.locator("#try-keywords")).toHaveValue("محلات إلكترونيات")
+  await page.goto("/for/cctv-security")
+  await page.locator("[data-cta=hero]").click()
+  await page.waitForURL(/\/start\?industry=cctv-security/)
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("gw:campaign-draft") ?? ""))
+    .toContain("تركيب وصيانة كاميرات المراقبة")
+  expect(await page.evaluate(() => localStorage.getItem("gw:campaign-draft"))).toContain("محلات إلكترونيات")
 })
 
 test("unknown or non-landing audiences are not found", async ({ page }) => {
@@ -45,23 +49,19 @@ test("UTM params are captured into the first-party attribution cookie", async ({
     .toContain("facebook")
 })
 
-test("mini builder: labelled preview, no provider/AI calls, hand-off keeps answers", async ({ page }) => {
+test("one journey: every primary CTA opens the campaign builder, no second builder", async ({ page }) => {
   const api: string[] = []
   page.on("request", (r) => {
     const p = new URL(r.url()).pathname
     if (p.startsWith("/api/")) api.push(p)
   })
-  await page.goto("/#try")
-  await page.getByRole("button", { name: "شركة تسويق" }).click()
-  await page.getByRole("button", { name: /شوف حملتك/ }).click()
-  const card = page.locator("article", { hasText: "مثال توضيحي — مش نتايج حقيقية" })
-  await expect(card).toBeVisible()
-  expect(await card.innerText()).not.toMatch(/[0-9٠-٩]{3,}/)
-  await page.getByRole("button", { name: /كمّل حملتك/ }).click()
-  // The full preview (plain vs AI, package fit) comes before signup; the draft carries the answers.
-  await page.waitForURL(/\/start\/preview$/)
-  await expect(page.getByText("مثال توضيحي — مش نتايج حقيقية").first()).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem("gw:campaign-draft"))).toContain("restaurants")
+  await page.goto("/")
+  const hrefs = await page.locator("a[data-cta]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))
+  expect(hrefs.length).toBeGreaterThanOrEqual(4)
+  for (const h of hrefs) expect(h, h).toMatch(/^\/start(\?|$)/)
+  await expect(page.locator("#try")).toHaveCount(0)
+  await expect(page.locator("main form")).toHaveCount(0)
+  // The landing page makes no provider/AI calls.
   expect(api.filter((p) => p !== "/api/me" && p !== "/api/packages" && p !== "/api/events" && !p.startsWith("/api/auth"))).toEqual([])
 })
 

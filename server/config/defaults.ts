@@ -13,6 +13,11 @@ export const searchConfigSchema = z.object({
   maxActiveJobsPerUser: z.number().int().min(1).max(20),
   maxJobsPerUserPerDay: z.number().int().min(1).max(1000),
   trialPreviewLimit: z.number().int().min(0).max(100),
+  // Free previews hit real (often free-quota) sources: cap them platform-wide and per network.
+  maxTrialJobsPerDay: z.number().int().min(0).max(10_000),
+  maxTrialsPerIpPerDay: z.number().int().min(1).max(100),
+  // Lead filters applied after retrieval: fetch at most this many source records per requested company.
+  postFilterMaxFactor: z.number().int().min(1).max(10),
   // A record is "qualified" when it has at least one of these fields.
   qualificationAnyOf: z.array(z.enum(["phone", "website", "email"])).min(1),
   minCoverageScore: z.number().int().min(0).max(100),
@@ -21,6 +26,23 @@ export const searchConfigSchema = z.object({
   enrichmentEnabled: z.boolean(),
   cacheFreshnessDays: z.number().int().min(1).max(365),
   evidenceRetentionDays: z.number().int().min(1).max(3650),
+  // Lead validation (docs/LEAD_VALIDATION.md). Conservative: nothing is excluded by score unless an admin raises a minimum.
+  statusMaxAgeDays: z.number().int().min(1).max(365),
+  reviewRecentDays: z.number().int().min(30).max(3650),
+  lowMatchThreshold: z.number().int().min(0).max(100),
+  minMatchScore: z.number().int().min(0).max(100),
+  minContactabilityScore: z.number().int().min(0).max(100),
+  // Review recency (Outscraper Google Maps Reviews — billed per review): only for leads whose activity is uncertain.
+  reviewRecencyEnabled: z.boolean(),
+  reviewMaxChecksPerJob: z.number().int().min(0).max(500),
+  reviewsPerCheck: z.number().int().min(1).max(10),
+  reviewRefreshDays: z.number().int().min(1).max(365),
+  reviewFailedRetryHours: z.number().int().min(1).max(720),
+  // Used only while no review price is configured (free mode); vendor allowance is 500.
+  reviewFreeQuotaPerMonth: z.number().int().min(0).max(100_000),
+  // Website reachability (SSRF-safe GET of the homepage).
+  websiteCheckEnabled: z.boolean(),
+  websiteCheckRefreshDays: z.number().int().min(1).max(365),
 })
 export type SearchConfig = z.infer<typeof searchConfigSchema>
 
@@ -31,6 +53,9 @@ export const DEFAULT_SEARCH_CONFIG: SearchConfig = {
   maxActiveJobsPerUser: 2,
   maxJobsPerUserPerDay: 30,
   trialPreviewLimit: 10,
+  maxTrialJobsPerDay: 40,
+  maxTrialsPerIpPerDay: 3,
+  postFilterMaxFactor: 3,
   qualificationAnyOf: ["phone", "website"],
   minCoverageScore: 0,
   exportExpiryHours: 24,
@@ -38,6 +63,19 @@ export const DEFAULT_SEARCH_CONFIG: SearchConfig = {
   enrichmentEnabled: false,
   cacheFreshnessDays: 30,
   evidenceRetentionDays: 180,
+  statusMaxAgeDays: 30,
+  reviewRecentDays: 365,
+  lowMatchThreshold: 50,
+  minMatchScore: 0,
+  minContactabilityScore: 0,
+  reviewRecencyEnabled: false,
+  reviewMaxChecksPerJob: 20,
+  reviewsPerCheck: 1,
+  reviewRefreshDays: 30,
+  reviewFailedRetryHours: 24,
+  reviewFreeQuotaPerMonth: 480,
+  websiteCheckEnabled: false,
+  websiteCheckRefreshDays: 14,
 }
 
 export const vodafoneCashConfigSchema = z.object({

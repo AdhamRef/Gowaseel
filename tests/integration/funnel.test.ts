@@ -5,6 +5,7 @@ import { grantCredits } from "@/server/credits/wallet"
 import { parseCampaignPrefill } from "@/server/campaigns/prefill"
 import { makeDraft, normalizeDraft } from "@/lib/client/campaign-draft"
 import { resetDb, seed } from "./helpers"
+import { installMockProvider, usePrimary } from "./mockProvider"
 
 // Route-level auth: control the session NextAuth returns.
 const session = vi.hoisted(() => ({ current: null as null | { user: { id: string } } }))
@@ -53,6 +54,9 @@ beforeEach(async () => {
 
 describe("draft → signup → profile + prefilled builder", () => {
   it("email sign-up: applies the draft once, never re-asks, opens the builder at «how»", async () => {
+    // A real (non-demo) source: the free preview starts by itself.
+    await installMockProvider("mock")
+    await usePrimary("mock")
     const signup = await import("@/app/api/auth/signup/route")
     const res = await signup.POST(req("/api/auth/signup", { name: "سارة", email: "funnel@test.local", password: "password123", acceptTerms: true }), ctx)
     expect(res.status).toBe(200)
@@ -81,12 +85,19 @@ describe("draft → signup → profile + prefilled builder", () => {
       intent: "BUSINESS", mode: "PREVIEW", profileId: data.profileId, offer: "إدارة صفحات السوشيال ميديا",
       categoryKey: "restaurants", governorateKey: "giza", requirePhone: true, fromFunnel: true, startStep: 3, prefilled: true,
     })
-    // Free real preview is capped at the trial allowance (10 by default).
-    expect(prefill.count).toBe(10)
+    // The builder (fallback / edit path) keeps the visitor's own campaign size.
+    expect(prefill.count).toBe(50)
 
-    // Re-applying (refresh / second tab) reuses the profile and keeps onboarding done.
+    // The free preview starts right away: trial-sized, masked, and it remembers the intended size.
+    expect(data.resultsUrl).toBe(`/dashboard/results/${data.trialJobId}`)
+    const trial = await prisma.searchJob.findUniqueOrThrow({ where: { id: data.trialJobId } })
+    expect(trial).toMatchObject({ mode: "PREVIEW", requestedCount: 10, businessProfileId: data.profileId, offerOverride: "إدارة صفحات السوشيال ميديا" })
+    expect((trial.providerSnapshot as { funnel?: { targetCount?: number } }).funnel?.targetCount).toBe(50)
+
+    // Re-applying (refresh / second tab) reuses the profile and the same preview, and keeps onboarding done.
     const again = await applyDraft(payload(storedDraft()))
-    expect(again.data).toMatchObject({ profileId: data.profileId, profileReused: true, onboardingCompleted: false })
+    expect(again.data).toMatchObject({ profileId: data.profileId, profileReused: true, onboardingCompleted: false, trialJobId: data.trialJobId })
+    expect(await prisma.searchJob.count({ where: { userId: user.id, mode: "PREVIEW" } })).toBe(1)
     expect(await prisma.businessProfile.count({ where: { userId: user.id } })).toBe(1)
     expect(await prisma.auditLog.count({ where: { entityId: user.id, action: "ONBOARDING_COMPLETED" } })).toBe(1)
   })
@@ -116,6 +127,14 @@ describe("draft → signup → profile + prefilled builder", () => {
     expect(res.status).toBe(200)
     expect((await res.json()).onboardingCompleted).toBe(true)
     expect(await prisma.auditLog.findFirstOrThrow({ where: { entityId: u.id, action: "ONBOARDING_COMPLETED" } })).toMatchObject({ meta: expect.objectContaining({ termsAcceptedHere: true }) })
+  })
+
+  it("demo source: no automatic preview — the builder opens instead", async () => {
+    const u = await prisma.user.create({ data: { email: "d@test.local", name: "Demo", passwordHash: "x", role: "CLIENT", accountStatus: "ACTIVE", hasCompletedOnboarding: false } })
+    session.current = { user: { id: u.id } }
+    const { data } = await applyDraft(payload(storedDraft()))
+    expect(data).toMatchObject({ mode: "PREVIEW", resultsUrl: null, trialJobId: null, trialNotice: null })
+    expect(await prisma.searchJob.count({ where: { userId: u.id } })).toBe(0)
   })
 
   it("keyword targets, city, account-name fallback and paid mode when credits exist", async () => {

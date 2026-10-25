@@ -10,57 +10,57 @@
  * colour. Tables are the heart of the product, so density is spreadsheet-like.
  * The brand colours live in the logo and a few marketing moments only.
  *
- *   ink     #18181B  — primary actions, headings
- *   focus   #5B6CF0  — focus rings, selection, links in tables
- *   magenta #EA2264  — brand accent (logo, rare highlights)
+ *   ink     #07152F  — primary actions, headings
+ *   focus   #0065F8  — focus rings, selection, links in tables
+ *   magenta #00CAFF  — brand accent (logo, rare highlights)
  */
 :root {
-  --brand-navy: #18181b;
-  --brand-plum: #640d5f;
-  --brand-magenta: #ea2264;
-  --brand-coral: #f78d60;
-  --focus: #5b6cf0;
+  --brand-navy: #07152F;
+  --brand-plum: #4300FF;
+  --brand-magenta: #00CAFF;
+  --brand-coral: #00FFDE;
+  --focus: #0065F8;
   /* Gowasel visual identity (logo palette) — used for "on" states and brand moments. */
-  --gw-navy: #0d1164;
-  --gw-plum: #640d5f;
-  --gw-magenta: #ea2264;
-  --gw-coral: #f78d60;
-  --cream: #fbf9f5;
+  --gw-navy: #07152F;
+  --gw-plum: #4300FF;
+  --gw-magenta: #00CAFF;
+  --gw-coral: #00FFDE;
+  --cream: #F7FAFF;
 
-  --canvas: #f6f6f3;
-  --background: #ffffff;
-  --foreground: #18181b;
-  --card: #ffffff;
-  --card-foreground: #18181b;
-  --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --primary: #18181b;
-  --primary-foreground: #ffffff;
-  --secondary: #f3f3f1;
-  --secondary-foreground: #18181b;
-  --muted: #f5f5f3;
-  --muted-foreground: #5c5c57;
-  --accent: #f3f3f1;
-  --accent-foreground: #18181b;
-  --destructive: #d1294f;
-  --destructive-foreground: #ffffff;
-  --border: #e9e9e6;
-  --input: #dfdfdb;
-  --ring: rgba(91, 108, 240, 0.4);
-  --chart-1: #18181b;
-  --chart-2: #5b6cf0;
-  --chart-3: #f78d60;
-  --chart-4: #ea2264;
-  --chart-5: #a3a39e;
+  --canvas: #F7FAFF;
+  --background: #FFFFFF;
+  --foreground: #07152F;
+  --card: #FFFFFF;
+  --card-foreground: #07152F;
+  --popover: #FFFFFF;
+  --popover-foreground: #07152F;
+  --primary: #07152F;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E9F9FF;
+  --secondary-foreground: #07152F;
+  --muted: #F7FAFF;
+  --muted-foreground: #344B6B;
+  --accent: #E9F9FF;
+  --accent-foreground: #07152F;
+  --destructive: #DC3545;
+  --destructive-foreground: #FFFFFF;
+  --border: #D9E6F5;
+  --input: #D9E6F5;
+  --ring: rgba(0, 101, 248, 0.4);
+  --chart-1: #07152F;
+  --chart-2: #0065F8;
+  --chart-3: #00FFDE;
+  --chart-4: #00CAFF;
+  --chart-5: #667D9B;
   --radius: 0.5rem;
-  --sidebar: #fafaf9;
-  --sidebar-foreground: #18181b;
-  --sidebar-primary: #18181b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #efefec;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e9e9e6;
-  --sidebar-ring: rgba(91, 108, 240, 0.4);
+  --sidebar: #F7FAFF;
+  --sidebar-foreground: #07152F;
+  --sidebar-primary: #07152F;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E9F9FF;
+  --sidebar-accent-foreground: #07152F;
+  --sidebar-border: #D9E6F5;
+  --sidebar-ring: rgba(0, 101, 248, 0.4);
 }
 
 /*
@@ -69,17 +69,52 @@
  * and tight: shadows are hairline-soft, radii top out at 12px.
  */
 @theme {
-  --shadow-2xs: 0 1px 0 rgba(16, 24, 40, 0.03);
-  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-md: 0 2px 8px -2px rgba(16, 24, 40, 0.08);
-  --shadow-lg: 0 6px 16px -4px rgba(16, 24, 40, 0.1);
-  --shadow-xl: 0 10px 24px -6px rgba(16, 24, 40, 0.12);
-  --shadow-2xl: 0 16px 32px -8px rgba(16, 24, 40, 0.14);
+  --shadow-2xs: 0 1px 0 rgba(7, 21, 47, 0.03);
+  --shadow-xs: 0 1px 2px rgba(7, 21, 47, 0.04);
+  --shadow-sm: 0 1px 2px rgba(7, 21, 47, 0.05);
+  --shadow: 0 1px 3px rgba(7, 21, 47, 0.06);
+  --shadow-md: 0 2px 8px -2px rgba(7, 21, 47, 0.08);
+  --shadow-lg: 0 6px 16px -4px rgba(7, 21, 47, 0.1);
+  --shadow-xl: 0 10px 24px -6px rgba(7, 21, 47, 0.12);
+  --shadow-2xl: 0 16px 32px -8px rgba(7, 21, 47, 0.14);
   --radius-xs: 0.1875rem;
   --radius-2xl: 0.75rem;
   --radius-3xl: 0.875rem;
+
+  /*
+   * Marketing V2 (`mk-*`): white canvas, electric violet, blue and cyan accents. These colors
+   * define the brand. Bright cyan is for decoration only; small
+   * pink text uses `mk-pink-ink` (AA on white).
+   */
+
+
+
+
+
+
+--color-mk-ink: #07152F;
+--color-mk-body: #344B6B;
+--color-mk-muted: #667D9B;
+
+--color-mk-plum: #0065F8;
+--color-mk-plum-deep: #4300FF;
+
+--color-mk-pink: #00CAFF;
+--color-mk-pink-ink: #029c88;
+
+--color-mk-canvas: #F7FAFF;
+--color-mk-line: #D9E6F5;
+--color-mk-tint: #E9F9FF;
+
+
+
+
+
+
+  --radius-mk-card: 1.25rem;
+  --radius-mk-frame: 1.5rem;
+  --shadow-mk-card: 0 1px 2px rgba(7, 21, 47, 0.04), 0 12px 32px -18px rgba(7, 21, 47, 0.14);
+  --shadow-mk-frame: 0 2px 6px rgba(7, 21, 47, 0.04), 0 48px 96px -40px color-mix(in srgb, var(--color-mk-plum) 32%, transparent);
 }
 
 @theme inline {
@@ -157,12 +192,12 @@
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: rgba(91, 108, 240, 0.18);
+    background: rgba(0, 101, 248, 0.18);
   }
   /* Thin, quiet scrollbars inside the app. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #d8d8d4 transparent;
+    scrollbar-color: #D9E6F5 transparent;
   }
 }
 
@@ -176,13 +211,13 @@
   }
   .brand-cta {
     background-color: var(--foreground);
-    color: #ffffff;
+    color: #FFFFFF;
   }
   .brand-cta:hover {
-    background-color: #2d2d30;
+    background-color: #4300FF;
   }
   .brand-chip {
-    background-color: rgba(24, 24, 27, 0.05);
+    background-color: rgba(7, 21, 47, 0.05);
   }
 
   /*
@@ -193,14 +228,14 @@
   /* Fine square grid (blueprint). */
   .bg-grid-lines {
     background-image:
-      linear-gradient(to right, rgba(24, 24, 27, 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(24, 24, 27, 0.055) 1px, transparent 1px);
+      linear-gradient(to right, rgba(7, 21, 47, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(7, 21, 47, 0.055) 1px, transparent 1px);
     background-size: 28px 28px;
   }
   /* Dotted grid. */
   .bg-grid,
   .bg-dots {
-    background-image: radial-gradient(rgba(24, 24, 27, 0.13) 1px, transparent 1.2px);
+    background-image: radial-gradient(rgba(7, 21, 47, 0.13) 1px, transparent 1.2px);
     background-size: 16px 16px;
   }
   .bg-grid-lines-dark {
@@ -232,26 +267,26 @@
   .glow-pastel,
   .glow-brand {
     background:
-      radial-gradient(38% 55% at 80% 0%, rgba(139, 124, 246, 0.16), transparent 70%),
-      radial-gradient(32% 50% at 20% 10%, rgba(96, 165, 250, 0.14), transparent 70%),
-      radial-gradient(30% 45% at 55% 0%, rgba(251, 170, 130, 0.12), transparent 70%);
+      radial-gradient(38% 55% at 80% 0%, rgba(0, 101, 248, 0.16), transparent 70%),
+      radial-gradient(32% 50% at 20% 10%, rgba(0, 101, 248, 0.14), transparent 70%),
+      radial-gradient(30% 45% at 55% 0%, rgba(67, 0, 255, 0.12), transparent 70%);
   }
   .glow-violet,
   .glow-navy {
-    background: radial-gradient(50% 60% at 50% 0%, rgba(124, 58, 237, 0.08), transparent 70%);
+    background: radial-gradient(50% 60% at 50% 0%, rgba(0, 101, 248, 0.08), transparent 70%);
   }
   .surface-navy,
   .surface-ink {
-    background-color: #18181b;
-    background-image: radial-gradient(60% 80% at 85% 0%, rgba(139, 124, 246, 0.28), transparent 70%), radial-gradient(50% 70% at 10% 100%, rgba(251, 170, 130, 0.16), transparent 70%);
-    color: #fff;
+    background-color: #07152F;
+    background-image: radial-gradient(60% 80% at 85% 0%, rgba(0, 101, 248, 0.28), transparent 70%), radial-gradient(50% 70% at 10% 100%, rgba(67, 0, 255, 0.16), transparent 70%);
+    color: #FFFFFF;
   }
   /* White card with a whisper of depth and a top sheen. */
   .card-sheen {
-    background-image: linear-gradient(180deg, #ffffff 0%, #fcfcfb 100%);
+    background-image: linear-gradient(180deg, #FFFFFF 0%, #F7FAFF 100%);
     box-shadow:
-      0 1px 2px rgba(24, 24, 27, 0.04),
-      0 6px 16px -8px rgba(24, 24, 27, 0.08),
+      0 1px 2px rgba(7, 21, 47, 0.04),
+      0 6px 16px -8px rgba(7, 21, 47, 0.08),
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
   /* 1px pastel gradient border that keeps the element's own background. */
@@ -265,7 +300,7 @@
     inset: 0;
     padding: 1px;
     border-radius: inherit;
-    background: linear-gradient(120deg, rgba(124, 58, 237, 0.55), rgba(96, 165, 250, 0.5), rgba(251, 146, 60, 0.45));
+    background: linear-gradient(120deg, rgba(0, 101, 248, 0.55), rgba(0, 101, 248, 0.5), rgba(0, 202, 255, 0.45));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -283,7 +318,7 @@
     inset: -1px;
     padding: 1px;
     border-radius: inherit;
-    background: linear-gradient(120deg, rgba(124, 58, 237, 0.6), rgba(96, 165, 250, 0.55), rgba(251, 146, 60, 0.5));
+    background: linear-gradient(120deg, rgba(0, 101, 248, 0.6), rgba(0, 101, 248, 0.55), rgba(0, 101, 248, 0.5));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -301,14 +336,14 @@
   }
   /* Accent words in marketing headlines. */
   .text-gradient-brand {
-    background-image: linear-gradient(90deg, #7c3aed, #3b82f6 55%, #f97316);
+    background-image: linear-gradient(90deg, #0065F8, #0065F8 55%, #00CAFF);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   /* Pastel underline highlight behind a word ("marker"). */
   .marker {
-    background-image: linear-gradient(transparent 62%, rgba(167, 139, 250, 0.32) 62%);
+    background-image: linear-gradient(transparent 62%, rgba(0, 202, 255, 0.32) 62%);
     padding-inline: 0.08em;
   }
 }
@@ -329,18 +364,18 @@
 .app-canvas {
   background-color: var(--canvas);
   background-image:
-    radial-gradient(60rem 22rem at 85% -6rem, rgba(124, 58, 237, 0.07), transparent 70%),
-    radial-gradient(48rem 20rem at 10% -8rem, rgba(234, 34, 100, 0.05), transparent 70%);
+    radial-gradient(60rem 22rem at 85% -6rem, rgba(0, 101, 248, 0.07), transparent 70%),
+    radial-gradient(48rem 20rem at 10% -8rem, rgba(0, 101, 248, 0.05), transparent 70%);
   background-repeat: no-repeat;
 }
 
 /* Hero band: mesh of the brand pastels over a faint grid. */
 .bg-hero-mesh {
   background-image:
-    radial-gradient(38rem 18rem at 90% 0%, rgba(124, 58, 237, 0.16), transparent 65%),
-    radial-gradient(30rem 16rem at 8% 10%, rgba(234, 34, 100, 0.12), transparent 65%),
-    radial-gradient(34rem 18rem at 50% 120%, rgba(247, 141, 96, 0.14), transparent 70%),
-    linear-gradient(180deg, #ffffff, #fbfaff);
+    radial-gradient(38rem 18rem at 90% 0%, rgba(0, 101, 248, 0.16), transparent 65%),
+    radial-gradient(30rem 16rem at 8% 10%, rgba(0, 101, 248, 0.12), transparent 65%),
+    radial-gradient(34rem 18rem at 50% 120%, rgba(67, 0, 255, 0.14), transparent 70%),
+    linear-gradient(180deg, #FFFFFF, #E9F9FF);
 }
 
 /* Lift on hover for interactive cards. */
@@ -349,8 +384,8 @@
 }
 .lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 2px 4px rgba(24, 24, 27, 0.04), 0 18px 40px -18px rgba(24, 24, 27, 0.22);
-  border-color: #dcdcd7;
+  box-shadow: 0 2px 4px rgba(7, 21, 47, 0.04), 0 18px 40px -18px rgba(7, 21, 47, 0.22);
+  border-color: #D9E6F5;
 }
 @media (prefers-reduced-motion: reduce) {
   .lift:hover {
@@ -382,37 +417,37 @@
 
 /* ---- Landing (home) ------------------------------------------------- */
 .gw-btn-gradient {
-  background-image: linear-gradient(90deg, #640d5f, #ea2264);
-  color: #fff;
-  box-shadow: 0 10px 24px -10px rgba(234, 34, 100, 0.55);
+  background-image: linear-gradient(90deg, #4300FF, #0065F8);
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px -10px rgba(0, 101, 248, 0.55);
   transition: box-shadow 0.3s ease, transform 0.3s ease;
 }
 .gw-btn-gradient:hover {
-  background-image: linear-gradient(90deg, #ea2264, #f78d60);
-  box-shadow: 0 16px 32px -12px rgba(234, 34, 100, 0.65);
+  background-image: linear-gradient(90deg, #0065F8, #00CAFF);
+  box-shadow: 0 16px 32px -12px rgba(0, 202, 255, 0.65);
 }
 .gw-text-gradient {
-  background-image: linear-gradient(90deg, #ea2264, #f78d60);
+  background-image: linear-gradient(90deg, #4300FF, #0065F8 60%, #00CAFF);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .gw-text-gradient-navy {
-  background-image: linear-gradient(90deg, #0d1164, #ea2264);
+  background-image: linear-gradient(90deg, #4300FF, #0065F8);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 /* Hand-drawn coral underline (like the old Highlighter). */
 .gw-underline {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 40 2, 80 12, 120 6 S 180 4, 198 7' fill='none' stroke='%23F78D60' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 40 2, 80 12, 120 6 S 180 4, 198 7' fill='none' stroke='%2300CAFF' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: bottom;
   background-size: 100% 0.45em;
   padding-bottom: 0.18em;
 }
 .gw-dot-pattern {
-  background-image: radial-gradient(rgba(163, 163, 163, 0.75) 1px, transparent 1.2px);
+  background-image: radial-gradient(rgba(101, 116, 142, 0.75) 1px, transparent 1.2px);
   background-size: 16px 16px;
 }
 @keyframes gw-float {
@@ -430,6 +465,70 @@
   .animate-blur-in {
     animation: gw-blur-in 0.9s ease-out both;
   }
+}
+
+/* Marketing V2 hero haze: a soft light from the top in the brand/accent tokens, fading to white (no image). */
+.mk-haze {
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(60% 55% at 50% -8%, color-mix(in srgb, var(--color-mk-plum) 13%, transparent), transparent 70%),
+    radial-gradient(45% 50% at 12% 4%, color-mix(in srgb, var(--color-mk-plum-deep) 10%, transparent), transparent 70%),
+    radial-gradient(45% 50% at 88% 4%, color-mix(in srgb, var(--color-mk-plum) 8%, transparent), transparent 70%);
+}
+/*
+ * Marketing V2 textures (CSS only, tinted from the tokens). Put them on an
+ * absolutely-positioned layer and soften the edges with an mk-mask-* class.
+ */
+.mk-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-mk-ink) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-mk-ink) 7%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+.mk-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+.mk-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-mk-ink) 16%, transparent) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+/* Hero "blueprint": major 56px cells over a faint 14px sub-grid, in the brand colour. */
+.mk-blueprint {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-mk-plum) 15%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-mk-plum) 15%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--color-mk-plum) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-mk-plum) 6%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px, 56px 56px, 14px 14px, 14px 14px;
+}
+.mk-mask-top {
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, #000 35%, transparent 100%);
+}
+.mk-mask-hero {
+  mask-image: radial-gradient(ellipse 50% 70% at 50% 0%, #000 30%, transparent 100%);
+}
+.mk-mask-center {
+  mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, #000 20%, transparent 100%);
+}
+.mk-mask-edges {
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+}
+@keyframes mk-cell {
+  0%, 100% { opacity: 0.05; }
+  50% { opacity: 0.16; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-cell-pulse {
+    animation: mk-cell 7s ease-in-out infinite;
+  }
+}
+
+/* Product frames fade into the page at the bottom (the screen keeps going below the fold). */
+.mk-fade-b {
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
 }
 
 /* Below-the-fold marketing sections: the browser skips their style/layout/paint

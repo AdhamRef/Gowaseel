@@ -41,6 +41,10 @@ export const PRICING = {
     none: "مفيش باقة واحدة بتغطي الحملة دي كلها — تقدر تقلّل العدد أو تختار أكبر باقة.",
     forCampaign: (target: string, area: string, count: number) => `حملتك: ${target} في ${area} — ${count} شركة`,
   },
+  /** Factual highlight when no campaign is known: computed from live prices, never "most popular". */
+  value: {
+    badge: (pct: string, base: string) => `سعر الشركة أقل بـ ${pct}٪ من ${base}`,
+  },
   total: "الإجمالي",
   oneTime: "دفعة واحدة · من غير اشتراك",
   policies: [POLICY.oneTime, POLICY.noExpiry, POLICY.chargeOnDelivery, POLICY.manualPayment],

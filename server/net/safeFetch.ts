@@ -15,7 +15,12 @@ import type { LookupFunction } from "net"
  */
 
 export class SafeFetchError extends Error {
-  constructor(message: string, readonly code: "BLOCKED" | "TIMEOUT" | "TOO_LARGE" | "HTTP" | "NETWORK") {
+  constructor(
+    message: string,
+    readonly code: "BLOCKED" | "TIMEOUT" | "TOO_LARGE" | "HTTP" | "NETWORK",
+    /** Underlying system error code (e.g. ENOTFOUND) for NETWORK failures. */
+    readonly sysCode?: string,
+  ) {
     super(message)
     this.name = "SafeFetchError"
   }
@@ -113,7 +118,7 @@ function getOnce(u: URL, timeoutMs: number, maxBytes: number): Promise<{ status:
       },
     )
     req.on("timeout", () => req.destroy(new SafeFetchError("timeout", "TIMEOUT")))
-    req.on("error", (e) => reject(e instanceof SafeFetchError ? e : new SafeFetchError(e.message, "NETWORK")))
+    req.on("error", (e) => reject(e instanceof SafeFetchError ? e : new SafeFetchError(e.message, "NETWORK", (e as NodeJS.ErrnoException).code)))
     req.end()
   })
 }

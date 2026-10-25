@@ -62,6 +62,68 @@ export const resultsQuerySchema = z.object({
 
 export type FieldState = "AVAILABLE" | "MISSING" | "HIDDEN"
 
+/**
+ * Lead validation shown to the customer: three separate scores with their
+ * reasons (null on leads delivered before validation existed).
+ */
+export interface ResultQuality {
+  tier: "PRIMARY" | "LOWER_CONFIDENCE" | null
+  matchScore: number | null
+  matchReasons: string[]
+  activity: string | null
+  activityReasons: string[]
+  contactabilityScore: number | null
+  contactReasons: string[]
+  operatingStatus: string
+  latestReviewAt: string | null
+  /** Line types known from the number plan (never "WhatsApp"). */
+  phoneLineTypes: string[]
+  /** Facts as the source reported them (null = not provided). */
+  provider: { operatingStatus: string; operatingStatusAt: string | null; rating: number | null; reviewCount: number | null }
+  /** Gowasel's own checks — only the ones that actually ran (null = not run). */
+  checks: {
+    review: { status: string; checkedAt: string | null } | null
+    website: { status: string; detail: string | null; checkedAt: string | null } | null
+    phone: { checkedAt: string | null; numbers: number; formatValid: number; connectivityVerified: number } | null
+  }
+  /** When Gowasel last fetched the record from the source (a fetch, not a verification). */
+  lastFetchedAt: string
+}
+
+type ValidationSnapshot = {
+  match?: { reasons?: string[] }
+  activity?: { reasons?: string[] }
+  contactability?: { reasons?: string[] }
+  tierReasons?: string[]
+}
+
+export function presentQuality(r: SearchResult, b: Business): ResultQuality {
+  const v = (r.validation ?? {}) as ValidationSnapshot
+  const checks = Array.isArray(b.phoneChecks) ? (b.phoneChecks as { syntax?: string; lineType?: string; connectivity?: string; checkedAt?: string }[]) : []
+  const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null)
+  return {
+    tier: r.qualityTier === "PRIMARY" || r.qualityTier === "LOWER_CONFIDENCE" ? r.qualityTier : null,
+    matchScore: r.matchScore ?? null,
+    matchReasons: v.match?.reasons ?? [],
+    activity: r.activityConfidence ?? null,
+    activityReasons: [...(v.activity?.reasons ?? []), ...(v.tierReasons ?? []).filter((t) => t === "LOW_MATCH")],
+    contactabilityScore: r.contactabilityScore ?? null,
+    contactReasons: v.contactability?.reasons ?? [],
+    operatingStatus: b.operatingStatus ?? "unknown",
+    latestReviewAt: b.latestReviewAt ? b.latestReviewAt.toISOString() : null,
+    phoneLineTypes: [...new Set(checks.filter((c) => c.syntax === "VALID" && c.lineType && c.lineType !== "unknown").map((c) => c.lineType!))],
+    provider: { operatingStatus: b.operatingStatus ?? "unknown", operatingStatusAt: iso(b.operatingStatusAt), rating: b.sourceRating ?? null, reviewCount: b.sourceReviewCount ?? null },
+    checks: {
+      review: b.reviewCheckStatus ? { status: b.reviewCheckStatus, checkedAt: iso(b.reviewCheckedAt) } : null,
+      website: b.websiteCheckStatus ? { status: b.websiteCheckStatus, detail: b.websiteCheckDetail ?? null, checkedAt: iso(b.websiteCheckedAt) } : null,
+      phone: checks.length
+        ? { checkedAt: checks.map((c) => c.checkedAt).filter(Boolean).sort().pop() ?? null, numbers: checks.length, formatValid: checks.filter((c) => c.syntax === "VALID").length, connectivityVerified: checks.filter((c) => c.connectivity === "VERIFIED").length }
+        : null,
+    },
+    lastFetchedAt: b.lastCheckedAt.toISOString(),
+  }
+}
+
 export interface ResultRow {
   resultId: string
   businessUid: string
@@ -86,14 +148,19 @@ export interface ResultRow {
   deliveredAt: string
   prospectStatus: ProspectStatus
   insight: InsightView | null
+  quality: ResultQuality
   jobId: string
 }
 
+/** Google-Maps-derived sources: rows carry Google Maps attribution. */
+const GOOGLE_MAPS_SOURCES = new Set(["outscraper", "google_places", "serpapi_maps", "apify"])
+
+/** Customer-facing source names (retired sources stay labelled for purchase history). */
 const SOURCE_LABELS: Record<string, string> = {
   demo: "بيانات تجريبية",
   local_cache: "قاعدة جو واصل",
   owner_import: "قاعدة جو واصل (مرخّصة)",
-  outscraper: "Outscraper",
+  outscraper: "Google Maps (عبر Outscraper)",
   yellowpages_eg: "Yellow Pages Egypt",
   osm_overpass: "OpenStreetMap",
   geoapify: "Geoapify",
@@ -101,6 +168,10 @@ const SOURCE_LABELS: Record<string, string> = {
   apify: "Apify",
   google_places: "Google Maps",
   website: "الموقع الرسمي للنشاط",
+}
+
+export function sourceLabel(key: string): string {
+  return SOURCE_LABELS[key] ?? key
 }
 
 function maskUrl(url: string) {
@@ -131,8 +202,8 @@ export function presentResult(r: SearchResult & { business: Business }, now = ne
     socialLinks: preview ? [] : b.socialLinks,
     fields: { phone: state(b.phones.length > 0), website: state(!!b.website), email: state(b.emails.length > 0), address: state(!!b.address) },
     visibility: r.visibility,
-    source: SOURCE_LABELS[b.primarySource] ?? b.primarySource,
-    attribution: b.displayRestricted ? "Google Maps" : null,
+    source: sourceLabel(b.primarySource),
+    attribution: b.displayRestricted || GOOGLE_MAPS_SOURCES.has(b.primarySource) ? "Google Maps" : null,
     fromCache: r.fromCache,
     isDemo: b.isDemo,
     lastCheckedAt: b.lastCheckedAt.toISOString(),
@@ -142,6 +213,7 @@ export function presentResult(r: SearchResult & { business: Business }, now = ne
     deliveredAt: r.deliveredAt.toISOString(),
     prospectStatus: (r.prospectStatus as ProspectStatus | null) ?? "NEW",
     insight: insight && !preview ? presentInsight(insight) : null,
+    quality: presentQuality(r, b),
     jobId: r.searchJobId,
   }
 }
