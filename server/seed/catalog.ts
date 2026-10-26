@@ -85,13 +85,22 @@ export const PROVIDER_SEEDS: Prisma.SourceProviderCreateInput[] = [
   },
 ]
 
-// Phase 1 launch packages (owner's proposal) — editable in /admin/packages.
-// 1 credit = 1 delivered lead at the default creditsPerRecord; AI insights
-// are "included" = one per lead. NOT validated profitability.
+// Oct 2026 plans (owner-approved). AI insights = one per lead, deep research = 10%
+// (same ratio as the previous production catalog). Editable in /admin/packages;
+// scripts/pricing-oct-2026.ts applies them to an existing database.
 export const PACKAGE_SEEDS = [
-  { key: "starter", name: "Starter", description: "50 شركة + تحليل ورسالة تواصل لكل شركة", priceMinor: 29900, credits: 50, aiInsights: 50, deepResearch: 0, exportAllowed: true, sortOrder: 1 },
-  { key: "growth", name: "Growth", description: "150 شركة + تحليلات ورسايل + 10 بحث متعمق", priceMinor: 59900, credits: 150, aiInsights: 150, deepResearch: 10, exportAllowed: true, sortOrder: 2 },
-  { key: "pro", name: "Pro", description: "300 شركة + تحليلات ورسايل + 30 بحث متعمق", priceMinor: 99900, credits: 300, aiInsights: 300, deepResearch: 30, exportAllowed: true, sortOrder: 3 },
+  {
+    key: "basic-500", name: "الباقة الأساسية", tagline: "الانطلاقة المثالية لتجربة جوميكسو.", priceMinor: 39900, credits: 500, aiInsights: 500, deepResearch: 50,
+    exportAllowed: true, libraryAccess: "NONE", replacementGuarantee: false, prioritySupport: false, featured: false, sortOrder: 1,
+  },
+  {
+    key: "growth-1000", name: "باقة النمو", tagline: "الباقة اللي بننصح بيها لأفضل عائد من حملتك.", priceMinor: 79900, credits: 1000, compareAtCredits: 500, aiInsights: 1000, deepResearch: 100,
+    exportAllowed: true, libraryAccess: "BASIC", replacementGuarantee: true, prioritySupport: false, featured: true, sortOrder: 2,
+  },
+  {
+    key: "scale-2000", name: "باقة التوسع", tagline: "معمولة للشركات وفرق المبيعات اللي عايزة تتوسع بسرعة.", priceMinor: 149900, credits: 2000, compareAtCredits: 1000, aiInsights: 2000, deepResearch: 200,
+    exportAllowed: true, libraryAccess: "FULL", replacementGuarantee: true, prioritySupport: true, featured: false, sortOrder: 3,
+  },
 ]
 
 const SAMPLE_LESSON_BODY = `## ليه نبدأ بالمهارة مش بالقائمة؟

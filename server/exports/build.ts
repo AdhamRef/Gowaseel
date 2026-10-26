@@ -17,7 +17,7 @@ import { ACTIVITY_LABEL, TIER_LABEL } from "@/content/copy/quality"
 export const exportRequestSchema = z.object({ format: z.enum(["CSV", "XLSX"]).default("CSV") })
 
 const HEADERS = [
-  "الاسم", "التصنيف", "المنطقة", "العنوان", "التليفون", "الموقع", "الإيميل", "المصدر", "تاريخ الجلب من المصدر", "تاريخ التسليم",
+  "الاسم", "التصنيف", "المنطقة", "العنوان", "رابط خرائط Google", "التليفون", "الموقع", "الإيميل", "المصدر", "تاريخ الجلب من المصدر", "تاريخ التسليم",
   // Gomexo's three separate validation scores (rules, not probabilities).
   "الثقة إن النشاط شغال", "مجموعة الثقة", "المطابقة للاستهداف (من 100)", "قابلية التواصل (من 100)",
   "الفرصة المقترحة", "ليه الشركة دي", "الخدمة المقترحة", "رسالة واتساب مقترحة", "تصنيف الأدلة", "حالة التواصل", "بيانات تجريبية",
@@ -33,6 +33,12 @@ export async function assertExportAllowed(userId: string) {
   const last = await prisma.paymentOrder.findFirst({ where: { userId, kind: "CREDITS", status: "APPROVED" }, orderBy: { approvedAt: "desc" }, select: { itemSnapshot: true } })
   const snap = last?.itemSnapshot as { exportAllowed?: boolean } | null | undefined
   if (snap?.exportAllowed === false) throw new AppError("EXPORT_NOT_ALLOWED", "باقتك الحالية مش شاملة التصدير.")
+}
+
+/** A Google Maps search link from the stored coordinates (no Google content is stored or copied). */
+export function mapsLink(b: { lat: number | null; lng: number | null }) {
+  if (b.lat == null || b.lng == null || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return ""
+  return `https://www.google.com/maps/search/?api=1&query=${b.lat.toFixed(6)},${b.lng.toFixed(6)}`
 }
 
 function evidenceClass(evidence: unknown) {
@@ -101,6 +107,7 @@ export async function createExport(userId: string, source: { jobId?: string; lis
       can(b.id, "category", b.categoryKey) ? getCategory(b.categoryKey)?.ar ?? "" : "",
       geoLabel(b),
       can(b.id, "address", b.address) ? b.address ?? "" : "",
+      mapsLink(b),
       b.phones.filter((p) => can(b.id, "phone", p)).map((p) => (p.startsWith("DEMO-") ? `تجريبي-${p.slice(5)}` : displayPhone(p))).join(" | "),
       can(b.id, "website", b.website) ? b.website ?? "" : "",
       b.emails.filter((e) => can(b.id, "email", e)).join(" | "),

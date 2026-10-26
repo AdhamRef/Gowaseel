@@ -33,6 +33,7 @@ interface ContactMessage {
   topic: string
   message: string
   status: string
+  priority?: boolean | null
   createdAt: string
 }
 
@@ -197,6 +198,7 @@ export default function AdminPrivacyPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
                         <StatusPill label={CONTACT_TOPIC_LABELS[m.topic] ?? m.topic} tone={m.topic === "OPT_OUT" || m.topic === "PRIVACY" ? "warning" : m.topic === "PAYMENT_DISPUTE" ? "danger" : "neutral"} />
+                        {m.priority ? <StatusPill label="دعم بأولوية" tone="brand" /> : null}
                         <span className="font-medium text-foreground">{m.name}</span>
                         <span className="text-xs text-muted-foreground" dir="ltr">
                           {m.email}

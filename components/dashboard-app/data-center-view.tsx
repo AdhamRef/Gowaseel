@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { CalendarClock, CheckCircle2, Database, Download, Lock, SearchX } from "lucide-react"
+import { CalendarClock, CheckCircle2, Database, Download, Lock, SearchX, Sparkles } from "lucide-react"
 import { api, fetcher, newIdempotencyKey } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { getGovernorate } from "@/server/taxonomy/geo"
@@ -20,6 +20,10 @@ import { ChannelIcons, RatingCell, TypeCell, areaName, filtersToQuery, typeName,
 
 interface Access {
   state: "ACTIVE" | "EXHAUSTED" | "EXPIRED"
+  /** ADMIN = free allowance; PACKAGE = from a plan, takes use the lead balance. */
+  source: "ADMIN" | "PACKAGE"
+  tier: "BASIC" | "FULL"
+  leadBalance: number | null
   categoryKeys: string[]
   governorateKeys: string[]
   leadLimit: number | null
@@ -38,7 +42,8 @@ interface Row {
   rating: number | null
   reviewCount: number | null
   activityConfidence: string | null
-  has: { phone: boolean; website: boolean; email: boolean; social: boolean }
+  /** null on the BASIC tier. */
+  has: { phone: boolean; website: boolean; email: boolean; social: boolean } | null
   owned: boolean
 }
 
@@ -46,9 +51,10 @@ const PAGE_SIZE = 50
 const MAX_TAKE = 500
 
 /**
- * Customer view of the data center (admin-granted). Browsing shows what each
- * company is and which channels it has; taking leads moves them into the
- * account as a campaign with the full contact details.
+ * Customer view of the data center — «مكتبة جوميكسو». Opened by a plan
+ * (باقة النمو = BASIC, باقة التوسع = FULL) or by an admin grant. Browsing shows
+ * what each company is (FULL adds rating and channels); taking leads moves
+ * them into the account as a campaign with the full contact details.
  */
 export function DataCenterView() {
   const router = useRouter()
@@ -64,7 +70,9 @@ export function DataCenterView() {
   const qs = filtersToQuery(filters, { page, pageSize: PAGE_SIZE })
   const { data, error, isLoading, mutate } = useSWR<{ total: number; page: number; pageSize: number; items: Row[] }>(open ? `/api/data-center/businesses?${qs}` : null, fetcher, { keepPreviousData: true })
 
-  const remaining = access?.remaining ?? null
+  const paid = access?.source === "PACKAGE"
+  const basic = access?.tier === "BASIC"
+  const remaining = paid ? access?.leadBalance ?? 0 : access?.remaining ?? null
   const cap = Math.min(MAX_TAKE, remaining ?? MAX_TAKE)
   const selectable = useMemo(() => (data?.items ?? []).filter((r) => !r.owned), [data])
   const allOnPage = selectable.length > 0 && selectable.every((r) => picked.has(r.id))
@@ -99,8 +107,13 @@ export function DataCenterView() {
   if (!access) {
     return (
       <Page>
-        <PageHeader title="مركز البيانات" icon={<Database />} hue="plum" />
-        <EmptyState icon={<Lock />} title="مركز البيانات مش مفتوح لحسابك" description="ده قاعدة بيانات شركات بنفتحها لعملاء معيّنين. لو مهتم، كلّمنا ونشوف المناسب ليك." action={<Button asChild><Link href="/contact">كلّمنا</Link></Button>} />
+        <PageHeader title="مكتبة جوميكسو" icon={<Database />} hue="plum" />
+        <EmptyState
+          icon={<Lock />}
+          title="المكتبة مش مفتوحة لحسابك"
+          description="مكتبة جوميكسو فيها شركات جاهزة تدوّر فيها وتفلترها في أي وقت، غير حملاتك. بتتفتح مع باقة النمو أو باقة التوسع."
+          action={<Button asChild><Link href="/pricing#packages">شوف الباقات</Link></Button>}
+        />
       </Page>
     )
   }
@@ -114,10 +127,14 @@ export function DataCenterView() {
   return (
     <Page>
       <PageHeader
-        title="مركز البيانات"
+        title="مكتبة جوميكسو"
         icon={<Database />}
         hue="plum"
-        description="شركات جاهزة من قاعدة بيانات جوميكسو. شوف الأسماء والأنواع والمناطق ووسايل التواصل المتاحة، وخد اللي يناسبك — بتتضاف لحسابك كحملة ببيانات التواصل كاملة."
+        description={
+          basic
+            ? "شركات جاهزة من مكتبة جوميكسو. دوّر بالاسم أو النوع أو المحافظة، وخد اللي يناسبك — بتتضاف لحسابك كحملة ببيانات التواصل المتاحة."
+            : "شركات جاهزة من مكتبة جوميكسو. شوف الأنواع والمناطق والتقييم ووسايل التواصل المتاحة، وخد اللي يناسبك — بتتضاف لحسابك كحملة ببيانات التواصل المتاحة."
+        }
       />
 
       <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3 [&>*]:bg-white" aria-label="صلاحيتك">
@@ -126,9 +143,16 @@ export function DataCenterView() {
           <p className="mt-2 text-sm font-semibold leading-6">{scope}</p>
         </div>
         <div className="p-5">
-          <p className="text-sm text-muted-foreground">الشركات اللي تقدر تاخدها</p>
+          <p className="text-sm text-muted-foreground">{paid ? "رصيدك من الشركات" : "الشركات اللي تقدر تاخدها"}</p>
           <p className="mt-2 text-[1.5rem] font-bold leading-none tabular-nums">{remaining == null ? "من غير حد" : formatNumber(remaining)}</p>
-          {used != null ? (
+          {paid ? (
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              كل شركة تاخدها من المكتبة بتتحسب من رصيدك زي الحملة بالظبط.{" "}
+              <Link href="/dashboard/credits" className="font-medium text-link-ink underline-offset-4 hover:underline">
+                اشحن رصيد
+              </Link>
+            </p>
+          ) : used != null ? (
             <>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#EEF2F6]" aria-hidden>
                 <div className="h-full rounded-full bg-[#3B67D6]" style={{ width: `${used}%` }} />
@@ -141,13 +165,38 @@ export function DataCenterView() {
         </div>
         <div className="p-5">
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <CalendarClock className="h-4 w-4" aria-hidden />
-            الصلاحية
+            {basic ? <Sparkles className="h-4 w-4" aria-hidden /> : <CalendarClock className="h-4 w-4" aria-hidden />}
+            {basic ? "مستوى الوصول" : "الصلاحية"}
           </p>
-          <p className="mt-2 text-sm font-semibold">{access.expiresAt ? `لحد ${formatDate(access.expiresAt, false)}` : "مفتوحة"}</p>
-          <p className="mt-1.5 text-xs text-muted-foreground">الشركات اللي عندك بالفعل مش بتتحسب تاني.</p>
+          {basic ? (
+            <>
+              <p className="mt-2 text-sm font-semibold">وصول أساسي — بحث بالنوع والمنطقة</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                الفلترة المتقدمة والتقييم ووسايل التواصل لكل شركة في{" "}
+                <Link href="/pricing#packages" className="font-medium text-link-ink underline-offset-4 hover:underline">
+                  باقة التوسع
+                </Link>
+                .
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-sm font-semibold">{access.expiresAt ? `لحد ${formatDate(access.expiresAt, false)}` : "مفتوحة"}</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">الشركات اللي عندك بالفعل مش بتتحسب تاني.</p>
+            </>
+          )}
         </div>
       </section>
+
+      {paid && open && remaining === 0 ? (
+        <Callout tone="info" title="رصيد الشركات خلص">
+          تقدر تدوّر في المكتبة عادي، وعشان تاخد شركات{" "}
+          <Link href="/dashboard/credits" className="font-medium underline underline-offset-4">
+            اشحن رصيدك
+          </Link>
+          .
+        </Callout>
+      ) : null}
 
       {access.state === "EXHAUSTED" ? (
         <Callout tone="info" title="خدت كل حصتك من مركز البيانات">
@@ -169,12 +218,13 @@ export function DataCenterView() {
             }}
             allowedTypes={access.categoryKeys}
             allowedGovs={access.governorateKeys}
+            basic={basic}
           />
           <Panel
             title={data ? `${formatNumber(data.total)} شركة متاحة بالفلاتر دي` : "الشركات"}
-            description="بيانات التواصل بتظهر بعد ما تاخد الشركة. الأيقونات بتوريك المتاح لكل شركة."
+            description={basic ? "بيانات التواصل بتظهر بعد ما تاخد الشركة." : "بيانات التواصل بتظهر بعد ما تاخد الشركة. الأيقونات بتوريك المتاح لكل شركة."}
             actions={
-              data?.total ? (
+              data?.total && cap > 0 ? (
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setBulkOpen(true)} disabled={busy}>
                   <Download className="h-4 w-4" aria-hidden />
                   خد أول عدد من النتايج
@@ -192,7 +242,7 @@ export function DataCenterView() {
               <>
                 <DataTable
                   caption="شركات مركز البيانات"
-                  className="[&_table]:min-w-[52rem]"
+                  className={basic ? "[&_table]:min-w-[36rem]" : "[&_table]:min-w-[52rem]"}
                   head={[
                     <Checkbox
                       key="all"
@@ -214,8 +264,7 @@ export function DataCenterView() {
                     "الشركة",
                     "النوع",
                     "المنطقة",
-                    "المتاح للتواصل",
-                    "التقييم",
+                    ...(basic ? [] : ["المتاح للتواصل", "التقييم"]),
                   ]}
                 >
                   {data.items.map((r) => (
@@ -235,12 +284,16 @@ export function DataCenterView() {
                         <TypeCell categoryKey={r.categoryKey} />
                       </td>
                       <td className="max-w-[14rem] truncate">{areaName(r.governorateKey, r.cityKey, r.districtKey)}</td>
-                      <td>
-                        <ChannelIcons has={r.has} />
-                      </td>
-                      <td>
-                        <RatingCell rating={r.rating} count={r.reviewCount} />
-                      </td>
+                      {r.has ? (
+                        <>
+                          <td>
+                            <ChannelIcons has={r.has} />
+                          </td>
+                          <td>
+                            <RatingCell rating={r.rating} count={r.reviewCount} />
+                          </td>
+                        </>
+                      ) : null}
                     </tr>
                   ))}
                 </DataTable>
@@ -253,7 +306,7 @@ export function DataCenterView() {
             <div className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-2xl border border-border bg-white px-4 py-3 shadow-[0_12px_32px_-12px_rgba(16,24,39,0.35)]" role="region" aria-label="الشركات المختارة">
               <span className="text-sm font-semibold tabular-nums">اخترت {formatNumber(picked.size)} شركة</span>
               <Button size="sm" disabled={busy} onClick={() => take({ businessIds: [...picked] })}>
-                {busy ? "بنضيفهم…" : "ضيفهم لحسابي"}
+                {busy ? "بنضيفهم…" : paid ? `ضيفهم لحسابي (${formatNumber(picked.size)} من رصيدك)` : "ضيفهم لحسابي"}
               </Button>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPicked(new Set())}>
                 الغِ الاختيار
@@ -261,14 +314,14 @@ export function DataCenterView() {
             </div>
           ) : null}
 
-          {bulkOpen && data ? <BulkTake max={Math.min(cap, data.total)} busy={busy} onClose={() => setBulkOpen(false)} onTake={(count) => take({ filters, count })} /> : null}
+          {bulkOpen && data ? <BulkTake max={Math.min(cap, data.total)} paid={paid} busy={busy} onClose={() => setBulkOpen(false)} onTake={(count) => take({ filters, count })} /> : null}
         </>
       ) : null}
     </Page>
   )
 }
 
-function BulkTake({ max, busy, onClose, onTake }: { max: number; busy: boolean; onClose: () => void; onTake: (n: number) => void }) {
+function BulkTake({ max, paid, busy, onClose, onTake }: { max: number; paid: boolean; busy: boolean; onClose: () => void; onTake: (n: number) => void }) {
   const [n, setN] = useState(Math.min(50, max))
   const presets = [25, 50, 100, 200, 500].filter((p) => p <= max)
   return (
@@ -276,7 +329,10 @@ function BulkTake({ max, busy, onClose, onTake }: { max: number; busy: boolean; 
       <DialogContent dir="rtl" className="rounded-2xl sm:max-w-md">
         <DialogHeader className="text-start sm:text-start">
           <DialogTitle>تاخد كام شركة؟</DialogTitle>
-          <DialogDescription>بناخد أول الشركات اللي بتطابق الفلاتر والترتيب الحاليين، ونتخطى اللي عندك بالفعل. بتتضاف لحسابك كحملة جديدة.</DialogDescription>
+          <DialogDescription>
+            بناخد أول الشركات اللي بتطابق الفلاتر والترتيب الحاليين، ونتخطى اللي عندك بالفعل. بتتضاف لحسابك كحملة جديدة
+            {paid ? "، وكل شركة بتتحسب من رصيدك." : "."}
+          </DialogDescription>
         </DialogHeader>
         <CountInput id="dc-take" value={n} onChange={setN} presets={presets.length ? presets : [max]} min={1} max={max} unit="شركة" label="عدد الشركات" />
         <DialogFooter className="gap-2 sm:justify-start">

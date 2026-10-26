@@ -46,6 +46,7 @@ export function DcFilterBar({
   value,
   onChange,
   admin = false,
+  basic = false,
   allowedTypes,
   allowedGovs,
   sources = [],
@@ -53,6 +54,8 @@ export function DcFilterBar({
   value: DcFilters
   onChange: (next: DcFilters) => void
   admin?: boolean
+  /** Plan library BASIC tier: name, type and governorate only (the server enforces the same). */
+  basic?: boolean
   allowedTypes?: string[]
   allowedGovs?: string[]
   sources?: string[]
@@ -116,7 +119,7 @@ export function DcFilterBar({
           ariaLabel="المحافظة"
           triggerClassName={trigger}
         />
-        {value.governorateKey ? (
+        {value.governorateKey && !basic ? (
           <SearchSelect
             value={value.cityKey ?? null}
             onChange={(v) => set({ cityKey: v ?? undefined })}
@@ -129,6 +132,7 @@ export function DcFilterBar({
             triggerClassName={trigger}
           />
         ) : null}
+        {basic ? null : (
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" className="h-10 gap-2 rounded-xl">
@@ -184,12 +188,13 @@ export function DcFilterBar({
             ) : null}
           </PopoverContent>
         </Popover>
+        )}
         <div className="ms-auto flex items-center gap-2">
           <ArrowDownWideNarrow className="h-4 w-4 text-muted-foreground" aria-hidden />
           <ChoiceSelect
             value={(value.sort as "newest") ?? "newest"}
             onChange={(v) => set({ sort: v === "newest" ? undefined : v })}
-            options={SORTS}
+            options={basic ? SORTS.filter((o) => o.v === "newest" || o.v === "name") : SORTS}
             label="الترتيب"
             className="h-10! w-[11rem] rounded-xl sm:w-[11rem]"
           />

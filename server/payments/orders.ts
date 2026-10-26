@@ -11,6 +11,7 @@ import { normalizeEgyptPhone } from "../normalize/phone"
 import { validatePaymentScreenshot } from "./image"
 import { sanitizeReturnTo } from "../campaigns/resume"
 import { trackServer } from "../analytics/ingest"
+import { perksSnapshot } from "./perks"
 
 /** Attribution + consent snapshot captured from the checkout request (Phase 6). */
 export interface CheckoutContext {
@@ -87,6 +88,7 @@ export async function createCheckout(userId: string, input: unknown, clientKey: 
       aiInsightsQuantity: pkg.aiInsights ?? 0, deepResearchQuantity: pkg.deepResearch ?? 0,
       itemSnapshot: {
         packageKey: pkg.key, name: pkg.name, priceMinor: pkg.priceMinor, credits: pkg.credits, aiInsights: pkg.aiInsights ?? 0, deepResearch: pkg.deepResearch ?? 0, exportAllowed: pkg.exportAllowed !== false,
+        ...perksSnapshot(pkg),
         ...(returnTo ? { returnTo: { path: returnTo.path, label: returnTo.label } } : {}),
       },
     }

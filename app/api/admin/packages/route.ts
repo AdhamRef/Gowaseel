@@ -13,6 +13,14 @@ const pkg = z.object({
   aiInsights: z.number().int().min(0).max(1_000_000).default(0),
   deepResearch: z.number().int().min(0).max(100_000).default(0),
   exportAllowed: z.boolean().default(true),
+  // Plan perks (server/payments/perks.ts).
+  tagline: z.string().trim().max(120).optional().nullable(),
+  featured: z.boolean().default(false),
+  compareAtCredits: z.number().int().min(1).max(1_000_000).optional().nullable(),
+  offerEndsAt: z.coerce.date().optional().nullable(),
+  libraryAccess: z.enum(["NONE", "BASIC", "FULL"]).default("NONE"),
+  replacementGuarantee: z.boolean().default(false),
+  prioritySupport: z.boolean().default(false),
   enabled: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(1000).default(0),
 })

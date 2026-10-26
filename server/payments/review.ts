@@ -10,6 +10,7 @@ import { readReturnTo } from "../campaigns/resume"
 import { PAYMENT } from "@/content/copy/payment"
 import { recordEvent, userContext } from "../analytics/ingest"
 import { sendMetaPurchase } from "../analytics/meta"
+import { grantLibraryForOrder } from "../datacenter/service"
 
 /**
  * Manual Vodafone Cash review. A screenshot is evidence, NOT confirmation:
@@ -69,6 +70,8 @@ async function fulfill(tx: Tx, order: PaymentOrder, actor: Actor) {
         data: { userId: order.userId, kind: a.kind, orderId: order.id, credits: a.amount, idempotencyKey: `${base}:${a.key}-grant`, grantedById: actor.id },
       })
     }
+    // Plans with GomeXo library access open (or upgrade) the customer's data-center access.
+    await grantLibraryForOrder(tx, order, actor.id)
     return
   }
   if (!order.courseId) throw new AppError("INTERNAL", "course order without courseId")

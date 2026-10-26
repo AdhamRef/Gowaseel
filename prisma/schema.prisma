@@ -662,6 +662,17 @@ model CreditPackage {
   aiInsights    Int?
   deepResearch  Int?
   exportAllowed Boolean?
+  // Plan perks (Oct 2026 pricing); missing = off. Snapshotted on the order.
+  tagline              String?
+  // Highlighted as the plan WE recommend (not a popularity claim).
+  featured             Boolean?
+  // Launch offer «1000 بدل 500»: shown only while offerEndsAt is in the future (or unset).
+  compareAtCredits     Int?
+  offerEndsAt          DateTime?
+  // GomeXo library (data center): NONE | BASIC | FULL.
+  libraryAccess        String?
+  replacementGuarantee Boolean?
+  prioritySupport      Boolean?
   enabled     Boolean  @default(true)
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
@@ -1022,9 +1033,11 @@ model ContactMessage {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   name      String
   email     String
-  topic     String // GENERAL | SUPPORT | OPT_OUT | PRIVACY | PAYMENT_DISPUTE
+  topic     String // GENERAL | SUPPORT | OPT_OUT | PRIVACY | PAYMENT_DISPUTE | LEAD_REPLACEMENT
   message   String
   userId    String?  @db.ObjectId
+  // The sender's plan includes priority support (set when the message is created).
+  priority  Boolean?
   status    String   @default("OPEN")
   createdAt DateTime @default(now())
 
@@ -1202,6 +1215,12 @@ model DataCenterGrant {
   expiresAt       DateTime?
   revokedAt       DateTime?
   note            String?
+  // ADMIN (missing) = free allowance capped by leadLimit.
+  // PACKAGE = came with a paid plan; taking leads uses the lead balance.
+  source          String?
+  // BASIC = type/area filters, name + area only. FULL (missing) = every filter + rating and contact channels.
+  tier            String?
+  orderId         String?   @db.ObjectId
   grantedById     String    @db.ObjectId
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt

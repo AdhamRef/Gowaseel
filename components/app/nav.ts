@@ -56,7 +56,7 @@ export const USER_NAV: NavGroup[] = [
       { href: "/dashboard/jobs", label: "الحملات", icon: Table2, alsoActive: ["/dashboard/results", "/dashboard/campaigns"] },
       { href: "/dashboard/prospects", label: "العملاء المحفوظين", icon: Star },
       { href: "/dashboard/lists", label: "القوائم", icon: Bookmark },
-      { href: "/dashboard/data-center", label: "مركز البيانات", icon: Database, requires: "dataCenter" },
+      { href: "/dashboard/data-center", label: "مكتبة جوميكسو", icon: Database, requires: "dataCenter" },
     ],
   },
   {

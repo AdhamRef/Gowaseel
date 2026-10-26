@@ -135,6 +135,29 @@ export function clampToScope(f: Partial<DcFilter>, g: Pick<GrantLike, "categoryK
   return out
 }
 
+// ------------------------------ Plan tiers ------------------------------
+
+export type GrantTier = "BASIC" | "FULL"
+export type GrantSource = "ADMIN" | "PACKAGE"
+
+/** Admin grants made before tiers existed keep full access. */
+export function grantTier(g: { tier?: string | null }): GrantTier {
+  return g.tier === "BASIC" ? "BASIC" : "FULL"
+}
+
+export function grantSource(g: { source?: string | null }): GrantSource {
+  return g.source === "PACKAGE" ? "PACKAGE" : "ADMIN"
+}
+
+/**
+ * BASIC (باقة النمو) searches by name, type and area; FULL (باقة التوسع)
+ * adds the advanced filters and sorts. Advanced filters are dropped, never errors.
+ */
+export function clampToTier(f: Partial<DcFilter>, tier: GrantTier): Partial<DcFilter> {
+  if (tier === "FULL") return f
+  return { q: f.q, group: f.group, categoryKey: f.categoryKey, governorateKey: f.governorateKey, sort: f.sort === "name" ? "name" : "newest" }
+}
+
 /** «مطاعم · الجيزة» — the campaign name for leads taken from the data center. */
 export function takenCampaignName(categoryKeys: (string | null)[], govNames: string[]): string {
   const types = [...new Set(categoryKeys.filter(Boolean) as string[])]

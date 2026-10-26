@@ -59,7 +59,22 @@ export default function RefundPolicyPage() {
         <p>حسب الحالة، بنرجّع الفلوس لوسيلة الدفع، أو بنرجّع الرصيد لحسابك لو إنت فضّلت كده.</p>
       </LegalSection>
 
-      <LegalSection id="how" title="٥. إزاي تطلب الاسترجاع؟">
+      <LegalSection id="replacement" title="٥. استبدال الأرقام اللي مش شغالة (في الباقات اللي فيها الاستبدال)">
+        <p>لو باقتك فيها «استبدال مجاني لأي رقم مش شغال» (زي ما هو مكتوب في صفحة الأسعار وقت شرائك)، وطلع رقم تليفون شركة اتسلمتلك مش شغال:</p>
+        <ul>
+          <li>
+            ابعتلنا من{" "}
+            <Link href="/contact?topic=LEAD_REPLACEMENT" className={link}>
+              صفحة التواصل
+            </Link>{" "}
+            واختار «استبدال رقم مش شغال»، واكتب اسم الحملة واسم الشركة والرقم.
+          </li>
+          <li>بنراجع الطلب خلال <strong>{review} أيام عمل</strong>، ولو الرقم فعلًا مش شغال بنرجّعلك شركة في رصيدك تاخد بيها شركة تانية.</li>
+          <li>الاستبدال على رقم التليفون بس، ومش بيشمل شركة ردت ومش مهتمة أو رقم شغال بس محدش رد عليه.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection id="how" title="٦. إزاي تطلب الاسترجاع؟">
         <ol>
           <li>
             ابعتلنا من{" "}
@@ -77,7 +92,7 @@ export default function RefundPolicyPage() {
         </ol>
       </LegalSection>
 
-      <LegalSection id="cancel" title="٦. الإلغاء">
+      <LegalSection id="cancel" title="٧. الإلغاء">
         <ul>
           <li>تقدر تلغي أي طلب شراء قبل ما تدفع؛ الطلب اللي مااتدفعش بيتلغي تلقائيًا بعد مدته.</li>
           <li>مفيش اشتراكات شهرية ولا تجديد تلقائي، فمفيش حاجة محتاج تلغيها علشان ماتتخصمش تاني.</li>
@@ -89,14 +104,14 @@ export default function RefundPolicyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="disputes" title="٧. الاعتراض على عملية دفع">
+      <LegalSection id="disputes" title="٨. الاعتراض على عملية دفع">
         <p>
           لو عندك أي مشكلة في عملية دفع، كلّمنا الأول — غالبًا بنحلها أسرع من الاعتراض عن طريق البنك. لو فتحت اعتراض (Chargeback) على
           عملية، ممكن نوقف الرصيد المرتبط بيها لحد ما الاعتراض يخلص.
         </p>
       </LegalSection>
 
-      <LegalSection id="contact" title="٨. للتواصل">
+      <LegalSection id="contact" title="٩. للتواصل">
         <BusinessIdentity compact />
         <p>
           السياسة دي جزء من{" "}

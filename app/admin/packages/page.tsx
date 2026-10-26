@@ -3,7 +3,7 @@
 import { useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { Coins, Eye, Package, Pencil, Plus, Tag } from "lucide-react"
+import { Coins, Eye, Package, Pencil, Plus, Star, Tag } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatEgp, formatNumber } from "@/lib/client/format"
 import { Callout, DataTable, EmptyState, ErrorState, HueDot, KpiCard, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
@@ -14,6 +14,10 @@ import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ConfirmDialog, errorMessage, Field, parseEgpToMinor, parseIntStrict, useBusy } from "@/components/admin-app/shared"
+import { ChoiceSelect } from "@/components/inputs/choice-select"
+
+type Library = "NONE" | "BASIC" | "FULL"
+const LIBRARY_LABEL: Record<Library, string> = { NONE: "من غير مكتبة", BASIC: "مكتبة — وصول أساسي", FULL: "مكتبة — وصول كامل" }
 
 interface CreditPackage {
   id: string
@@ -26,6 +30,13 @@ interface CreditPackage {
   aiInsights: number | null
   deepResearch: number | null
   exportAllowed: boolean | null
+  tagline: string | null
+  featured: boolean | null
+  compareAtCredits: number | null
+  offerEndsAt: string | null
+  libraryAccess: string | null
+  replacementGuarantee: boolean | null
+  prioritySupport: boolean | null
   enabled: boolean
   sortOrder: number
 }
@@ -39,11 +50,24 @@ interface FormState {
   aiInsights: string
   deepResearch: string
   exportAllowed: boolean
+  tagline: string
+  featured: boolean
+  compareAtCredits: string
+  offerEndsAt: string
+  libraryAccess: Library
+  replacementGuarantee: boolean
+  prioritySupport: boolean
   sortOrder: string
   enabled: boolean
 }
 
-const EMPTY: FormState = { key: "", name: "", description: "", price: "", credits: "", aiInsights: "0", deepResearch: "0", exportAllowed: true, sortOrder: "0", enabled: true }
+const EMPTY: FormState = {
+  key: "", name: "", description: "", price: "", credits: "", aiInsights: "0", deepResearch: "0", exportAllowed: true,
+  tagline: "", featured: false, compareAtCredits: "", offerEndsAt: "", libraryAccess: "NONE", replacementGuarantee: false, prioritySupport: false,
+  sortOrder: "0", enabled: true,
+}
+
+const asLibrary = (v: string | null): Library => (v === "BASIC" || v === "FULL" ? v : "NONE")
 
 function PackageDialog({ open, onOpenChange, editing, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; editing: CreditPackage | null; onSaved: () => void }) {
   const [form, setForm] = useState<FormState>(EMPTY)
@@ -58,7 +82,14 @@ function PackageDialog({ open, onOpenChange, editing, onSaved }: { open: boolean
     setErrors({})
     setForm(
       editing
-        ? { key: editing.key, name: editing.name, description: editing.description ?? "", price: String(editing.priceMinor / 100), credits: String(editing.credits), aiInsights: String(editing.aiInsights ?? 0), deepResearch: String(editing.deepResearch ?? 0), exportAllowed: editing.exportAllowed !== false, sortOrder: String(editing.sortOrder), enabled: editing.enabled }
+        ? {
+            key: editing.key, name: editing.name, description: editing.description ?? "", price: String(editing.priceMinor / 100), credits: String(editing.credits),
+            aiInsights: String(editing.aiInsights ?? 0), deepResearch: String(editing.deepResearch ?? 0), exportAllowed: editing.exportAllowed !== false,
+            tagline: editing.tagline ?? "", featured: editing.featured === true, compareAtCredits: editing.compareAtCredits ? String(editing.compareAtCredits) : "",
+            offerEndsAt: editing.offerEndsAt ? editing.offerEndsAt.slice(0, 10) : "", libraryAccess: asLibrary(editing.libraryAccess),
+            replacementGuarantee: editing.replacementGuarantee === true, prioritySupport: editing.prioritySupport === true,
+            sortOrder: String(editing.sortOrder), enabled: editing.enabled,
+          }
         : EMPTY,
     )
   }
@@ -78,6 +109,11 @@ function PackageDialog({ open, onOpenChange, editing, onSaved }: { open: boolean
     if (aiInsights === null || aiInsights < 0 || aiInsights > 1_000_000) errs.aiInsights = "رقم صحيح من ٠."
     const deepResearch = parseIntStrict(form.deepResearch)
     if (deepResearch === null || deepResearch < 0 || deepResearch > 100_000) errs.deepResearch = "رقم صحيح من ٠."
+    const compareAtCredits = form.compareAtCredits.trim() ? parseIntStrict(form.compareAtCredits) : null
+    if (form.compareAtCredits.trim() && (compareAtCredits === null || credits === null || compareAtCredits < 1 || compareAtCredits >= credits)) {
+      errs.compareAtCredits = "لازم يكون أقل من عدد الكريدت (العدد اللي الباقة كانت بتديه قبل العرض)."
+    }
+    if (form.tagline.length > 120) errs.tagline = "لحد ١٢٠ حرف."
     const sortOrder = parseIntStrict(form.sortOrder)
     if (sortOrder === null || sortOrder < 0 || sortOrder > 1000) errs.sortOrder = "الترتيب من ٠ لـ ١٠٠٠."
     setErrors(errs)
@@ -90,6 +126,14 @@ function PackageDialog({ open, onOpenChange, editing, onSaved }: { open: boolean
       aiInsights: aiInsights as number,
       deepResearch: deepResearch as number,
       exportAllowed: form.exportAllowed,
+      tagline: form.tagline.trim() || null,
+      featured: form.featured,
+      compareAtCredits,
+      // End of the offer day (Cairo is UTC+2/+3; 21:00 UTC is just before midnight there).
+      offerEndsAt: form.offerEndsAt ? `${form.offerEndsAt}T21:00:00.000Z` : null,
+      libraryAccess: form.libraryAccess,
+      replacementGuarantee: form.replacementGuarantee,
+      prioritySupport: form.prioritySupport,
       sortOrder: sortOrder as number,
       enabled: form.enabled,
     }
@@ -151,6 +195,42 @@ function PackageDialog({ open, onOpenChange, editing, onSaved }: { open: boolean
               {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" inputMode="numeric" value={form.deepResearch} onChange={(e) => set("deepResearch", e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />}
             </Field>
           </div>
+          <fieldset className="space-y-4 rounded-xl border border-border p-4">
+            <legend className="px-1 text-sm font-semibold">مميزات الباقة (بتظهر في صفحة الأسعار)</legend>
+            <Field label="جملة تحت الاسم" error={errors.tagline} hint="مثال: الانطلاقة المثالية لتجربة جوميكسو.">
+              {({ id, describedBy, invalid }) => <Input id={id} maxLength={120} value={form.tagline} onChange={(e) => set("tagline", e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />}
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="عرض: كانت بتدي كام شركة؟" error={errors.compareAtCredits} hint="بيظهر «١٠٠٠ بدل ٥٠٠». فاضي = من غير عرض.">
+                {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" inputMode="numeric" value={form.compareAtCredits} onChange={(e) => set("compareAtCredits", e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />}
+              </Field>
+              <Field label="العرض لحد يوم" hint="بعده العرض بيختفي لوحده. فاضي = من غير تاريخ.">
+                {({ id, describedBy }) => <Input id={id} type="date" dir="ltr" value={form.offerEndsAt} onChange={(e) => set("offerEndsAt", e.target.value)} aria-describedby={describedBy} />}
+              </Field>
+            </div>
+            <div className="space-y-1.5">
+              <Label id="pkg-library-label">مكتبة جوميكسو</Label>
+              <ChoiceSelect
+                value={form.libraryAccess}
+                onChange={(v) => set("libraryAccess", v)}
+                options={(Object.keys(LIBRARY_LABEL) as Library[]).map((v) => ({ v, label: LIBRARY_LABEL[v] }))}
+                labelledBy="pkg-library-label"
+              />
+              <p className="text-xs text-muted-foreground">بتتفتح للعميل أول ما الدفع يتوافق عليه. الشركات اللي بياخدها من المكتبة بتتحسب من رصيده.</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch id="pkg-replace" checked={form.replacementGuarantee} onCheckedChange={(v) => set("replacementGuarantee", v)} />
+              <Label htmlFor="pkg-replace">ضمان استبدال أي رقم مش شغال</Label>
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch id="pkg-priority" checked={form.prioritySupport} onCheckedChange={(v) => set("prioritySupport", v)} />
+              <Label htmlFor="pkg-priority">دعم فني بأولوية</Label>
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch id="pkg-featured" checked={form.featured} onCheckedChange={(v) => set("featured", v)} />
+              <Label htmlFor="pkg-featured">الباقة اللي بننصح بيها (تتميّز في صفحة الأسعار)</Label>
+            </div>
+          </fieldset>
           <div className="flex items-center gap-3">
             <Switch id="pkg-export" checked={form.exportAllowed} onCheckedChange={(v) => set("exportAllowed", v)} />
             <Label htmlFor="pkg-export">{form.exportAllowed ? "التصدير Excel/CSV مسموح" : "التصدير غير مسموح"}</Label>
@@ -221,7 +301,7 @@ export default function AdminPackagesPage() {
           </Button>
         }
       />
-      <Callout tone="demo">الأسعار دي فرضيات تجريبية — عدّلها بناءً على التكاليف الفعلية</Callout>
+      <Callout tone="info">أي تعديل بيأثر على الطلبات الجديدة بس. المميزات (المكتبة، الضمان، الدعم بأولوية) بتتسجّل مع كل طلب وقت إنشائه.</Callout>
 
       {data && data.items.length > 0 ? <PackageKpis items={data.items} /> : null}
 
@@ -272,11 +352,20 @@ export default function AdminPackagesPage() {
                   <div className="flex items-start gap-2.5">
                     <HueDot hue={p.enabled ? "amber" : "slate"} icon={<Coins />} size="sm" />
                     <div className="min-w-0">
-                      <div className="font-medium text-foreground">{p.name}</div>
+                      <div className="flex items-center gap-1.5 font-medium text-foreground">
+                        {p.name}
+                        {p.featured ? <Star className="h-3.5 w-3.5 fill-current text-amber-500" aria-label="بننصح بيها" /> : null}
+                      </div>
                       <div className="font-mono text-xs text-muted-foreground" dir="ltr">
                         {p.key}
                       </div>
                       {p.description ? <div className="mt-0.5 text-xs text-muted-foreground">{p.description}</div> : null}
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {asLibrary(p.libraryAccess) !== "NONE" ? <StatusPill label={LIBRARY_LABEL[asLibrary(p.libraryAccess)]} tone="info" /> : null}
+                        {p.replacementGuarantee ? <StatusPill label="ضمان استبدال" tone="neutral" /> : null}
+                        {p.prioritySupport ? <StatusPill label="دعم بأولوية" tone="neutral" /> : null}
+                        {p.compareAtCredits ? <StatusPill label={`عرض: بدل ${formatNumber(p.compareAtCredits)}`} tone="warning" /> : null}
+                      </div>
                     </div>
                   </div>
                 </td>

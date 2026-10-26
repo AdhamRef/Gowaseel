@@ -30,4 +30,5 @@ export const CONTACT_TOPIC_LABELS: Record<string, string> = {
   OPT_OUT: "طلب إزالة",
   PRIVACY: "خصوصية",
   PAYMENT_DISPUTE: "مشكلة دفع",
+  LEAD_REPLACEMENT: "استبدال رقم",
 }

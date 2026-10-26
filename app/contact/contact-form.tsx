@@ -10,12 +10,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 
-type Topic = "GENERAL" | "SUPPORT" | "OPT_OUT" | "PRIVACY" | "PAYMENT_DISPUTE"
+type Topic = "GENERAL" | "SUPPORT" | "OPT_OUT" | "PRIVACY" | "PAYMENT_DISPUTE" | "LEAD_REPLACEMENT"
 
 const TOPICS: { value: Topic; label: string }[] = [
   { value: "GENERAL", label: "استفسار عام" },
   { value: "SUPPORT", label: "دعم فني / مشكلة في حسابي" },
   { value: "PAYMENT_DISPUTE", label: "مشكلة في الدفع" },
+  { value: "LEAD_REPLACEMENT", label: "استبدال رقم مش شغال" },
   { value: "PRIVACY", label: "خصوصية وبياناتي الشخصية" },
   { value: "OPT_OUT", label: "طلب إزالة بيانات نشاط تجاري (Opt-out)" },
 ]

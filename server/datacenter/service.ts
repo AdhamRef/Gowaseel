@@ -1,13 +1,19 @@
 import { z } from "zod"
 import type { Prisma } from "@prisma/client"
-import { prisma, withTransaction } from "../db"
+import { prisma, withTransaction, type Tx } from "../db"
 import { AppError } from "../errors"
 import { writeAudit } from "../audit"
 import { CACHE_REUSABLE_SOURCES } from "../providers/sources"
 import { getCategory } from "../taxonomy/categories"
 import { getGovernorate } from "../taxonomy/geo"
+import { getConfig } from "../config/adminConfig"
+import { applyCreditChange } from "../credits/wallet"
+import { snapshotPerks } from "../payments/perks"
 import {
   clampToScope,
+  clampToTier,
+  grantSource,
+  grantTier,
   dcFilterSchema,
   dcPageSchema,
   filterWhere,
@@ -236,7 +242,8 @@ export async function upsertGrant(admin: { id: string; role: string }, raw: unkn
   if (categoryKeys.some((k) => !getCategory(k))) throw new AppError("VALIDATION_FAILED", "نوع نشاط مش معروف")
   if (governorateKeys.some((k) => !getGovernorate(k))) throw new AppError("VALIDATION_FAILED", "محافظة مش معروفة")
   if (input.expiresAt && input.expiresAt.getTime() <= Date.now()) throw new AppError("VALIDATION_FAILED", "تاريخ الانتهاء لازم يكون في المستقبل")
-  const data = { categoryKeys, governorateKeys, leadLimit: input.leadLimit, expiresAt: input.expiresAt, note: input.note, revokedAt: null, grantedById: admin.id }
+  // An admin grant is always a free, full-tier allowance (it replaces plan access for that user).
+  const data = { categoryKeys, governorateKeys, leadLimit: input.leadLimit, expiresAt: input.expiresAt, note: input.note, revokedAt: null, grantedById: admin.id, source: "ADMIN", tier: "FULL" }
   const grant = await prisma.dataCenterGrant.upsert({ where: { userId: input.userId }, create: { userId: input.userId, leadsTaken: 0, ...data }, update: data })
   await writeAudit({ actorId: admin.id, actorRole: admin.role, entity: "DataCenterGrant", entityId: grant.id, action: "DATA_CENTER_GRANT", meta: { userId: input.userId, categoryKeys, governorateKeys, leadLimit: input.leadLimit, expiresAt: input.expiresAt } })
   return grant
@@ -275,9 +282,16 @@ export async function getAccess(userId: string, now = new Date()) {
   if (!g) return null
   const state = grantState(g, now)
   if (state === "REVOKED") return null
+  const source = grantSource(g)
+  // Plan access: leads are taken from the customer's normal lead balance.
+  let leadBalance: number | null = null
+  if (source === "PACKAGE") {
+    const [w, search] = await Promise.all([prisma.wallet.findUnique({ where: { userId }, select: { availableCredits: true } }), getConfig("search")])
+    leadBalance = Math.floor((w?.availableCredits ?? 0) / Math.max(1, search.creditsPerRecord))
+  }
   return {
-    state, categoryKeys: g.categoryKeys, governorateKeys: g.governorateKeys,
-    leadLimit: g.leadLimit, leadsTaken: g.leadsTaken, remaining: grantRemaining(g), expiresAt: g.expiresAt,
+    state, source, tier: grantTier(g), categoryKeys: g.categoryKeys, governorateKeys: g.governorateKeys,
+    leadLimit: g.leadLimit, leadsTaken: g.leadsTaken, remaining: grantRemaining(g), expiresAt: g.expiresAt, leadBalance,
   }
 }
 
@@ -299,8 +313,10 @@ async function customerWhere(g: GrantLike, f: Partial<DcFilter>): Promise<Prisma
  */
 export async function customerBrowse(userId: string, rawQuery: unknown) {
   const { grant } = await requireGrant(userId)
+  const tier = grantTier(grant)
+  const full = tier === "FULL"
   const q = dcPageSchema.parse(rawQuery)
-  const where = await customerWhere(grant, q)
+  const where = await customerWhere(grant, clampToTier(q, tier))
   const [total, rows] = await Promise.all([
     prisma.business.count({ where }),
     prisma.business.findMany({
@@ -314,12 +330,14 @@ export async function customerBrowse(userId: string, rawQuery: unknown) {
   const owned = new Set(
     (await prisma.searchResult.findMany({ where: { userId, businessId: { in: rows.map((r) => r.id) } }, select: { businessId: true } })).map((r) => r.businessId),
   )
+  // BASIC: name, type and governorate. FULL adds city, rating, activity and which contact channels exist.
   return {
-    total, page: q.page, pageSize: q.pageSize,
+    total, page: q.page, pageSize: q.pageSize, tier,
     items: rows.map((r) => ({
-      id: r.id, displayName: r.displayName, categoryKey: r.categoryKey, governorateKey: r.governorateKey, cityKey: r.cityKey, districtKey: r.districtKey,
-      rating: r.sourceRating, reviewCount: r.sourceReviewCount, activityConfidence: r.activityConfidence,
-      has: { phone: r.phones.length > 0, website: !!r.website, email: r.emails.length > 0, social: r.socialLinks.length > 0 },
+      id: r.id, displayName: r.displayName, categoryKey: r.categoryKey, governorateKey: r.governorateKey,
+      cityKey: full ? r.cityKey : null, districtKey: full ? r.districtKey : null,
+      rating: full ? r.sourceRating : null, reviewCount: full ? r.sourceReviewCount : null, activityConfidence: full ? r.activityConfidence : null,
+      has: full ? { phone: r.phones.length > 0, website: !!r.website, email: r.emails.length > 0, social: r.socialLinks.length > 0 } : null,
       owned: owned.has(r.id),
     })),
   }
@@ -334,8 +352,8 @@ export const takeSchema = z.object({
 
 /**
  * Take leads: they become a normal completed campaign in the customer's
- * account (results table, saved leads, lists and export all work), with no
- * credit charge — the admin grant is the allowance. Leads the customer
+ * account (results table, saved leads, lists and export all work). An admin
+ * grant is a free allowance (leadLimit); plan access charges the lead balance. Leads the customer
  * already has (from any campaign) are skipped and never counted.
  */
 export async function takeLeads(userId: string, raw: unknown, clientKey: string) {
@@ -347,12 +365,24 @@ export async function takeLeads(userId: string, raw: unknown, clientKey: string)
   if (done) return { jobId: done.id, taken: done.fulfilledCount, replay: true }
 
   const { grant } = await requireGrant(userId)
-  const remaining = grantRemaining(grant)
-  if (remaining === 0) throw new AppError("FORBIDDEN", "خلصت حصتك من مركز البيانات. كلّمنا لو محتاج زيادة.")
-  const want = Math.min(input.businessIds?.length ?? input.count ?? 0, remaining ?? MAX_TAKE, MAX_TAKE)
+  const paid = grantSource(grant) === "PACKAGE"
+  const tierFilters = clampToTier(input.filters ?? {}, grantTier(grant))
+  let cpr = 0
+  let cap: number | null
+  if (paid) {
+    // Plan access: every lead taken uses the normal lead balance (same price as a campaign).
+    cpr = Math.max(1, (await getConfig("search")).creditsPerRecord)
+    const w = await prisma.wallet.findUnique({ where: { userId }, select: { availableCredits: true } })
+    cap = Math.floor((w?.availableCredits ?? 0) / cpr)
+    if (cap === 0) throw new AppError("INSUFFICIENT_CREDITS", "رصيد الشركات مش كفاية. اشحن رصيدك عشان تاخد شركات من المكتبة.")
+  } else {
+    cap = grantRemaining(grant)
+    if (cap === 0) throw new AppError("FORBIDDEN", "خلصت حصتك من مركز البيانات. كلّمنا لو محتاج زيادة.")
+  }
+  const want = Math.min(input.businessIds?.length ?? input.count ?? 0, cap ?? MAX_TAKE, MAX_TAKE)
 
   const owned = (await prisma.searchResult.findMany({ where: { userId }, select: { businessId: true } })).map((r) => r.businessId)
-  const base = await customerWhere(grant, input.filters ?? {})
+  const base = await customerWhere(grant, tierFilters)
   const where: Prisma.BusinessWhereInput = {
     AND: [base, ...(input.businessIds ? [{ id: { in: input.businessIds } }] : []), ...(owned.length ? [{ id: { notIn: owned } }] : [])],
   }
@@ -382,33 +412,74 @@ export async function takeLeads(userId: string, raw: unknown, clientKey: string)
       if (grant.leadLimit != null) guard.leadsTaken = { lte: grant.leadLimit - picks.length }
       const ok = await tx.dataCenterGrant.updateMany({ where: guard, data: { leadsTaken: { increment: picks.length } } })
       if (ok.count !== 1) throw new AppError("CONFLICT", "حصتك اتغيرت — حدّث الصفحة وجرّب تاني.")
+      // Conditional debit: throws INSUFFICIENT_CREDITS (rolling the take back) if the balance moved meanwhile.
+      if (paid) {
+        await applyCreditChange(
+          { userId, type: "UNLOCK", availableDelta: -picks.length * cpr, idempotencyKey: `${idempotencyKey}:charge`, referenceType: "DataCenterGrant", referenceId: grant.id, reason: "شركات من مكتبة جوميكسو" },
+          tx,
+        )
+      }
       const created = await tx.searchJob.create({
         data: {
           userId, intent: "BUSINESS", mode: "PAID", productMode: "BASIC",
           campaignName: takenCampaignName(types, [...govCounts.keys()].map((k) => getGovernorate(k)?.ar ?? k)),
           filters: filters as unknown as Prisma.InputJsonValue,
           queryHash: `data_center:${clientKey}`,
-          requestedCount: picks.length, estimatedCost: 0, fulfilledCount: picks.length, cacheHits: picks.length,
+          requestedCount: picks.length, estimatedCost: picks.length * cpr, actualCharged: picks.length * cpr, fulfilledCount: picks.length, cacheHits: picks.length,
           status: "COMPLETED", progress: 100, idempotencyKey, isDemo: false,
-          providerSnapshot: { source: "DATA_CENTER", grantId: grant.id, chain: [], isDemo: false, pricing: { creditsPerRecord: 0, charging: false }, createdAt: now.toISOString() },
+          providerSnapshot: { source: "DATA_CENTER", grantId: grant.id, chain: [], isDemo: false, pricing: { creditsPerRecord: cpr, charging: paid }, createdAt: now.toISOString() },
           startedAt: now, finishedAt: now,
         },
       })
       await tx.searchResult.createMany({
         data: picks.map((p, i) => ({
           searchJobId: created.id, userId, businessId: p.id, visibility: "UNLOCKED" as const, position: i + 1,
-          chargedCredits: 0, fromCache: true, unlockedAt: now, deliveredAt: now,
+          chargedCredits: cpr, fromCache: true, unlockedAt: now, deliveredAt: now,
           activityConfidence: p.activityConfidence ?? null, contactabilityScore: p.contactabilityScore ?? null,
         })),
       })
       await tx.searchJobEvent.create({ data: { jobId: created.id, type: "CREATED", message: "شركات من مركز البيانات", data: { grantId: grant.id, taken: picks.length } } })
       return created
     })
-    await writeAudit({ actorId: userId, actorRole: "CLIENT", entity: "DataCenterGrant", entityId: grant.id, action: "DATA_CENTER_TAKE", meta: { jobId: job.id, taken: picks.length } })
+    await writeAudit({ actorId: userId, actorRole: "CLIENT", entity: "DataCenterGrant", entityId: grant.id, action: "DATA_CENTER_TAKE", meta: { jobId: job.id, taken: picks.length, charged: picks.length * cpr } })
     return { jobId: job.id, taken: picks.length, replay: false }
   } catch (e) {
     const again = await prisma.searchJob.findUnique({ where: { idempotencyKey } })
     if (again) return { jobId: again.id, taken: again.fulfilledCount, replay: true }
     throw e
   }
+}
+
+// ----------------------------- Plans -----------------------------
+
+/**
+ * Runs inside the payment-approval transaction. A plan with library access
+ * opens the customer's data center (no expiry) or raises BASIC → FULL. A
+ * purchase never overrides an admin revocation, and a still-active admin
+ * allowance keeps its free leads (only the tier is raised).
+ */
+export async function grantLibraryForOrder(tx: Tx, order: { id: string; userId: string; itemSnapshot: unknown }, actorId: string) {
+  const tier = snapshotPerks(order.itemSnapshot).libraryAccess
+  if (tier === "NONE") return null
+  const existing = await tx.dataCenterGrant.findUnique({ where: { userId: order.userId } })
+  const audit = (grantId: string, action: string) =>
+    writeAudit({ actorId, actorRole: "ADMIN", entity: "DataCenterGrant", entityId: grantId, action, meta: { userId: order.userId, orderId: order.id, tier } }, tx)
+  if (!existing) {
+    const g = await tx.dataCenterGrant.create({
+      data: { userId: order.userId, categoryKeys: [], governorateKeys: [], leadLimit: null, source: "PACKAGE", tier, orderId: order.id, grantedById: actorId, note: "من الباقة" },
+    })
+    await audit(g.id, "DATA_CENTER_PLAN_GRANT")
+    return g
+  }
+  if (existing.revokedAt) return existing
+  const nextTier = grantTier(existing) === "FULL" || tier === "FULL" ? "FULL" : "BASIC"
+  const adminActive = grantSource(existing) === "ADMIN" && grantState(existing) === "ACTIVE"
+  const g = await tx.dataCenterGrant.update({
+    where: { id: existing.id },
+    data: adminActive
+      ? { tier: nextTier }
+      : { tier: nextTier, source: "PACKAGE", orderId: order.id, categoryKeys: [], governorateKeys: [], leadLimit: null, expiresAt: null },
+  })
+  await audit(g.id, "DATA_CENTER_PLAN_UPGRADE")
+  return g
 }
