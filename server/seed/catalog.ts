@@ -11,7 +11,7 @@ const ALL_REGIONS = ["EG"]
 
 export const PROVIDER_SEEDS: Prisma.SourceProviderCreateInput[] = [
   {
-    key: "local_cache", adapterKey: "local_cache", name: "قاعدة جو واصل المرخّصة / الكاش المسموح", enabled: true, priority: 0,
+    key: "local_cache", adapterKey: "local_cache", name: "قاعدة جوميكسو المرخّصة / الكاش المسموح", enabled: true, priority: 0,
     permittedUses: ["DISPLAY", "EXPORT", "REUSE", "CACHE"], rightsStatus: "APPROVED", rightsReviewedAt: new Date(),
     rightsNotes: "Serves only records whose evidence permits REUSE (owner-imported licensed data, permitted cache).",
     supportedIntents: ["INDIVIDUAL", "BUSINESS"], supportedCategories: ["*"], supportedRegions: ALL_REGIONS,
@@ -138,7 +138,7 @@ export const COURSE_SEED = {
   title: "من المهارة للفرصة",
   subtitle: "إزاي تلاقي الجهات المناسبة وتتواصل معاها باحترافية — للتوظيف أو للعملاء",
   description:
-    "كورس عملي بالعامية المصرية: تحدد مهارتك وتموضعك، تكتشف الجهات المناسبة، تبحث عنها، تتواصل باحترافية، تدير المحادثة، تقدم عرض واضح، وتتابع بدون إزعاج. الكورس مفيد لوحده من غير اشتراك في جو واصل. مفيش ضمان لوظيفة أو عميل — النتيجة بتعتمد على مهارتك ومجهودك والسوق.",
+    "كورس عملي بالعامية المصرية: تحدد مهارتك وتموضعك، تكتشف الجهات المناسبة، تبحث عنها، تتواصل باحترافية، تدير المحادثة، تقدم عرض واضح، وتتابع بدون إزعاج. الكورس مفيد لوحده من غير اشتراك في جوميكسو. مفيش ضمان لوظيفة أو عميل — النتيجة بتعتمد على مهارتك ومجهودك والسوق.",
   priceMinor: 19900,
   includedCredits: 50,
   published: true,
@@ -162,7 +162,7 @@ export const MODULE_SEEDS: { title: string; description: string; track: string; 
   },
   { title: "٢. اكتشاف الجهات المناسبة", description: "استخدام البحث بالتصنيف والمنطقة لبناء قائمة صغيرة ومناسبة.", track: "COMMON", lessons: [
     { slug: "find-organizations", title: "بناء قائمة جهات مناسبة", summary: "التصنيف، المنطقة، وحجم القائمة المعقول." },
-    { slug: "use-gowasel-search", title: "استخدام جو واصل للبحث (اختياري)", summary: "إزاي تستخدم الكريدت بذكاء وتقرأ اكتمال البيانات." },
+    { slug: "use-gowasel-search", title: "استخدام جوميكسو للبحث (اختياري)", summary: "إزاي تستخدم الكريدت بذكاء وتقرأ اكتمال البيانات." },
   ] },
   { title: "٣. البحث عن الجهة قبل التواصل", description: "تعرف الجهة كويس قبل ما تبعت أي رسالة.", track: "COMMON", lessons: [
     { slug: "research-organization", title: "البحث عن الجهة في ١٠ دقايق", summary: "الموقع، الخدمات، الأخبار، ونقاط ممكن تساعد فيها." },

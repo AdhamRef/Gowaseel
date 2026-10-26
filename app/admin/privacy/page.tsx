@@ -131,7 +131,7 @@ export default function AdminPrivacyPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {supp.data.optOutRequests.map((m) => (
-                  <li key={m.id} className={cn("border-r-2 px-4 py-3", linkedMsg?.id === m.id ? "border-r-focus bg-[#f3f4fe]" : "border-r-transparent")}>
+                  <li key={m.id} className={cn("border-r-2 px-4 py-3", linkedMsg?.id === m.id ? "border-r-focus bg-[#EEF2FA]" : "border-r-transparent")}>
                     <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
                       <StatusPill label={CONTACT_TOPIC_LABELS[m.topic] ?? m.topic} tone="warning" />
                       <span className="font-medium text-foreground">{m.name}</span>

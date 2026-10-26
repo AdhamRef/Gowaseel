@@ -4,13 +4,13 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpLeft, ChevronLeft, FlaskConical, I
 import { cn } from "@/lib/utils"
 
 /**
- * Gowasel design system — "workspace" (Clay-style).
+ * Gomexo design system — "workspace" (Clay-style).
  * Monochrome surfaces, warm hairlines, black primary actions and small pastel
  * icon tiles for colour. Pages are airy; tables are dense.
  * Server-safe: no hooks here (interactive pieces live in ./chart, ./tabs).
  */
 
-export const cardBase = "rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(24,24,27,0.04),0_10px_28px_-16px_rgba(24,24,27,0.10)]"
+export const cardBase = "rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,39,0.04),0_10px_28px_-16px_rgba(16,24,39,0.10)]"
 
 export const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1"
 
@@ -69,7 +69,7 @@ export function PageHeader({
       <div className="flex min-w-0 items-start gap-3.5">
         {icon ? (
           <span className={cn("mt-0.5 hidden sm:inline-flex", back || eyebrow ? "sm:mt-7" : "")}>
-            <span className="rounded-[0.875rem] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,24,27,0.06),0_0_0_1px_rgba(24,24,27,0.06),0_8px_20px_-10px_rgba(24,24,27,0.2)]">
+            <span className="rounded-[0.875rem] bg-white p-1.5 shadow-[0_1px_2px_rgba(16,24,39,0.06),0_0_0_1px_rgba(16,24,39,0.06),0_8px_20px_-10px_rgba(16,24,39,0.2)]">
               <HueDot hue={hue} icon={icon} size="lg" />
             </span>
           </span>
@@ -82,7 +82,7 @@ export function PageHeader({
                 <Link href={back.href} className={cn("rounded-sm hover:text-foreground", focusRing)}>
                   {back.label}
                 </Link>
-                <ChevronLeft className="h-3.5 w-3.5 text-[#bcbcb7]" aria-hidden />
+                <ChevronLeft className="h-3.5 w-3.5 text-[#A9B4C4]" aria-hidden />
               </>
             ) : null}
             {eyebrow ? <span className="font-medium">{eyebrow}</span> : null}
@@ -164,16 +164,17 @@ export type Hue = "coral" | "emerald" | "navy" | "magenta" | "plum" | "amber" | 
 
 /** Pastel icon tiles — the main source of colour in the workspace. */
 const TILE: Record<Hue, string> = {
-  coral: "bg-[#ffeee5] text-[#d4561f]",
-  emerald: "bg-[#e3f6ec] text-[#12804f]",
-  navy: "bg-[#ecebfd] text-[#4f46e5]",
-  violet: "bg-[#f1e9fe] text-[#7c3aed]",
-  blue: "bg-[#e6f0fe] text-[#2563eb]",
-  teal: "bg-[#e0f5f4] text-[#0f8a83]",
-  magenta: "bg-[#fde8f0] text-[#d61a5c]",
-  plum: "bg-[#f6eaf5] text-[#8e2a87]",
-  amber: "bg-[#fdf3dc] text-[#b26b00]",
-  slate: "bg-[#f1f1ef] text-[#6b6b66]",
+  // Muted on purpose: navy/blue/teal families plus quiet semantic tones.
+  coral: "bg-[#FBF1EC] text-[#A8502B]",
+  emerald: "bg-[#EAF5EF] text-[#1F7A55]",
+  navy: "bg-[#EEF2F7] text-[#1E293B]",
+  violet: "bg-[#EEF2FA] text-[#2B4FB5]",
+  blue: "bg-[#EEF2FA] text-[#2B4FB5]",
+  teal: "bg-[#E8FBFA] text-[#0A6B66]",
+  magenta: "bg-[#E8FBFA] text-[#0A6B66]",
+  plum: "bg-[#EEF1F6] text-[#3C4A63]",
+  amber: "bg-[#FAF3E3] text-[#8A5D0C]",
+  slate: "bg-[#F1F5F9] text-[#475569]",
 }
 
 /** Small tinted icon tile. */
@@ -217,7 +218,7 @@ export interface KpiItem {
 /** One bordered strip split into KPI cells. */
 export function KpiStrip({ items, className }: { items: KpiItem[]; className?: string }) {
   return (
-    <section aria-label="ملخص سريع" className={cn(cardBase, "grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4 [&>*]:bg-[linear-gradient(180deg,#fff,#fcfcfb)]", className)}>
+    <section aria-label="ملخص سريع" className={cn(cardBase, "grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4 [&>*]:bg-[linear-gradient(180deg,#fff,#FBFCFD)]", className)}>
       {items.map((k) => {
         const body = (
           <>
@@ -233,7 +234,7 @@ export function KpiStrip({ items, className }: { items: KpiItem[]; className?: s
           </>
         )
         return k.href ? (
-          <Link key={k.label} href={k.href} className={cn("block min-w-0 p-5 transition-colors hover:bg-[#fafaf9]", focusRing)}>
+          <Link key={k.label} href={k.href} className={cn("block min-w-0 p-5 transition-colors hover:bg-[#F8FAFC]", focusRing)}>
             {body}
           </Link>
         ) : (
@@ -285,7 +286,7 @@ export function PromoCard({
     <section className={cn(cardBase, "relative isolate flex flex-col overflow-hidden p-4", className)}>
       <div aria-hidden className="glow-pastel pointer-events-none absolute inset-0 -z-10 opacity-80" />
       <div aria-hidden className="bg-dots mask-radial-top pointer-events-none absolute inset-0 -z-10 opacity-60" />
-      <span className="w-fit rounded-full bg-[#f1e9fe] px-2 py-0.5 text-[0.6875rem] font-medium text-[#7c3aed]">{badge}</span>
+      <span className="w-fit rounded-full bg-[#EEF2FA] px-2 py-0.5 text-[0.6875rem] font-medium text-[#3B67D6]">{badge}</span>
       <h2 className="mt-3 text-[0.9375rem] font-semibold leading-snug text-foreground">{title}</h2>
       {text ? <p className="mt-1.5 text-[0.8125rem] leading-6 text-muted-foreground">{text}</p> : null}
       {cta ? (
@@ -316,7 +317,7 @@ const DOTC: Record<string, string> = {
   amber: "bg-amber-500",
   magenta: "bg-brand-magenta",
   navy: "bg-focus",
-  slate: "bg-[#bcbcb7]",
+  slate: "bg-[#A9B4C4]",
 }
 
 export function ActivityFeed({ items, empty }: { items: ActivityItem[]; empty?: ReactNode }) {
@@ -360,12 +361,12 @@ export function ActivityFeed({ items, empty }: { items: ActivityItem[]; empty?: 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "brand"
 
 const PILL: Record<Tone, string> = {
-  neutral: "bg-[#f1f1ef] text-[#4d4d49]",
-  info: "bg-[#ecebfd] text-[#4338ca]",
+  neutral: "bg-[#F1F5F9] text-[#475569]",
+  info: "bg-[#EEF2FA] text-[#2B4FB5]",
   success: "bg-[#e3f6ec] text-[#11704a]",
   warning: "bg-[#fdf3dc] text-[#94590b]",
   danger: "bg-[#fde8ec] text-[#b4213f]",
-  brand: "bg-[#fde8f0] text-[#c01650]",
+  brand: "bg-[#E8FBFA] text-[#0A6B66]",
 }
 
 /** Soft rounded status tag with an optional dot. */
@@ -391,13 +392,13 @@ export function DataTable({ caption, head, children, className }: { caption: str
         <thead>
           <tr>
             {head.map((h, i) => (
-              <th key={i} scope="col" className="h-11 border-b border-border bg-[#fafaf9] px-3 text-start text-[0.8125rem] font-semibold text-muted-foreground first:pr-5 last:pl-5">
+              <th key={i} scope="col" className="h-11 border-b border-border bg-[#F8FAFC] px-3 text-start text-[0.8125rem] font-semibold text-muted-foreground first:pr-5 last:pl-5">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="[&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle [&_td:first-child]:pr-5 [&_td:last-child]:pl-5 [&_tr:last-child_td]:border-b-0 [&_tr]:transition-colors [&_tr:hover]:bg-[#fafaf9]">
+        <tbody className="[&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle [&_td:first-child]:pr-5 [&_td:last-child]:pl-5 [&_tr:last-child_td]:border-b-0 [&_tr]:transition-colors [&_tr:hover]:bg-[#F8FAFC]">
           {children}
         </tbody>
       </table>
@@ -413,7 +414,7 @@ export function EmptyState({ title, description, action, icon }: { title: string
   return (
     <div className="relative isolate flex flex-col items-center justify-center overflow-hidden px-6 py-14 text-center">
       <div aria-hidden className="bg-dots mask-radial pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-44 max-w-md" />
-      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-white text-[#7d7d78] shadow-[0_1px_2px_rgba(24,24,27,0.05),0_10px_24px_-10px_rgba(24,24,27,0.18)] [&_svg]:h-6 [&_svg]:w-6">{icon ?? <Inbox aria-hidden />}</span>
+      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-white text-[#64748B] shadow-[0_1px_2px_rgba(16,24,39,0.05),0_10px_24px_-10px_rgba(16,24,39,0.18)] [&_svg]:h-6 [&_svg]:w-6">{icon ?? <Inbox aria-hidden />}</span>
       <p className="text-base font-bold text-foreground">{title}</p>
       {description ? <p className="mt-1.5 max-w-md text-sm leading-7 text-muted-foreground">{description}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
@@ -439,7 +440,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 export function SkeletonBlock({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-[#f1f1ef] motion-reduce:animate-none", className)} />
+  return <div className={cn("animate-pulse rounded-md bg-[#F1F5F9] motion-reduce:animate-none", className)} />
 }
 
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
@@ -454,7 +455,7 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
 
 export function Callout({ tone = "info", title, children, icon }: { tone?: "info" | "warning" | "success" | "danger" | "demo"; title?: ReactNode; children: ReactNode; icon?: ReactNode }) {
   const cls = {
-    info: "border-[#e2e1fb] bg-[#f7f7fe] text-[#2f2a7a]",
+    info: "border-[#e2e1fb] bg-[#F7F9FC] text-[#2B4FB5]",
     warning: "border-[#f3dfb6] bg-[#fefaf0] text-[#6e4709]",
     success: "border-[#c9ead9] bg-[#f3fbf7] text-[#0f5539]",
     danger: "border-[#f6cdd6] bg-[#fef5f7] text-[#7c1530]",
@@ -491,7 +492,7 @@ export function ProgressBar({ value, max = 100, label, tone = "brand" }: { value
   const pct = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0))
   const bar = { brand: "bg-focus", navy: "bg-foreground", emerald: "bg-emerald-500", amber: "bg-amber-500", danger: "bg-rose-500" }[tone]
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label} className="h-1.5 w-full overflow-hidden rounded-full bg-[#ededea]">
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label} className="h-1.5 w-full overflow-hidden rounded-full bg-[#E9EEF4]">
       <div className={cn("h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none", bar)} style={{ width: `${pct}%` }} />
     </div>
   )
@@ -509,7 +510,7 @@ export function Steps({ steps, current }: { steps: string[]; current: number }) 
               className={cn(
                 "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
                 state === "done" && "bg-emerald-500 text-white",
-                state === "current" && "bg-foreground text-white",
+                state === "current" && "bg-cta text-white",
                 state === "todo" && "border border-input bg-white text-muted-foreground",
               )}
             >

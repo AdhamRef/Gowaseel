@@ -249,15 +249,15 @@ export default function AdminUserDetailPage() {
               ) : (
                 <ul className="divide-y divide-border text-[0.8125rem]">
                   {orders.map((o) => (
-                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-[#fafaf9]">
+                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-[#F8FAFC]">
                       <div className="min-w-0">
-                        <Link href={`/admin/payments/${o.id}`} className="font-mono font-medium text-[#4338ca] hover:underline" dir="ltr">
+                        <Link href={`/admin/payments/${o.id}`} className="font-mono font-medium text-[#2B4FB5] hover:underline" dir="ltr">
                           {o.reference}
                         </Link>
                         <span className="mx-2 text-xs text-muted-foreground">
                           {KIND_LABELS[o.kind] ?? o.kind} · {formatDate(o.createdAt, false)}
                         </span>
-                        <span className="block font-mono text-[0.625rem] text-[#9b9b96]" dir="ltr">
+                        <span className="block font-mono text-[0.625rem] text-[#8592A6]" dir="ltr">
                           {o.id}
                         </span>
                       </div>
@@ -276,9 +276,9 @@ export default function AdminUserDetailPage() {
               ) : (
                 <ul className="divide-y divide-border text-[0.8125rem]">
                   {jobs.map((j) => (
-                    <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-[#fafaf9]">
+                    <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-[#F8FAFC]">
                       <div className="min-w-0">
-                        <Link href={`/admin/jobs/${j.id}`} className="font-mono text-xs text-[#4338ca] hover:underline" dir="ltr">
+                        <Link href={`/admin/jobs/${j.id}`} className="font-mono text-xs text-[#2B4FB5] hover:underline" dir="ltr">
                           {j.id}
                         </Link>
                         <span className="mx-2 text-xs text-muted-foreground">{formatDate(j.createdAt)}</span>

@@ -283,7 +283,7 @@ function BuyCredits() {
               <div className="flex items-start justify-between gap-2">
                 <p className="min-w-0 truncate text-sm font-semibold text-foreground">{p.name}</p>
                 {isFit ? (
-                  <span className="shrink-0 rounded-full bg-[#EA2264] px-2 py-0.5 text-[0.6875rem] font-medium text-white">{PRICING.recommended.badge}</span>
+                  <span className="shrink-0 rounded-full bg-[#E8FBFA] px-2 py-0.5 text-[0.6875rem] font-semibold text-[#0A6B66]">{PRICING.recommended.badge}</span>
                 ) : isBest ? (
                   <span className="shrink-0 rounded-full bg-foreground px-2 py-0.5 text-[0.6875rem] font-medium text-white">أقل سعر للكريدت</span>
                 ) : null}
@@ -444,7 +444,7 @@ function Ledger() {
         <EmptyState
           title="مفيش حركات لسه"
           description="أول ما تشتري باقة أو تبدأ حملة، الحركات هتظهر هنا."
-          icon={<History className="text-[#2563eb]" />}
+          icon={<History className="text-[#3B67D6]" />}
           action={
             <Button asChild variant="outline" size="sm">
               <Link href="/dashboard/campaigns/new">ابدأ حملة</Link>

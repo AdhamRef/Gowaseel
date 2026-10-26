@@ -170,7 +170,7 @@ export function Hero({
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-white">
       <div aria-hidden className="gw-dot-pattern absolute inset-0 -z-10 [mask-image:radial-gradient(100vw_circle_at_center,black,transparent)] md:[mask-image:radial-gradient(70vw_circle_at_center,black,transparent)]" />
-      <div className="mx-auto grid w-full max-w-[90rem] grid-cols-1 items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-8 lg:px-8 lg:py-12">
+      <div className="mx-auto grid w-full max-w-[120rem] grid-cols-1 items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-8 lg:px-8 lg:py-12">
         {/* Copy */}
         <div className="relative z-10 min-w-0 space-y-6 text-center lg:text-start">
           <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-mk-line bg-white/90 px-4 py-1.5 shadow-sm backdrop-blur-sm">

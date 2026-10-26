@@ -8,7 +8,6 @@ import {
   ArrowLeft, ArrowRight, Briefcase, Building2, Check, CheckCircle2, Database, Eye, Lightbulb, Loader2, Map, MapPin, Navigation, Rocket, Search,
   Sparkles, Target, UserSearch, Users, type LucideIcon,
 } from "lucide-react"
-import { CATEGORY_ICON } from "@/lib/ui/category-icons"
 import { api, fetcher, newIdempotencyKey } from "@/lib/client/api"
 import { formatNumber } from "@/lib/client/format"
 import { Callout, HueDot, cardBase, focusRing, type Hue } from "@/components/kit"
@@ -16,9 +15,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import { CATEGORIES } from "@/server/taxonomy/categories"
+import { CATEGORIES, MAX_TYPES, defaultSearchTermsFor, hybridKeywords } from "@/server/taxonomy/categories"
+import { normalizeName } from "@/server/normalize/arabic"
+import { MAX_TERMS } from "@/lib/client/campaign-draft"
+import { BusinessTypesPicker, GROUP_COUNT, TYPE_COUNT } from "@/components/inputs/business-type-picker"
+import { KeywordInput } from "@/components/inputs/keyword-input"
+import { CountInput } from "@/components/inputs/count-input"
+import { SearchSelect } from "@/components/inputs/search-select"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
 import type { CampaignPrefill } from "@/server/campaigns/prefill"
 import { resumeUrl, shortfall } from "@/server/campaigns/resume"
@@ -63,9 +67,7 @@ interface Estimate {
   } | null
 }
 
-const HUES: Hue[] = ["coral", "violet", "blue", "emerald", "amber", "magenta", "teal", "plum"]
 const COUNTS = [25, 50, 100, 150, 300]
-const ANY = "__any"
 
 const STEPS: { key: string; title: string; icon: LucideIcon }[] = [
   { key: "goal", title: "بتبيع إيه", icon: Target },
@@ -77,7 +79,7 @@ const STEPS: { key: string; title: string; icon: LucideIcon }[] = [
 
 const TIPS: Record<string, string> = {
   goal: "اكتب الخدمة بالظبط: «تركيب كاميرات للمخازن» أحسن من «أنظمة أمان».",
-  who: "حملة على نوع واحد من الشركات بتطلع أفكار ورسايل أقوى.",
+  who: "كلمات البحث هي اللي بنكتبها على خرائط جوجل — ضيف الأسماء اللي الناس بتدوّر بيها فعلًا (مثلًا «كبابجي» مش بس «مطعم»).",
   where: "تحديد المدينة أو الحي بيقلل التكرار وبيسهّل المتابعة.",
   how: "«لازم تليفون» = الكريدت بيتخصم بس على شركات تقدر تكلمها.",
   review: "بنحجز الحد الأقصى بس، وبنخصم على اللي اتسلم فعلًا.",
@@ -94,7 +96,7 @@ function ChoiceCard({ selected, onClick, icon, hue, title, text, badge, disabled
       onClick={onClick}
       className={cn(
         "relative flex w-full items-start gap-3.5 rounded-xl border bg-white p-4 text-start transition-all disabled:cursor-not-allowed disabled:opacity-50",
-        selected ? "border-foreground shadow-[0_0_0_1px_#18181b,0_12px_28px_-18px_rgba(24,24,27,0.4)]" : "border-border hover:border-[#cfcfca]",
+        selected ? "border-foreground shadow-[0_0_0_1px_#101827,0_12px_28px_-18px_rgba(16,24,39,0.4)]" : "border-border hover:border-[#CBD5E1]",
         focusRing,
       )}
     >
@@ -102,7 +104,7 @@ function ChoiceCard({ selected, onClick, icon, hue, title, text, badge, disabled
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-[0.9375rem] font-bold text-foreground">{title}</span>
-          {badge ? <span className="rounded-full bg-[linear-gradient(135deg,#7c3aed,#ea2264)] px-2 py-0.5 text-[0.6875rem] font-semibold text-white">{badge}</span> : null}
+          {badge ? <span className="rounded-full bg-[#E8FBFA] px-2 py-0.5 text-[0.6875rem] font-semibold text-[#0A6B66]">{badge}</span> : null}
         </span>
         <span className="mt-1 block text-[0.8125rem] leading-6 text-muted-foreground">{text}</span>
       </span>
@@ -135,7 +137,7 @@ function Field({ label, hint, htmlFor, optional, children }: { label: string; hi
   )
 }
 
-/** Big, tile-style select for the "where" step. */
+/** Big, tile-style searchable select for the "where" step. */
 function PlaceSelect({ icon, hue, label, value, placeholder, disabled, onChange, options, anyLabel }: {
   icon: ReactNode
   hue: Hue
@@ -144,29 +146,29 @@ function PlaceSelect({ icon, hue, label, value, placeholder, disabled, onChange,
   placeholder: string
   disabled?: boolean
   onChange: (v: string | null) => void
-  options: { key: string; ar: string }[]
+  options: { key: string; ar: string; en?: string; aliases?: string[] }[]
   anyLabel?: string
 }) {
+  const groups = useMemo(() => [{ key: "all", options: options.map((o) => ({ value: o.key, label: o.ar, hint: o.en, keywords: o.aliases })) }], [options])
   return (
-    <div className={cn("rounded-2xl border bg-white p-4 transition-colors", disabled ? "border-border/70 opacity-60" : value ? "border-foreground/70 shadow-[0_10px_24px_-18px_rgba(24,24,27,0.4)]" : "border-border")}>
+    <div className={cn("rounded-2xl border bg-white p-4 transition-colors", disabled ? "border-border/70 opacity-60" : value ? "border-foreground/70 shadow-[0_10px_24px_-18px_rgba(16,24,39,0.4)]" : "border-border")}>
       <div className="mb-3 flex items-center gap-2.5">
         <HueDot hue={hue} icon={icon} />
         <span className="text-sm font-bold text-foreground">{label}</span>
         {value ? <CheckCircle2 className="mr-auto h-4 w-4 text-emerald-600" aria-hidden /> : null}
       </div>
-      <Select value={value ?? (anyLabel ? ANY : undefined)} onValueChange={(v) => onChange(v === ANY ? null : v)} disabled={disabled}>
-        <SelectTrigger aria-label={label} className="h-12 w-full rounded-xl bg-[#fafaf9] text-[0.9375rem] font-medium">
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent className="max-h-80">
-          {anyLabel ? <SelectItem value={ANY}>{anyLabel}</SelectItem> : null}
-          {options.map((o) => (
-            <SelectItem key={o.key} value={o.key}>
-              {o.ar}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <SearchSelect
+        ariaLabel={label}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        anyLabel={anyLabel}
+        placeholder={placeholder}
+        searchPlaceholder={`دوّر في ${label === "المحافظة" ? "المحافظات" : label === "المدينة" ? "المدن" : "الأحياء"}…`}
+        emptyText="مفيش مكان بالاسم ده."
+        groups={groups}
+        triggerClassName="bg-[#F8FAFC] font-medium"
+      />
     </div>
   )
 }
@@ -186,9 +188,12 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   const [quickName, setQuickName] = useState("")
   const [quickOffer, setQuickOffer] = useState(initial.offer)
   const [campaignName, setCampaignName] = useState(initial.campaignName)
-  const [categoryKey, setCategoryKey] = useState<string | null>(initial.categoryKey)
+  // Every targeted type, main one first.
+  const [categoryKeys, setCategoryKeys] = useState<string[]>(() => (initial.categoryKeys.length ? initial.categoryKeys : initial.categoryKey ? [initial.categoryKey] : []))
+  const categoryKey = categoryKeys[0] ?? null
   const [keywords, setKeywords] = useState(initial.keywords)
-  const [catFilter, setCatFilter] = useState("")
+  // Google Maps search keywords, in search order (seeded from the link, else the type's suggestions).
+  const [terms, setTerms] = useState<string[]>(() => initial.searchTerms ?? defaultSearchTermsFor(initial.categoryKeys.length ? initial.categoryKeys : [initial.categoryKey], initial.keywords))
   const [gov, setGov] = useState<string | null>(initial.governorateKey)
   const [city, setCity] = useState<string | null>(initial.cityKey)
   const [district, setDistrict] = useState<string | null>(initial.districtKey)
@@ -214,23 +219,39 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   useEffect(() => {
     if (!profileId && list.length) setProfileId((list.find((p) => p.isDefault) ?? list[0]).id)
   }, [list, profileId])
+  const targetRef = useRef({ categoryKey, keywords })
+  targetRef.current = { categoryKey, keywords }
   useEffect(() => {
     if (!profile) return
     // An offer typed in the public funnel wins over the saved profile default.
     setOffer(initial.offer || profile.mainOffer)
-    setCategoryKey((c) => c ?? profile.targetCategories[0] ?? null)
+    const seed = profile.targetCategories[0]
+    if (seed && !targetRef.current.categoryKey && !targetRef.current.keywords.trim()) {
+      setCategoryKeys([seed])
+      setTerms(defaultSearchTermsFor([seed]))
+    }
     setGov((g) => g ?? profile.targetGovernorates[0] ?? null)
   }, [profile, initial.offer])
 
+  /**
+   * Types changed: the keywords restart from the mix of every chosen type's
+   * strongest suggestions — keywords the customer typed themselves are kept.
+   */
+  function pickTypes(v: { categoryKeys: string[]; customText: string }) {
+    const known = new Set([...hybridKeywords(categoryKeys), keywords.trim()].map(normalizeName))
+    const own = terms.filter((t) => !known.has(normalizeName(t)))
+    const next = [...defaultSearchTermsFor(v.categoryKeys, v.customText), ...own]
+    const seen = new Set<string>()
+    setCategoryKeys(v.categoryKeys.slice(0, MAX_TYPES))
+    setKeywords(v.customText)
+    setTerms(next.filter((t) => !seen.has(normalizeName(t)) && !!seen.add(normalizeName(t))).slice(0, MAX_TERMS))
+  }
+
   const governorate = GOVERNORATES.find((g) => g.key === gov)
   const cityNode = governorate?.cities.find((c) => c.key === city)
-  const category = CATEGORIES.find((c) => c.key === categoryKey)
-  const suggested = useMemo(() => new Set(profile?.targetCategories ?? []), [profile])
-  const cats = useMemo(() => {
-    const f = catFilter.trim()
-    const all = [...CATEGORIES].sort((a, b) => Number(suggested.has(b.key)) - Number(suggested.has(a.key)))
-    return f ? all.filter((c) => c.ar.includes(f) || c.en.toLowerCase().includes(f.toLowerCase()) || c.synonyms.some((s) => s.includes(f))) : all
-  }, [catFilter, suggested])
+  const suggestedTypes = useMemo(() => profile?.targetCategories ?? [], [profile])
+  const termSuggestions = useMemo(() => hybridKeywords(categoryKeys), [categoryKeys])
+  const termDefaults = useMemo(() => defaultSearchTermsFor(categoryKeys, keywords), [categoryKeys, keywords])
 
   const effectiveMode: Mode = !isBusiness && mode === "AI_PROSPECTING" ? "BASIC" : mode
   const aiMode = effectiveMode === "AI_PROSPECTING"
@@ -239,7 +260,9 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
       intent,
       mode: effectiveMode === "PREVIEW" ? "PREVIEW" : "PAID",
       categoryKey,
+      categoryKeys: categoryKeys.length > 1 ? categoryKeys : null,
       keywords: keywords.trim() || null,
+      searchTerms: terms.length ? terms : null,
       governorateKey: gov,
       cityKey: city,
       districtKey: district,
@@ -255,7 +278,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
         deepResearchCount: aiMode ? research : 0,
       },
     }),
-    [intent, effectiveMode, aiMode, categoryKey, keywords, gov, city, district, count, trialRemaining, requirePhone, requireWebsite, filters, profileId, campaignName, profile, offer, research],
+    [intent, effectiveMode, aiMode, categoryKey, categoryKeys, keywords, terms, gov, city, district, count, trialRemaining, requirePhone, requireWebsite, filters, profileId, campaignName, profile, offer, research],
   )
   const targetReady = (!!categoryKey || keywords.trim().length >= 2) && !!gov
 
@@ -343,7 +366,8 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   const cannotAfford = !!estimate && (!estimate.canAfford || (aiMode && !!estimate.ai && !estimate.ai.canAfford))
   const researchMax = Math.min(count, wallet?.researchAvailable ?? 0, estimate?.ai?.maxDeepResearchPerCampaign ?? 30)
   const whereLabel = [cityNode?.districts?.find((d) => d.key === district)?.ar, cityNode && cityNode.ar !== governorate?.ar ? cityNode.ar : null, governorate?.ar].filter(Boolean).join("، ")
-  const whoLabel = category?.ar ?? (keywords.trim() || null)
+  const typeNames = categoryKeys.map((k) => CATEGORIES.find((c) => c.key === k)?.ar).filter(Boolean)
+  const whoLabel = [...typeNames, keywords.trim()].filter(Boolean).join(" + ") || null
   const modeLabel = aiMode ? "AI Prospecting" : effectiveMode === "PREVIEW" ? "معاينة مجانية" : "بيانات فقط"
   const goalLabel = isBusiness ? (aiMode ? offer.trim() || profile?.mainOffer || quickOffer.trim() || null : "عملاء لشركتك") : "فرص لمهارتك"
   const returnTo = {
@@ -354,7 +378,9 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
       profileId,
       offer: aiMode ? offer.trim() || quickOffer.trim() || null : null,
       categoryKey,
+      categoryKeys,
       keywords,
+      searchTerms: terms,
       governorateKey: gov,
       cityKey: city,
       districtKey: district,
@@ -372,7 +398,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
       {/* Compact header */}
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
-          <span className="rounded-[0.875rem] bg-white p-1.5 shadow-[0_0_0_1px_rgba(24,24,27,0.06),0_8px_20px_-10px_rgba(24,24,27,0.2)]">
+          <span className="rounded-[0.875rem] bg-white p-1.5 shadow-[0_0_0_1px_rgba(16,24,39,0.06),0_8px_20px_-10px_rgba(16,24,39,0.2)]">
             <HueDot hue="magenta" icon={<Sparkles />} size="lg" />
           </span>
           <div>
@@ -397,7 +423,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]">
         {/* Step form (wide) */}
         <section className={cn(cardBase, "min-w-0 p-5 sm:p-7")}>
-          <p className="mb-2 text-[0.8125rem] font-semibold text-[#7c3aed]">
+          <p className="mb-2 text-[0.8125rem] font-semibold text-[#3B67D6]">
             خطوة {formatNumber(step + 1)} من {formatNumber(STEPS.length)}
           </p>
 
@@ -424,7 +450,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                                 type="button"
                                 aria-pressed={p.id === profileId}
                                 onClick={() => setProfileId(p.id)}
-                                className={cn("inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors", p.id === profileId ? "border-foreground bg-foreground text-white" : "border-border bg-white hover:bg-[#fafaf9]", focusRing)}
+                                className={cn("inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors", p.id === profileId ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-border bg-white hover:bg-[#F8FAFC]", focusRing)}
                               >
                                 <Briefcase className="h-4 w-4" aria-hidden /> {p.businessName}
                               </button>
@@ -457,40 +483,46 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
 
           {step === 1 ? (
             <>
-              <StepHeading title={isBusiness ? "مين الشركات اللي عايز توصلها؟" : "أنهي جهات تناسب مهارتك؟"} text="اختار نوع واحد، أو اكتبه بكلامك تحت." />
-              <div className="relative mb-4 max-w-sm">
-                <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9b9b96]" aria-hidden />
-                <Input aria-label="دوّر في الأنواع" className="h-10 bg-white pr-9" placeholder="دوّر… (مثلًا: عيادات)" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} />
-              </div>
-              <div role="radiogroup" aria-label="نوع النشاط" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                {cats.map((c, i) => {
-                  const Icon = CATEGORY_ICON[c.key] ?? Building2
-                  const on = categoryKey === c.key
-                  return (
-                    <button
-                      key={c.key}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => setCategoryKey(on ? null : c.key)}
-                      className={cn(
-                        "relative flex items-center gap-2.5 rounded-xl border bg-white p-3 text-start transition-all",
-                        on ? "border-foreground shadow-[0_0_0_1px_#18181b]" : "border-border hover:border-[#cfcfca] hover:bg-[#fcfcfb]",
-                        focusRing,
-                      )}
-                    >
-                      <HueDot hue={HUES[i % HUES.length]} icon={<Icon />} size="sm" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{c.ar}</span>
-                      {suggested.has(c.key) ? <span className="absolute -top-2 left-2 rounded-full bg-[#7c3aed] px-1.5 py-px text-[0.625rem] font-semibold text-white">مقترح</span> : null}
-                      {on ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden /> : null}
-                    </button>
-                  )
-                })}
-              </div>
-              <div className="mt-6 max-w-lg">
-                <Field label="أو اكتبه بكلامك" htmlFor="kw" optional hint="مثال: «محلات إلكترونيات» أو «مصانع ملابس».">
-                  <Input id="kw" maxLength={120} className="h-11 bg-white text-[0.9375rem]" value={keywords} onChange={(e) => setKeywords(e.target.value)} />
+              <StepHeading
+                title={isBusiness ? "مين الشركات اللي عايز توصلها؟" : "أنهي جهات تناسب مهارتك؟"}
+                text={`دوّر في أكتر من ${formatNumber(Math.floor(TYPE_COUNT / 10) * 10)} نوع نشاط في ${formatNumber(GROUP_COUNT)} مجال — أو اكتب النوع بكلامك لو مش موجود.`}
+              />
+              <div className="max-w-3xl space-y-7">
+                <Field
+                  label="أنواع النشاط"
+                  htmlFor="biz-type"
+                  hint={`اختار نوع واحد أو أكتر (لحد ${formatNumber(MAX_TYPES)}) — كلمات البحث بتتجمع من كل الأنواع.${suggestedTypes.length ? " الأنواع اللي في ملف شركتك ظاهرة في أول القايمة." : ""}`}
+                >
+                  <BusinessTypesPicker id="biz-type" categoryKeys={categoryKeys} customText={keywords} onChange={pickTypes} suggested={suggestedTypes} max={MAX_TYPES} />
                 </Field>
+                <div className="rounded-2xl border border-[#ece7fb] bg-[#fcfbff] p-4 sm:p-5">
+                  <div className="mb-3 flex items-start gap-3">
+                    <HueDot hue="violet" icon={<Search />} size="sm" />
+                    <div className="min-w-0">
+                      <Label htmlFor="kw" className="text-sm font-semibold text-foreground">
+                        كلمات البحث على خرائط جوجل
+                      </Label>
+                      <p id="kw-hint" className="mt-1 text-[0.8125rem] leading-5 text-muted-foreground">
+                        {categoryKey || keywords.trim()
+                          ? categoryKeys.length > 1
+                            ? "خليط من أقوى كلمات كل نوع اخترته، بالتناوب. بندوّر بالترتيب: بنبدأ بالأولى، ولو النتايج مكفتش بنكمّل باللي بعدها."
+                            : "بندوّر بالكلمات دي بالترتيب: بنبدأ بالأولى، ولو النتايج مكفتش بنكمّل باللي بعدها. شيل اللي مش مناسب وضيف اللي الناس بتدوّر بيه."
+                          : "اختار نوع النشاط الأول وهنقترح عليك كلمات بحث تلقائيًا — وتقدر تضيف وتشيل براحتك."}
+                      </p>
+                    </div>
+                  </div>
+                  <KeywordInput
+                    id="kw"
+                    value={terms}
+                    onChange={setTerms}
+                    suggestions={termSuggestions}
+                    defaults={categoryKey ? termDefaults : undefined}
+                    ordered
+                    max={MAX_TERMS}
+                    describedBy="kw-hint"
+                    placeholder="اكتب كلمة بحث واضغط Enter — مثلًا: مطعم مشويات"
+                  />
+                </div>
               </div>
             </>
           ) : null}
@@ -545,21 +577,8 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
           {step === 3 ? (
             <>
               <StepHeading title="عايز كام شركة، وإزاي؟" text="الكريدت بيتخصم بس على الشركات المؤهلة اللي اتسلمت فعلًا." />
-              <Field label="عدد الشركات">
-                <div className="flex flex-wrap items-center gap-2">
-                  {COUNTS.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-pressed={count === n}
-                      onClick={() => setCount(n)}
-                      className={cn("h-10 min-w-[4rem] rounded-xl border px-3.5 text-sm font-bold tabular-nums transition-colors", count === n ? "border-foreground bg-foreground text-white" : "border-border bg-white hover:bg-[#fafaf9]", focusRing)}
-                    >
-                      {formatNumber(n)}
-                    </button>
-                  ))}
-                  <Input aria-label="عدد مخصص" dir="ltr" inputMode="numeric" className="h-10 w-24 bg-white text-center font-semibold" value={String(count)} onChange={(e) => setCount(Math.max(1, Math.min(1000, Number(e.target.value.replace(/\D/g, "")) || 1)))} />
-                </div>
+              <Field label="عدد الشركات" htmlFor="count">
+                <CountInput id="count" label="عدد الشركات" unit="شركة" value={count} onChange={setCount} presets={COUNTS} />
               </Field>
               <ContactRequirements
                 requirePhone={requirePhone}
@@ -601,13 +620,13 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                   </p>
                 ) : null}
                 {aiMode ? (
-                  <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[#e7dcfb] bg-[#faf7ff] p-4">
+                  <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[#e7dcfb] bg-[#F7F9FC] p-4">
                     <HueDot hue="violet" icon={<Lightbulb />} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-foreground">بحث متعمق (اختياري)</p>
                       <p className="text-[0.8125rem] leading-5 text-muted-foreground">نقرا موقع الشركة نفسها عشان التحليل يبقى أدق — متاح عندك {formatNumber(wallet?.researchAvailable ?? 0)}.</p>
                       {(wallet?.researchAvailable ?? 0) === 0 ? (
-                        <p className="mt-1 text-xs leading-5 text-[#6d28d9]">
+                        <p className="mt-1 text-xs leading-5 text-[#3B67D6]">
                           {DASHBOARD.researchHint(researchPkg?.name ?? null)}{" "}
                           {researchPkg ? (
                             <a href={`/dashboard/credits?${new URLSearchParams({ package: researchPkg.key, returnTo: returnTo.path, campaign: returnTo.label })}#buy`} className="font-semibold underline">
@@ -664,7 +683,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
               <Button
                 type="button"
                 size="lg"
-                className="min-w-[11rem] bg-[linear-gradient(135deg,#18181b,#4c1d95)] hover:opacity-95"
+                className="min-w-[11rem] bg-cta hover:bg-cta-hover"
                 disabled={busy || estimating || !estimate || !estimate.providerAvailable || cannotAfford || aiBlocked || !targetReady || !!estimate.unsupportedFilters?.length}
                 onClick={() => void create()}
               >
@@ -690,12 +709,12 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                       disabled={!canVisit(i) || busy}
                       onClick={() => setStep(i)}
                       aria-current={current ? "step" : undefined}
-                      className={cn("relative flex w-full items-start gap-3 rounded-xl p-2.5 text-start transition-colors disabled:cursor-not-allowed", current ? "bg-[#f6f3ff]" : "hover:bg-[#fafaf9]", focusRing)}
+                      className={cn("relative flex w-full items-start gap-3 rounded-xl p-2.5 text-start transition-colors disabled:cursor-not-allowed", current ? "bg-[#f6f3ff]" : "hover:bg-[#F8FAFC]", focusRing)}
                     >
                       <span
                         className={cn(
                           "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
-                          done ? "bg-emerald-500 text-white shadow-[0_4px_10px_-4px_rgba(16,185,129,0.8)]" : current ? "bg-foreground text-white ring-4 ring-[#e9e3ff]" : "border border-input bg-white text-[#9b9b96]",
+                          done ? "bg-emerald-500 text-white shadow-[0_4px_10px_-4px_rgba(16,185,129,0.8)]" : current ? "bg-foreground text-white ring-4 ring-[#e9e3ff]" : "border border-input bg-white text-[#8592A6]",
                         )}
                       >
                         {done ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : formatNumber(i + 1)}
@@ -736,7 +755,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                 {aiMode && estimate.ai ? (
                   <div className="flex items-center justify-between text-[0.8125rem]">
                     <span className="flex items-center gap-1 text-muted-foreground">
-                      <Sparkles className="h-3.5 w-3.5 text-[#a21caf]" aria-hidden /> تحليلات
+                      <Sparkles className="h-3.5 w-3.5 text-[#0A6B66]" aria-hidden /> تحليلات
                     </span>
                     <span className={cn("font-semibold tabular-nums", estimate.isDemo || estimate.ai.aiAvailable >= estimate.ai.aiNeeded ? "text-foreground" : "text-[#b4213f]")}>
                       {formatNumber(estimate.ai.aiNeeded)} / {formatNumber(estimate.ai.aiAvailable)}

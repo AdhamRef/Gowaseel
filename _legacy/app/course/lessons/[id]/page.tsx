@@ -12,7 +12,7 @@ import { formatNumber } from "@/lib/client/format"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "درس | كورس «من المهارة للفرصة» — جو واصل",
+  title: "درس | كورس «من المهارة للفرصة» — جوميكسو",
 }
 
 const TRACK_LABELS: Record<string, string> = {

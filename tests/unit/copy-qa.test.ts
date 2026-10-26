@@ -42,7 +42,7 @@ const NOT_LETTER = "(^|[^\\p{L}])"
 const END = "([^\\p{L}]|$)"
 
 describe("glossary (one Arabic term per concept)", () => {
-  it("brand is always «جو واصل»", () => {
+  it("brand is always «جوميكسو»", () => {
     expect(findings(/جواسل/)).toEqual([])
   })
   it("companies are «شركة», never «ليد» / «سجل» / «صف»", () => {

@@ -181,7 +181,7 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
       padded={false}
     >
       {dialog}
-      <div className={cn("flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between", policy.killSwitch ? "border-[#f6cdd6] bg-[#fef5f7]" : "border-border bg-[#fafaf9]")}>
+      <div className={cn("flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between", policy.killSwitch ? "border-[#f6cdd6] bg-[#fef5f7]" : "border-border bg-[#F8FAFC]")}>
         <div className="flex items-start gap-2.5">
           <HueDot hue={policy.killSwitch ? "coral" : "emerald"} icon={<Power />} size="sm" />
           <div>
@@ -227,7 +227,7 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
               <ol className="divide-y divide-border overflow-hidden rounded-md border border-border">
                 {draft.fallbackChain.map((k, i) => (
                   <li key={k} className="flex items-center gap-2 bg-white px-2.5 py-1 text-[0.8125rem]">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f1f1ef] text-[0.6875rem] font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[0.6875rem] font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate">
                       <span className="text-foreground">{nameOf(k)}</span>{" "}
                       <span dir="ltr" className="font-mono text-xs text-muted-foreground">
@@ -301,7 +301,7 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
         </FormSection>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-[#fafaf9] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-[#F8FAFC] px-4 py-3">
         <Button onClick={save} disabled={saving}>
           {saving ? "بيتحفظ…" : "احفظ سياسة التوجيه"}
         </Button>

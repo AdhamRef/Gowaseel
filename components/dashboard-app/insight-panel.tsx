@@ -151,7 +151,7 @@ export function InsightSections({ row, insight, readOnly = false }: { row: Resul
                   <span className="min-w-0">
                     {e.claim}
                     {e.sourceUrl ? (
-                      <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={cn("mr-1 inline-flex items-center gap-0.5 rounded-sm text-xs text-[#4338ca] hover:underline", focusRing)}>
+                      <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={cn("mr-1 inline-flex items-center gap-0.5 rounded-sm text-xs text-[#2B4FB5] hover:underline", focusRing)}>
                         المصدر <ExternalLink className="h-3 w-3" aria-hidden />
                       </a>
                     ) : (
@@ -177,7 +177,7 @@ export function InsightSections({ row, insight, readOnly = false }: { row: Resul
           </div>
         ) : null}
         {insight.limitations.length || insight.insufficientEvidence ? (
-          <div className="rounded-md border border-border bg-[#fafaf9] p-2.5 text-xs leading-5 text-muted-foreground">
+          <div className="rounded-md border border-border bg-[#F8FAFC] p-2.5 text-xs leading-5 text-muted-foreground">
             <p className="mb-1 flex items-center gap-1 font-medium text-foreground">
               <Info className="h-3.5 w-3.5" aria-hidden /> حدود التحليل
             </p>

@@ -1,7 +1,7 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/max"
 
 /**
- * Phone checks Gowasel can actually make. Syntax validation (libphonenumber
+ * Phone checks Gomexo can actually make. Syntax validation (libphonenumber
  * metadata) is NOT connectivity validation: nothing here dials, pings an
  * HLR, or asks WhatsApp. Those stay NOT_VERIFIED until a supported,
  * authorised method is integrated — and must never be claimed otherwise.

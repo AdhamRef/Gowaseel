@@ -1,21 +1,21 @@
 # GOWASEL — CLAUDE CODE MASTER BUILD PROMPT
 
-You are the principal engineer, product architect, security engineer, and QA lead for Gowasel. Build a production-minded, working Egypt-first Business Discovery SaaS in the EXISTING repository. Do not merely create a mockup, TODO list, or static dashboard. Work autonomously in phases, inspect the repository first, implement, run tests, fix issues, and report actual results. Never claim an integration works without credentials and a successful test. Ask the owner only for genuinely blocking secrets/business decisions; otherwise use documented defaults and clearly marked placeholders.
+You are the principal engineer, product architect, security engineer, and QA lead for Gomexo. Build a production-minded, working Egypt-first Business Discovery SaaS in the EXISTING repository. Do not merely create a mockup, TODO list, or static dashboard. Work autonomously in phases, inspect the repository first, implement, run tests, fix issues, and report actual results. Never claim an integration works without credentials and a successful test. Ask the owner only for genuinely blocking secrets/business decisions; otherwise use documented defaults and clearly marked placeholders.
 
 ## 0. Mission and product boundaries
 
-Gowasel is a Business Discovery and Opportunity Research platform, not a generic Google Maps scraper and not a bulk spam platform. Two journeys share one data engine:
+Gomexo is a Business Discovery and Opportunity Research platform, not a generic Google Maps scraper and not a bulk spam platform. Two journeys share one data engine:
 1. Individuals (students, graduates, freelancers, skill owners) discover suitable organizations to research and professionally approach for potential jobs, internships, projects, and clients. Never claim a company has an open vacancy without evidence. Discovery is not employment verification.
 2. B2B users (agencies, sales teams, suppliers) discover and qualify potential business customers.
 
-A separate 199 EGP educational course teaches Skill → Positioning → Find → Research → Approach → Conversation → Offer → Follow-up → Opportunity. The course is valuable independently of Gowasel, but includes a configurable grant of 50 trial credits when purchased and linked to an account. Do not force continued SaaS purchases to complete the course. Course material, examples, testimonials, results, discounts, guarantees, and scarcity must never be fabricated. If course videos or evidence do not exist, implement clearly labeled admin-managed placeholders, not fake content.
+A separate 199 EGP educational course teaches Skill → Positioning → Find → Research → Approach → Conversation → Offer → Follow-up → Opportunity. The course is valuable independently of Gomexo, but includes a configurable grant of 50 trial credits when purchased and linked to an account. Do not force continued SaaS purchases to complete the course. Course material, examples, testimonials, results, discounts, guarantees, and scarcity must never be fabricated. If course videos or evidence do not exist, implement clearly labeled admin-managed placeholders, not fake content.
 
 Primary language: natural Egyptian Arabic, RTL. English technical terms may be used naturally. Excellent mobile UX, accessibility, responsive design, clear honest copy. The business-facing journey should not assume users are students; the individual journey should not imply B2B sales is the same as job hunting.
 
 ## 1. Non-negotiable discovery and execution workflow
 
-1. Inspect repository structure, package manager, Next.js version, existing Prisma schema, auth, styling, deployment, routes, payment integrations, existing manual payment flows, and existing Gowasel functionality. Preserve working features, existing design tokens and data. Make a brief implementation plan and dependency graph. Do not overwrite or delete existing code/data without need. Use migrations/backups for data changes.
-2. Read any provided Gowasel blueprint as strategic context, but scope this deliverable to an operational MVP. A 12-layer event graph, nine providers, AI scoring, LinkedIn people scraping, automated outreach and complex intelligence are NOT MVP acceptance criteria.
+1. Inspect repository structure, package manager, Next.js version, existing Prisma schema, auth, styling, deployment, routes, payment integrations, existing manual payment flows, and existing Gomexo functionality. Preserve working features, existing design tokens and data. Make a brief implementation plan and dependency graph. Do not overwrite or delete existing code/data without need. Use migrations/backups for data changes.
+2. Read any provided Gomexo blueprint as strategic context, but scope this deliverable to an operational MVP. A 12-layer event graph, nine providers, AI scoring, LinkedIn people scraping, automated outreach and complex intelligence are NOT MVP acceptance criteria.
 3. Implement vertical slices in this order: foundation/auth → search and data model → queue and provider adapter → normalization/dedupe → results/export → wallet/credits → payment/course entitlements → admin/observability → tests/deployment.
 4. After each slice, run lint/typecheck/tests and repair failures. Do not stop at scaffolded components. At end produce a file-by-file changelog, commands run, test results, env requirements, known limitations, and deployment guide.
 5. Do not silently substitute fake production data. Demo mode must be visibly marked and isolated from production billing.
@@ -34,7 +34,7 @@ Primary language: natural Egyptian Arabic, RTL. English technical terms may be u
 ## 3. Core UX / information architecture
 
 Public pages:
-- `/` Gowasel business-facing product landing page: Egypt-first discovery, qualified business lists, data freshness and transparent limitations; real screenshots only.
+- `/` Gomexo business-facing product landing page: Egypt-first discovery, qualified business lists, data freshness and transparent limitations; real screenshots only.
 - `/for-individuals` opportunity discovery: skill, target organizations, professional research, not guaranteed vacancies.
 - `/for-business` B2B prospecting: target by category/geography and completeness.
 - `/course` standalone course landing page in conversational Egyptian Arabic: clear outcomes, syllabus, exercises, actual instructor bio/evidence only, honest no-job-guarantee FAQ, 199 EGP configurable price, course access and included 50 credits when configured.

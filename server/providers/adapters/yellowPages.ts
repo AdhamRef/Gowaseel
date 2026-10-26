@@ -1,4 +1,6 @@
 import { getCity, getDistrict, getGovernorate } from "../../taxonomy/geo"
+import { getCategory } from "../../taxonomy/categories"
+import type { CanonicalQuery } from "../../search/query"
 import { isPathAllowedByRobots } from "../../discovery/enrich"
 import { nodeHttpsFetch } from "../../net/nodeHttps"
 import { userAgent } from "../geocode"
@@ -36,7 +38,7 @@ import { ProviderError, type DiscoveryProvider, type ProviderContext, type Provi
 const BASE = (process.env.YELLOWPAGES_BASE_URL || "https://yellowpages.com.eg").replace(/\/$/, "")
 const PAGE_SIZE = 20
 
-/** Gowasel category → exact Yellow Pages categories (C) or search keywords (K). */
+/** Gomexo category → exact Yellow Pages categories (C) or search keywords (K). */
 export const YP_CATEGORIES: Record<string, { mode: "category" | "search"; name: string }[]> = {
   restaurants: [{ mode: "category", name: "مطاعم" }],
   cafes: [{ mode: "category", name: "مقاهى" }],
@@ -60,6 +62,15 @@ export const YP_CATEGORIES: Record<string, { mode: "category" | "search"; name: 
   printing: [{ mode: "category", name: "طباعة ومطابع ومعدات" }],
   construction: [{ mode: "category", name: "مقاولات" }],
   supermarkets: [{ mode: "category", name: "سوبر ماركت" }],
+}
+
+/** Free text wins; else the mapped YP categories; else a search for the type's Arabic term (types without a YP mapping). */
+export function ypTerms(q: Pick<CanonicalQuery, "keywords" | "categoryKey">): { mode: "category" | "search"; name: string }[] {
+  if (q.keywords) return [{ mode: "search", name: q.keywords.slice(0, 60) }]
+  const mapped = YP_CATEGORIES[q.categoryKey ?? ""]
+  if (mapped?.length) return mapped
+  const cat = getCategory(q.categoryKey)
+  return cat ? [{ mode: "search", name: cat.providerTerms.ar }] : []
 }
 
 /* ------------------------------------------------------------------ */
@@ -364,9 +375,7 @@ export const yellowPagesProvider: DiscoveryProvider = {
   async search(input, ctx): Promise<ProviderPage> {
     const counter = { n: 0 }
     const empty = (): ProviderPage => ({ items: [], nextCursor: null, usage: { requests: counter.n, queries: 0, runs: 0, rawRecords: 0, detailCalls: 0, enrichmentCalls: 0 } })
-    const terms = input.query.keywords
-      ? [{ mode: "search" as const, name: input.query.keywords.slice(0, 60) }]
-      : YP_CATEGORIES[input.query.categoryKey ?? ""] ?? []
+    const terms = ypTerms(input.query)
     if (terms.length === 0) return empty()
 
     const cur = parseCursor(input.cursor)

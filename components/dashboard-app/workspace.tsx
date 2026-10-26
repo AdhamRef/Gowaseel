@@ -36,7 +36,7 @@ export function WorkspaceHeader({ crumbs, actions, icon, hue = "slate", classNam
                   {c.label}
                 </span>
               )}
-              {!last ? <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-[#bcbcb7]" aria-hidden /> : null}
+              {!last ? <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-[#A9B4C4]" aria-hidden /> : null}
             </span>
           )
         })}

@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react"
 import { AlertCircle, ArrowLeft, Info, Loader2, ShieldCheck } from "lucide-react"
 import { ONBOARDING } from "@/content/copy"
 import { api, ApiError } from "@/lib/client/api"
+import { defaultSearchTermsFor } from "@/server/taxonomy/categories"
 import { clearDraft, isDraftComplete, loadDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
 import { BTN_PRIMARY as PRIMARY_CTA, BTN_SECONDARY as SECONDARY_CTA } from "@/components/public/landing/ui"
 import { FunnelShell } from "./funnel-shell"
@@ -49,7 +50,10 @@ export function ContinueView() {
             businessName: d.businessName,
             seller: d.seller,
             categoryKey: d.categoryKey,
+            categoryKeys: d.categoryKeys,
             keywords: d.keywords,
+            // Never edited on /start → the type's suggested keywords (same as shown there).
+            terms: d.terms ?? defaultSearchTermsFor(d.categoryKeys ?? [d.categoryKey], d.keywords),
             governorateKey: d.governorateKey,
             cityKey: d.cityKey,
             count: d.count,

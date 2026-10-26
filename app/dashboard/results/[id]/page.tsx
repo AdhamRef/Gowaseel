@@ -212,7 +212,7 @@ export default function TablePage() {
 
       {/* Live progress */}
       {j && active ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-[#fafaf9] px-4 py-2.5 lg:px-5" aria-live="polite">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-[#F8FAFC] px-4 py-2.5 lg:px-5" aria-live="polite">
           <span className="flex items-center gap-2 text-[0.8125rem] text-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden />
             {j.cancelRequested ? "جاري الإلغاء — هيتوقف بعد الدفعة الحالية" : stage === "queued" ? DASHBOARD.stages.QUEUED : DASHBOARD.stages.RUNNING} · اتسلم{" "}
@@ -240,7 +240,7 @@ export default function TablePage() {
           {aiRunning ? (
             <>
               <span className="flex items-center gap-2 text-foreground">
-                <Sparkles className="h-3.5 w-3.5 animate-pulse text-[#a21caf]" aria-hidden />
+                <Sparkles className="h-3.5 w-3.5 animate-pulse text-[#0A6B66]" aria-hidden />
                 {DASHBOARD.stages.AI} اتجهز <strong className="font-semibold tabular-nums">{formatNumber(j.ai.delivered)}</strong> من{" "}
                 <span className="tabular-nums">{formatNumber(Math.min(j.ai.requested, delivered) || j.ai.requested)}</span>
               </span>
@@ -265,7 +265,7 @@ export default function TablePage() {
       {j && j.mode === "PREVIEW" && !active && !isDemo && delivered > 0 ? (
         <PreviewUpgrade job={j} />
       ) : previewCount > 0 ? (
-        <p className="border-b border-border bg-[#f7f7fe] px-4 py-2 text-xs leading-5 text-[#2f2a7a] lg:px-5">في شركات معاينة: بيانات التواصل مخفية جزئيًا. افتح أي شركة بكريدت عشان تشوفها كاملة وتقدر تصدّرها.</p>
+        <p className="border-b border-border bg-[#F7F9FC] px-4 py-2 text-xs leading-5 text-[#2B4FB5] lg:px-5">في شركات معاينة: بيانات التواصل مخفية جزئيًا. افتح أي شركة بكريدت عشان تشوفها كاملة وتقدر تصدّرها.</p>
       ) : null}
       {j && !active && !aiRunning && data && data.total > 0 && !filtered ? <ResultsTips /> : null}
       {errText ? (
@@ -299,7 +299,7 @@ export default function TablePage() {
       </WorkspaceToolbar>
 
       {/* Grid */}
-      <div className={`relative min-h-0 flex-1 overflow-auto bg-white ${data?.items.length ? "bg-[linear-gradient(to_bottom,#f1f1ef_1px,transparent_1px)] bg-[length:100%_36px]" : ""}`}>
+      <div className={`relative min-h-0 flex-1 overflow-auto bg-white ${data?.items.length ? "bg-[linear-gradient(to_bottom,#F1F5F9_1px,transparent_1px)] bg-[length:100%_36px]" : ""}`}>
         {error ? (
           <div className="p-4">
             <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />

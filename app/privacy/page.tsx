@@ -3,13 +3,15 @@ import Link from "next/link"
 import { LegalPage, LegalSection, focusRing } from "@/components/public/sections"
 import { DEFAULT_SEARCH_CONFIG, DEFAULT_VODAFONE_CASH_CONFIG } from "@/server/config/defaults"
 import { formatNumber } from "@/lib/client/format"
+import { BusinessIdentity } from "@/components/public/business-identity"
+import { BUSINESS } from "@/content/business"
 
 export const metadata: Metadata = {
-  title: "سياسة الخصوصية (مسودة) | جو واصل",
-  description: "إزاي جو واصل بيجمع ويستخدم ويحتفظ بالبيانات — مسودة لازم تتراجع قانونيًا في مصر قبل الاعتماد.",
+  title: "سياسة الخصوصية | جوميكسو",
+  description: "إزاي جوميكسو بيجمع ويستخدم ويحمي ويحتفظ بالبيانات، وحقوقك عليها.",
 }
 
-const link = `font-medium text-foreground underline decoration-[#cfcfca] underline-offset-4 hover:decoration-foreground ${focusRing}`
+const link = `font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground ${focusRing}`
 
 export default function PrivacyPage() {
   const screenshotDays = formatNumber(DEFAULT_VODAFONE_CASH_CONFIG.screenshotRetentionDays)
@@ -19,8 +21,10 @@ export default function PrivacyPage() {
     <LegalPage title="سياسة الخصوصية" updated="أكتوبر ٢٠٢٦">
       <LegalSection id="intro" title="١. مقدمة">
         <p>
-          السياسة دي بتشرح إزاي «جو واصل» بيتعامل مع بيانات أصحاب الحسابات، وبيانات الأنشطة التجارية اللي بتظهر في نتائج البحث.
-          إحنا منصة لاكتشاف الشركات والبحث المهني، ومش بنبيع بيانات شخصية.
+          السياسة دي بتشرح إزاي «جوميكسو» بيتعامل مع بيانات أصحاب الحسابات، وبيانات الأنشطة التجارية اللي بتظهر في نتائج البحث.
+          إحنا منصة لاكتشاف الشركات والبحث المهني، ومش بنبيع بيانات شخصية. المسؤول عن البيانات هو مقدّم الخدمة
+          {BUSINESS.ownerName ? <> <strong>{BUSINESS.ownerName}</strong></> : null} ({BUSINESS.legalForm})، والسياسة دي ماشية على قانون حماية
+          البيانات الشخصية المصري رقم ١٥١ لسنة ٢٠٢٠.
         </p>
       </LegalSection>
 
@@ -35,6 +39,11 @@ export default function PrivacyPage() {
 
       <LegalSection id="payments" title="٣. بيانات الدفع">
         <ul>
+          <li>
+            الدفع بالكروت البنكية والمحافظ الإلكترونية بيتم عن طريق <strong>بوابة دفع مرخّصة</strong>. بيانات الكارت بتتكتب على صفحة بوابة
+            الدفع مباشرة، و<strong>إحنا مش بنشوفها ولا بنخزّنها</strong>. اللي بيوصلنا من البوابة هو نتيجة العملية (نجحت أو لأ)، ورقمها،
+            والمبلغ، وآخر أرقام الكارت ونوعه أحيانًا علشان نقدر نرد على أي استفسار.
+          </li>
           <li>
             لما تدفع بفودافون كاش بترفع <strong>سكرين شوت للتحويل</strong>. الصورة بتتخزن بشكل خاص (مش بلينك عام)، ومحدش بيشوفها غير
             فريق مراجعة المدفوعات المصرّح له.
@@ -70,7 +79,7 @@ export default function PrivacyPage() {
 
       <LegalSection id="optout" title="٥. حقوق الأنشطة التجارية — طلب الإزالة (Opt-out)">
         <p>
-          لو إنت صاحب نشاط تجاري ومش عايز بياناته تظهر على جو واصل، ابعتلنا من{" "}
+          لو إنت صاحب نشاط تجاري ومش عايز بياناته تظهر على جوميكسو، ابعتلنا من{" "}
           <Link href="/contact" className={link}>
             صفحة التواصل
           </Link>{" "}
@@ -82,14 +91,21 @@ export default function PrivacyPage() {
       <LegalSection id="use" title="٦. بنستخدم البيانات في إيه؟">
         <ul>
           <li>تشغيل الخدمة: البحث، عرض النتائج، التصدير، وحساب الكريدت.</li>
-          <li>مراجعة المدفوعات وتفعيل الباقات والكورس.</li>
+          <li>مراجعة المدفوعات وتفعيل الباقات، والاسترجاع لما يتطلب.</li>
           <li>الأمان ومنع الاحتيال وإساءة الاستخدام.</li>
           <li>التواصل معاك بخصوص حسابك وطلباتك.</li>
         </ul>
         <p>
-          <strong>مش بنبيع بياناتك الشخصية</strong> لأي طرف. بنشاركها بس مع مزودي خدمات بيساعدونا نشغّل المنصة (زي الاستضافة
-          والتخزين) بموجب التزامات سرية، أو لو القانون طلب كده.
+          <strong>مش بنبيع بياناتك الشخصية</strong> لأي طرف. بنشاركها بس بالقدر اللازم مع مزودي خدمات بيساعدونا نشغّل المنصة، بموجب
+          التزامات سرية، أو لو القانون أو جهة رسمية طلبت كده:
         </p>
+        <ul>
+          <li>بوابة الدفع (لمعالجة المدفوعات بالكروت والمحافظ).</li>
+          <li>الاستضافة وقواعد البيانات وتخزين الملفات.</li>
+          <li>إرسال الإيميلات (إشعارات الحساب والمدفوعات).</li>
+          <li>مزود الذكاء الاصطناعي (بنبعتله بيانات الشركات ووصف خدمتك علشان يجهّز التحليلات — مش بنبعتله بيانات الدفع).</li>
+          <li>أدوات القياس والإعلانات زي Meta Pixel، <strong>بس لو وافقت عليها</strong> من بانر الكوكيز.</li>
+        </ul>
       </LegalSection>
 
       <LegalSection id="rights" title="٧. حقوقك على بياناتك">
@@ -105,15 +121,33 @@ export default function PrivacyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="security" title="٨. الحماية">
+      <LegalSection id="cookies" title="٨. الكوكيز">
+        <ul>
+          <li>كوكيز أساسية: لتسجيل الدخول والأمان وحفظ إعداداتك. دي ضرورية علشان الموقع يشتغل.</li>
+          <li>كوكيز قياس وإعلانات: بتتفعل بس بعد موافقتك، وتقدر تغيّر اختيارك في أي وقت من «إعدادات الكوكيز» في آخر الصفحة.</li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection id="security" title="٩. الحماية">
         <p>
           بنستخدم إجراءات معقولة لحماية البيانات: تشفير كلمات السر، صلاحيات محددة لفريق العمل، تخزين خاص لصور الدفع بروابط مؤقتة،
           وسجل تدقيق للعمليات الحساسة. مفيش نظام آمن ١٠٠٪، ولو حصل اختراق يأثر عليك هنبلغك حسب القانون.
         </p>
       </LegalSection>
 
-      <LegalSection id="changes" title="٩. تعديل السياسة">
+      <LegalSection id="changes" title="١٠. تعديل السياسة">
         <p>ممكن نعدّل السياسة دي. أي تغيير مهم هنوضحه في المنصة قبل ما يبدأ تطبيقه.</p>
+      </LegalSection>
+
+      <LegalSection id="contact" title="١١. للتواصل بخصوص الخصوصية">
+        <p>
+          لأي سؤال أو طلب يخص بياناتك، ابعتلنا من{" "}
+          <Link href="/contact?topic=PRIVACY" className={link}>
+            صفحة التواصل
+          </Link>{" "}
+          (موضوع «خصوصية»).
+        </p>
+        <BusinessIdentity compact />
       </LegalSection>
     </LegalPage>
   )

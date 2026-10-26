@@ -91,7 +91,7 @@ export function hasHardAttributeFilter(f: LeadFilters | null | undefined): boole
   return !!f && ((!!f.minRating && f.ratingMode !== "prefer") || !!f.minReviews || !!f.statuses || f.verified === "require")
 }
 
-/** Any filter applied by Gowasel after retrieval (may need extra source records). */
+/** Any filter applied by Gomexo after retrieval (may need extra source records). */
 export function hasLocalPostFilter(f: LeadFilters | null | undefined): boolean {
   return hasHardAttributeFilter(f) || !!f?.excludeTerms?.length || !!f?.includeTerms?.length || (!!f?.minActivity && f.minActivity !== "any") || !!f?.excludeUnknownStatus
 }

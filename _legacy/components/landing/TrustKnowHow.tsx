@@ -23,10 +23,10 @@ export function TrustKnowHow() {
             <div className="space-y-4 sm:space-y-6 lg:space-y-8">
               <div className="space-y-3 sm:space-y-4">
                 <h2 className="font-bold text-2xl xs:text-3xl sm:text-4xl lg:text-4xl xl:text-5xl text-gray-800 dark:text-neutral-200 leading-tight text-center lg:text-right">
-                  لية تختار <span className="text-[#0D1164]">جو واصل</span> ؟
+                  لية تختار <span className="text-[#0D1164]">جوميكسو</span> ؟
                 </h2>
                 <p className="text-gray-500 dark:text-neutral-400 text-base sm:text-lg lg:text-xl leading-relaxed text-center lg:text-right max-w-2xl mx-auto lg:mx-0">
-                  في <span className="font-bold text-[#0D1164]">جو واصل</span>{" "}
+                  في <span className="font-bold text-[#0D1164]">جوميكسو</span>{" "}
                   مش مجرد بنسلمك أرقام عملاء… إحنا أول شركة في مصر متخصصة في{" "}
                   <span className="font-bold">
                     توليد ليدز جديدة، مخصصة ومؤكدة بالذكاء الاصطناعي

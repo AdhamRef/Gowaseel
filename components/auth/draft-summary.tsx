@@ -20,8 +20,8 @@ export function useCampaignDraft() {
 export function DraftSummary({ draft, mode }: { draft: CampaignDraft; mode: "signup" | "signin" }) {
   const { target, area } = draftLabels(draft)
   return (
-    <section aria-label={AUTH.draftEyebrow} className="mb-6 rounded-xl border border-[#EA2264]/25 bg-gradient-to-l from-white to-[#fdf2f8] p-4">
-      <p className="flex items-center gap-1.5 text-xs font-bold text-[#C2185B]">
+    <section aria-label={AUTH.draftEyebrow} className="mb-6 rounded-xl border border-border bg-[#F8FAFC] p-4">
+      <p className="flex items-center gap-1.5 text-xs font-bold text-[#0A6B66]">
         <Sparkles className="h-3.5 w-3.5" aria-hidden /> {AUTH.draftEyebrow}
       </p>
       <p className="mt-1.5 text-[0.9375rem] font-semibold leading-7 text-foreground">{mode === "signup" ? AUTH.draftLine(target, area) : AUTH.draftSigninLine(target, area)}</p>

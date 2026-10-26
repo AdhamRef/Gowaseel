@@ -31,7 +31,7 @@ function prodLike(over: Partial<CapabilityInputs> = {}, os: Partial<SourceProvid
     ],
     stats: {},
     trialPreviewLimit: 10,
-    payments: { enabled: true, destinationNumber: "01000000000", recipientName: "Gowasel" },
+    payments: { enabled: true, destinationNumber: "01000000000", recipientName: "Gomexo" },
     aiAvailable: false,
     ...over,
   }

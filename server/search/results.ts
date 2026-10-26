@@ -80,13 +80,13 @@ export interface ResultQuality {
   phoneLineTypes: string[]
   /** Facts as the source reported them (null = not provided). */
   provider: { operatingStatus: string; operatingStatusAt: string | null; rating: number | null; reviewCount: number | null }
-  /** Gowasel's own checks — only the ones that actually ran (null = not run). */
+  /** Gomexo's own checks — only the ones that actually ran (null = not run). */
   checks: {
     review: { status: string; checkedAt: string | null } | null
     website: { status: string; detail: string | null; checkedAt: string | null } | null
     phone: { checkedAt: string | null; numbers: number; formatValid: number; connectivityVerified: number } | null
   }
-  /** When Gowasel last fetched the record from the source (a fetch, not a verification). */
+  /** When Gomexo last fetched the record from the source (a fetch, not a verification). */
   lastFetchedAt: string
 }
 
@@ -158,8 +158,8 @@ const GOOGLE_MAPS_SOURCES = new Set(["outscraper", "google_places", "serpapi_map
 /** Customer-facing source names (retired sources stay labelled for purchase history). */
 const SOURCE_LABELS: Record<string, string> = {
   demo: "بيانات تجريبية",
-  local_cache: "قاعدة جو واصل",
-  owner_import: "قاعدة جو واصل (مرخّصة)",
+  local_cache: "قاعدة جوميكسو",
+  owner_import: "قاعدة جوميكسو (مرخّصة)",
   outscraper: "Google Maps (عبر Outscraper)",
   yellowpages_eg: "Yellow Pages Egypt",
   osm_overpass: "OpenStreetMap",

@@ -121,14 +121,14 @@ export function AnalyticsRoot({ pixelId }: { pixelId: string | null }) {
       className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-3.5 text-start shadow-[0_24px_60px_-20px_rgba(13,17,100,0.35)] sm:inset-x-6 sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <Cookie className="mt-0.5 hidden h-5 w-5 shrink-0 text-[#C2185B] sm:block" aria-hidden />
+        <Cookie className="mt-0.5 hidden h-5 w-5 shrink-0 text-[#0A6B66] sm:block" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 id="consent-title" className="text-[0.9375rem] font-bold text-zinc-800 sm:text-base">
             {CONSENT.title}
           </h2>
           <p className="mt-1 text-[0.8125rem] leading-[1.35rem] text-gray-600 sm:text-sm sm:leading-6">
             {CONSENT.body}{" "}
-            <Link href="/privacy" className="font-semibold text-[#C2185B] underline-offset-2 hover:underline">
+            <Link href="/privacy" className="font-semibold text-[#0A6B66] underline-offset-2 hover:underline">
               {CONSENT.privacyLink}
             </Link>
           </p>
@@ -143,7 +143,7 @@ export function AnalyticsRoot({ pixelId }: { pixelId: string | null }) {
               {(["analytics", "marketing"] as const).map((k) => (
                 <li key={k}>
                   <label className="flex cursor-pointer items-start gap-2 text-sm">
-                    <input type="checkbox" checked={choice[k]} onChange={(e) => setChoice((c) => ({ ...c, [k]: e.target.checked }))} className="mt-1 h-4 w-4 accent-[#EA2264]" />
+                    <input type="checkbox" checked={choice[k]} onChange={(e) => setChoice((c) => ({ ...c, [k]: e.target.checked }))} className="mt-1 h-4 w-4 accent-[#16D3CA]" />
                     <span>
                       <strong className="text-zinc-800">{CONSENT[k].title}</strong> — <span className="text-gray-600">{CONSENT[k].body}</span>
                     </span>

@@ -151,7 +151,7 @@ export function assessLead(subject: LeadSubject, ev: LeadEvidence, query: Canoni
   )
   const contact = assessContactability({ phoneChecks: ev.phoneChecks, website: subject.website, websiteCheck: ev.website, emails: subject.emails, socialLinks: subject.socialLinks })
   const match = assessMatch(subject, {
-    categoryKey: query.categoryKey, governorateKey: query.governorateKey, cityKey: query.cityKey, districtKey: query.districtKey,
+    categoryKey: query.categoryKey, categoryKeys: query.categoryKeys, governorateKey: query.governorateKey, cityKey: query.cityKey, districtKey: query.districtKey,
     keywords: query.keywords, includeTerms: query.filters?.includeTerms,
   })
   const decision = decideLead({ status: ev.status, activity, match, contact }, leadControls(query, cfg))

@@ -1,4 +1,4 @@
-# Gowasel UI guidelines — "workspace" (Clay-style)
+# Gomexo UI guidelines — "workspace" (Clay-style)
 
 The product works like Clay: **sources → tables → lists → export**. Every search the user runs
 creates a *table* of results; *lists* collect rows across tables; *templates* are pre-configured
@@ -72,3 +72,28 @@ The workspace should feel crafted, not empty. Use these — lightly, one texture
 
 Navy surfaces/gradients and the deleted `HeroBanner`/`WizardRail`/`TextureLayer` are gone — don't reintroduce them. No heavy or saturated textures, no stacked glows, no gradient-filled buttons. No `rounded-2xl`+ on controls,
 no coloured shadows, no `font-extrabold` outside the marketing hero.
+
+## Theme palette (Oct 2026)
+
+The look is calm and trustworthy, like a lead-data SaaS: mostly navy and slate on white, one restrained accent. No neon gradients, no saturated fills.
+
+| Role | Colour | Use |
+|---|---|---|
+| Primary: Deep Navy | `#101827` | Headings, main text, dark bands, tooltips |
+| Accent: Mint Teal | `#16D3CA` | Small accents only: underline markers, the email header rule, decorative dots. Badges use its tint `#E8FBFA` with `#0A6B66` text. Never a large fill or a button. |
+| Secondary: Blue | `#3B67D6` (`--cta`; hover/small text `#2B4FB5`) | **Primary buttons** (`<Button>` default, marketing and sidebar CTAs), checked toggles, current step, selected chips (tint `#EEF2FA` + `#2B4FB5`), links, focus rings, progress bars |
+| Background: Off White | `#F8FAFC` | Page backgrounds and the sidebar |
+| Surface: White | `#FFFFFF` | Cards, dialogs, tables |
+| Text: Slate | `#64748B` | Secondary text and descriptions |
+
+Icon tiles and status pills use muted tints (navy, blue and teal families, plus quiet amber, rose and emerald for meaning). Background glows are kept very faint (alpha ≤ 0.06).
+
+### Button-colour experiment
+
+Primary buttons use `--cta`. The A/B experiment `color` (lib/experiments.ts) splits marketing visitors 50/50:
+- **A:** trust blue `#3B67D6`.
+- **B:** deep green `#0E837D`. It means "go" and growth, and stands out from the blue links.
+
+An inline script in `app/layout.tsx` sets `data-cta="B"` on `<html>` before first paint, so there is no flash. A visitor keeps the same arm inside the app.
+
+Judge the result in `/admin/funnel` → «تجارب A/B» → «C — لون الزرار», on **approved paid customers and revenue**, not clicks. When there's a winner, set it as the default `--cta` and remove the experiment.

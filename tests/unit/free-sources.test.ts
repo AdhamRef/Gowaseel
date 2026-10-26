@@ -9,6 +9,7 @@ import { checkEligibility } from "@/server/providers/routing"
 import { listAdapters } from "@/server/providers/registry"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
 import { CATEGORIES } from "@/server/taxonomy/categories"
+import { CORE_CATEGORY_KEYS } from "../data/core-categories"
 import { GEOAPIFY_CATEGORIES, OSM_TAGS } from "@/server/providers/categoryMaps"
 import type { ProviderContext, ProviderRuntimeConfig } from "@/server/providers/types"
 
@@ -30,10 +31,14 @@ describe("taxonomy coverage for free sources", () => {
   it("every governorate has a built-in centre", () => {
     for (const g of GOVERNORATES) expect(GOVERNORATE_CENTERS[g.key], g.key).toBeDefined()
   })
-  it("every category maps to OSM tags and Geoapify categories", () => {
+  it("the original categories map to OSM tags and Geoapify categories; newer types fall back to any business + the name", () => {
+    for (const k of CORE_CATEGORY_KEYS) {
+      expect(OSM_TAGS[k]?.length, k).toBeGreaterThan(0)
+      expect(GEOAPIFY_CATEGORIES[k]?.length, k).toBeGreaterThan(0)
+    }
     for (const c of CATEGORIES) {
-      expect(OSM_TAGS[c.key]?.length, c.key).toBeGreaterThan(0)
-      expect(GEOAPIFY_CATEGORIES[c.key]?.length, c.key).toBeGreaterThan(0)
+      const q = buildOverpassQuery({ categoryKey: c.key, keywords: null, lat: 30, lng: 31, radiusM: 1000, limit: 10 })
+      expect(q, c.key).toMatch(/nwr\[/)
     }
   })
   it("every installed adapter declares pricing", () => {

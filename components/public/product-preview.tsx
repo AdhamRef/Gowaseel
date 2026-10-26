@@ -76,7 +76,7 @@ export function ProductPreview({
   const data = PRESETS[preset]
   const cols = compact ? COLS.filter((c) => !c.optional) : COLS
   return (
-    <figure className={cn("relative text-right", chips && "sm:pb-4 sm:pt-5", className)} aria-label="مثال توضيحي لنتايج حملة في جو واصل">
+    <figure className={cn("relative text-right", chips && "sm:pb-4 sm:pt-5", className)} aria-label="مثال توضيحي لنتايج حملة في جوميكسو">
       {chips ? (
         <>
           <span
@@ -105,7 +105,7 @@ export function ProductPreview({
             <StatusPill label="اكتمل" tone="success" dot className="hidden sm:inline-flex" />
           </div>
           <div aria-hidden className="flex items-center gap-1.5 text-xs">
-            <span className="hidden h-7 items-center gap-1 rounded-md bg-[#f1f1ef] px-2 font-medium text-foreground sm:inline-flex">
+            <span className="hidden h-7 items-center gap-1 rounded-md bg-[#F1F5F9] px-2 font-medium text-foreground sm:inline-flex">
               <Filter className="h-3.5 w-3.5" /> فلتر
             </span>
             <span className="inline-flex h-7 items-center gap-1 rounded-md border border-input bg-white px-2 font-medium text-foreground shadow-xs">
@@ -119,8 +119,8 @@ export function ProductPreview({
           <table className="w-full border-collapse text-[0.8125rem]">
             <caption className="sr-only">مثال توضيحي — مش بيانات حقيقية</caption>
             <thead>
-              <tr className="bg-[#fafaf9]">
-                <th scope="col" className="w-9 border-b border-l border-border px-2 py-2 text-center text-[0.6875rem] font-medium text-[#9b9b96]">
+              <tr className="bg-[#F8FAFC]">
+                <th scope="col" className="w-9 border-b border-l border-border px-2 py-2 text-center text-[0.6875rem] font-medium text-[#8592A6]">
                   #
                 </th>
                 {cols.map((c) => (
@@ -132,7 +132,7 @@ export function ProductPreview({
                   </th>
                 ))}
                 <th scope="col" className="whitespace-nowrap border-b border-border px-3 py-2 text-right">
-                  <span className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-[#d3d3cf] px-2 text-xs font-medium text-muted-foreground">
+                  <span className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-[#CBD5E1] px-2 text-xs font-medium text-muted-foreground">
                     <Plus className="h-3 w-3" aria-hidden /> عمود
                   </span>
                 </th>
@@ -140,8 +140,8 @@ export function ProductPreview({
             </thead>
             <tbody>
               {data.rows.map((r, i) => (
-                <tr key={r.name} className={cn(i === 1 && "bg-[#f3f4fe]")}>
-                  <td className="h-9 border-b border-l border-border px-2 text-center text-[0.6875rem] tabular-nums text-[#9b9b96]">{i + 1}</td>
+                <tr key={r.name} className={cn(i === 1 && "bg-[#EEF2FA]")}>
+                  <td className="h-9 border-b border-l border-border px-2 text-center text-[0.6875rem] tabular-nums text-[#8592A6]">{i + 1}</td>
                   {cols.map((c) => {
                     const v = r[c.key]
                     return (
@@ -151,7 +151,7 @@ export function ProductPreview({
                             {v}
                           </span>
                         ) : (
-                          <span className="text-[#c4c4bf]">—</span>
+                          <span className="text-[#B4BFCE]">—</span>
                         )}
                       </td>
                     )
@@ -179,7 +179,7 @@ export function ProductPreview({
 /* Mini UI snippets for "how it works" cards (illustrative only)       */
 /* ------------------------------------------------------------------ */
 
-const snippetBox = "rounded-lg border border-border bg-[#fafaf9] p-3 text-xs"
+const snippetBox = "rounded-lg border border-border bg-[#F8FAFC] p-3 text-xs"
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
@@ -197,7 +197,7 @@ export function FilterSnippet() {
         <Chip label="نوع النشاط" value="مطاعم" />
         <Chip label="المحافظة" value="القاهرة" />
         <Chip label="الحي" value="3 أحياء" />
-        <span className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-[#d3d3cf] bg-white px-2 text-muted-foreground">
+        <span className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-[#CBD5E1] bg-white px-2 text-muted-foreground">
           <Check className="h-3 w-3 text-emerald-600" /> لازم تليفون
         </span>
       </div>
@@ -220,7 +220,7 @@ export function CostSnippet() {
         <span className="text-muted-foreground">غير المستخدم</span>
         <StatusPill label="بيرجع رصيدك" tone="success" />
       </div>
-      <span className="mt-1 flex h-7 items-center justify-center rounded-md bg-foreground font-medium text-white">أكّد البحث</span>
+      <span className="mt-1 flex h-7 items-center justify-center rounded-md bg-cta font-medium text-white">أكّد البحث</span>
     </div>
   )
 }
@@ -244,7 +244,7 @@ export function ExportSnippet() {
         <span className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-input bg-white font-medium text-foreground">
           <ListPlus className="h-3.5 w-3.5" /> حفظ في قائمة
         </span>
-        <span className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-foreground font-medium text-white">
+        <span className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-cta font-medium text-white">
           <Download className="h-3.5 w-3.5" /> CSV / Excel
         </span>
       </div>

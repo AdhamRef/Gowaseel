@@ -100,7 +100,7 @@ function getOnce(u: URL, timeoutMs: number, maxBytes: number): Promise<{ status:
         method: "GET",
         lookup: safeLookup,
         timeout: timeoutMs,
-        headers: { "User-Agent": "GowaselBot/1.0 (+business-contact-discovery; respects robots.txt)", Accept: "text/html,text/plain;q=0.9" },
+        headers: { "User-Agent": "GomexoBot/1.0 (+business-contact-discovery; respects robots.txt)", Accept: "text/html,text/plain;q=0.9" },
       },
       (res) => {
         let size = 0

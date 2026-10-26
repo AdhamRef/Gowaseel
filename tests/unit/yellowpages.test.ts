@@ -13,8 +13,10 @@ import {
   yellowPagesProvider,
   ypSlug,
   YP_CATEGORIES,
+  ypTerms,
 } from "@/server/providers/adapters/yellowPages"
 import { CATEGORIES } from "@/server/taxonomy/categories"
+import { CORE_CATEGORY_KEYS } from "../data/core-categories"
 import type { ProviderContext, ProviderRuntimeConfig } from "@/server/providers/types"
 
 /** Synthetic markup mirroring the site's listing structure (fictitious data). */
@@ -60,8 +62,11 @@ beforeEach(() => {
 })
 
 describe("Yellow Pages helpers", () => {
-  it("maps every Gowasel category", () => {
-    for (const c of CATEGORIES) expect(YP_CATEGORIES[c.key]?.length, c.key).toBeGreaterThan(0)
+  it("maps the original categories exactly and every other type to a search", () => {
+    for (const k of CORE_CATEGORY_KEYS) expect(YP_CATEGORIES[k]?.length, k).toBeGreaterThan(0)
+    for (const c of CATEGORIES) expect(ypTerms({ categoryKey: c.key, keywords: null }).length, c.key).toBeGreaterThan(0)
+    expect(ypTerms({ categoryKey: "bakeries", keywords: null })).toEqual([{ mode: "search", name: "مخبز" }])
+    expect(ypTerms({ categoryKey: "bakeries", keywords: "فرن" })).toEqual([{ mode: "search", name: "فرن" }])
   })
   it("decodes entities and normalises Arabic spelling", () => {
     expect(decodeEntities("A &amp; B &#1605; &quot;x&quot;")).toBe('A & B م "x"')

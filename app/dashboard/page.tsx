@@ -111,8 +111,8 @@ export default function DashboardHome() {
 
   const promptForm = (
     <form onSubmit={submit} className="max-w-3xl">
-      <div className="border-gradient flex items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_14px_40px_-16px_rgba(76,58,180,0.35),0_2px_6px_rgba(24,24,27,0.05)] transition-shadow focus-within:shadow-[0_16px_44px_-14px_rgba(76,58,180,0.45),0_2px_6px_rgba(24,24,27,0.06)]">
-        <Sparkles className="mr-2.5 h-5 w-5 shrink-0 text-[#a21caf]" aria-hidden />
+      <div className="border-gradient flex items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_14px_40px_-16px_rgba(79,125,243,0.35),0_2px_6px_rgba(16,24,39,0.05)] transition-shadow focus-within:shadow-[0_16px_44px_-14px_rgba(79,125,243,0.45),0_2px_6px_rgba(16,24,39,0.06)]">
+        <Sparkles className="mr-2.5 h-5 w-5 shrink-0 text-[#0A6B66]" aria-hidden />
         <label htmlFor="home-prompt" className="sr-only">
           اكتب نوع الشركات والمنطقة
         </label>
@@ -122,7 +122,7 @@ export default function DashboardHome() {
           maxLength={120}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="مثلًا: مطاعم في المعادي، أو عيادات أسنان في الجيزة"
-          className="h-12 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-[#9b9b96]"
+          className="h-12 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-[#8592A6]"
         />
         <Button type="submit" size="lg" className="h-12 shrink-0 rounded-xl px-5 text-[0.9375rem]" aria-label={DASHBOARD.states.creditsReady.cta}>
           <ArrowUp aria-hidden /> <span className="hidden sm:inline">{DASHBOARD.states.creditsReady.cta}</span>
@@ -130,7 +130,7 @@ export default function DashboardHome() {
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {EXAMPLES.map((t) => (
-          <button key={t} type="button" onClick={() => setPrompt(t)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-white/90 px-3 text-xs font-medium text-[#3f3f3c] transition-colors hover:border-[#cfcfca] hover:bg-white", focusRing)}>
+          <button key={t} type="button" onClick={() => setPrompt(t)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-white/90 px-3 text-xs font-medium text-[#334155] transition-colors hover:border-[#CBD5E1] hover:bg-white", focusRing)}>
             <Search className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /> {t}
           </button>
         ))}
@@ -141,7 +141,7 @@ export default function DashboardHome() {
   return (
     <div className="mx-auto w-full max-w-[120rem] space-y-7 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8 2xl:px-12">
       {/* Hero: greeting + the ONE next step for this account's real state */}
-      <section className="bg-hero-mesh relative isolate overflow-hidden rounded-3xl border border-border px-5 py-8 shadow-[0_1px_2px_rgba(24,24,27,0.04)] sm:px-9 sm:py-11">
+      <section className="bg-hero-mesh relative isolate overflow-hidden rounded-3xl border border-border px-5 py-8 shadow-[0_1px_2px_rgba(16,24,39,0.04)] sm:px-9 sm:py-11">
         <div aria-hidden className="bg-grid-lines mask-radial-top pointer-events-none absolute inset-0 -z-10 opacity-70" />
         <div className="grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
@@ -160,7 +160,7 @@ export default function DashboardHome() {
           </div>
 
           {/* Balance card */}
-          <div className="rounded-2xl border border-white/80 bg-white/80 p-5 shadow-[0_20px_50px_-28px_rgba(24,24,27,0.4)] backdrop-blur">
+          <div className="rounded-2xl border border-white/80 bg-white/80 p-5 shadow-[0_20px_50px_-28px_rgba(16,24,39,0.4)] backdrop-blur">
             <p className="text-sm font-semibold text-muted-foreground">{DASHBOARD.balance.title}</p>
             {data ? (
               <>
@@ -244,7 +244,7 @@ export default function DashboardHome() {
                   const aiSt = ai && j.aiStatus ? AI_STATUS[j.aiStatus] : null
                   return (
                     <li key={j.id}>
-                      <Link href={jobHref(j)} className={cn("grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-[#fafaf9] sm:grid-cols-[minmax(0,1fr)_11rem_auto]", focusRing)}>
+                      <Link href={jobHref(j)} className={cn("grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-[#F8FAFC] sm:grid-cols-[minmax(0,1fr)_11rem_auto]", focusRing)}>
                         <span className="flex min-w-0 items-center gap-3.5">
                           <HueDot hue={ai ? "magenta" : j.intent === "BUSINESS" ? "blue" : "violet"} icon={ai ? <Sparkles /> : j.intent === "BUSINESS" ? <Building2 /> : <UserSearch />} size="lg" />
                           <span className="min-w-0">
@@ -269,7 +269,7 @@ export default function DashboardHome() {
                         <span className="flex items-center gap-2">
                           {aiSt ? <StatusPill label={aiSt.label} tone={aiSt.tone} /> : null}
                           <StatusPill label={st.label} tone={st.tone} dot />
-                          <ChevronLeft className="h-4 w-4 shrink-0 text-[#bcbcb7]" aria-hidden />
+                          <ChevronLeft className="h-4 w-4 shrink-0 text-[#A9B4C4]" aria-hidden />
                         </span>
                       </Link>
                     </li>
@@ -297,7 +297,7 @@ export default function DashboardHome() {
                       <span className="block text-sm font-bold text-foreground">{c.label}</span>
                       <span className="block truncate text-[0.8125rem] text-muted-foreground">{c.hint}</span>
                     </span>
-                    <ChevronLeft className="h-4 w-4 shrink-0 text-[#bcbcb7]" aria-hidden />
+                    <ChevronLeft className="h-4 w-4 shrink-0 text-[#A9B4C4]" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -361,11 +361,11 @@ function GettingStarted({ data }: { data: Summary }) {
   }
 
   return (
-    <section aria-label="ابدأ مع جو واصل" className={cn(cardBase, "relative isolate overflow-hidden")}>
+    <section aria-label="ابدأ مع جوميكسو" className={cn(cardBase, "relative isolate overflow-hidden")}>
       <div aria-hidden className="glow-violet pointer-events-none absolute inset-0 -z-10" />
       <div className="flex items-center gap-4 px-5 pb-1 pt-5">
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-foreground">ابدأ مع جو واصل</h2>
+          <h2 className="text-base font-bold text-foreground">ابدأ مع جوميكسو</h2>
           <div className="mt-2.5 flex items-center gap-3">
             <div className="max-w-xs flex-1">
               <ProgressBar value={doneCount} max={items.length} label="تقدّمك" tone="emerald" />
@@ -382,7 +382,7 @@ function GettingStarted({ data }: { data: Summary }) {
       <ol className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
         {items.map((i) => (
           <li key={i.title} className={cn("flex items-start gap-3 rounded-xl border p-4", i.done ? "border-[#c9ead9] bg-[#f3fbf7]" : "border-border bg-white")}>
-            <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", i.done ? "bg-emerald-500 text-white" : "bg-[#f1f1ef] text-muted-foreground")}>
+            <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", i.done ? "bg-emerald-500 text-white" : "bg-[#F1F5F9] text-muted-foreground")}>
               {i.done ? <Check className="h-4 w-4" /> : <i.icon className="h-4 w-4" />}
             </span>
             <div className="min-w-0 flex-1">

@@ -1,4 +1,4 @@
-// Gowasel — Prisma schema (MongoDB)
+// Gomexo — Prisma schema (MongoDB)
 
 generator client {
   provider = "prisma-client-js"
@@ -1182,4 +1182,29 @@ model LeadQualityReview {
   @@index([pool, createdAt])
   @@index([searchJobId])
   @@map("lead_quality_reviews")
+}
+
+// ---------------------------- Data center ---------------------------
+
+// Admin-granted access to the shared business database (every lead any
+// campaign has found). One row per user; revoking keeps the history. Leads a
+// user takes become a normal campaign (SearchJob + SearchResult rows), so the
+// grant only tracks scope and the allowance.
+model DataCenterGrant {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String    @unique @db.ObjectId
+  // Empty = every type / every governorate.
+  categoryKeys    String[]
+  governorateKeys String[]
+  // Max leads the user may take (missing = unlimited).
+  leadLimit       Int?
+  leadsTaken      Int       @default(0)
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  note            String?
+  grantedById     String    @db.ObjectId
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("data_center_grants")
 }

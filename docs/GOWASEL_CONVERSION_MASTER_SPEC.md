@@ -16,7 +16,7 @@ Act as a multidisciplinary team consisting of:
 - Senior Next.js Engineer
 - Product Analytics Specialist
 
-Your mission is to transform the ENTIRE existing Gowasel experience into a coherent, persuasive, conversion-focused SaaS.
+Your mission is to transform the ENTIRE existing Gomexo experience into a coherent, persuasive, conversion-focused SaaS.
 
 This includes:
 
@@ -45,7 +45,7 @@ Implement the improvements in the actual existing codebase.
 
 # 1. UNDERSTAND THE BUSINESS FIRST
 
-Gowasel is an Egypt-first AI-assisted B2B prospecting SaaS.
+Gomexo is an Egypt-first AI-assisted B2B prospecting SaaS.
 
 Its customers are businesses and service providers who want to discover potential customers.
 
@@ -58,7 +58,7 @@ Examples:
 - Cleaning companies targeting offices.
 - Freelancers targeting relevant businesses.
 
-Gowasel allows a customer to:
+Gomexo allows a customer to:
 
 1. Describe their business.
 2. Specify what they sell.
@@ -106,7 +106,7 @@ To:
 
 ### Core positioning
 
-Gowasel should not be positioned as another generic scraper.
+Gomexo should not be positioned as another generic scraper.
 
 Position it as:
 
@@ -114,7 +114,7 @@ Position it as:
 
 The AI does not predict actual buying intent.
 
-Never claim that Gowasel knows which companies urgently need a service or are guaranteed to become customers.
+Never claim that Gomexo knows which companies urgently need a service or are guaranteed to become customers.
 
 ---
 
@@ -353,7 +353,7 @@ Use a real product-oriented visual.
 
 The hero must immediately answer:
 
-1. What is Gowasel?
+1. What is Gomexo?
 2. Who is it for?
 3. What will I get?
 4. What should I do next?
@@ -382,7 +382,7 @@ Use a visual comparison.
 
 بحث يدوي → تجميع بيانات → تنظيف القائمة → بحث إضافي → كتابة الرسائل.
 
-### Gowasel workflow
+### Gomexo workflow
 
 حدد جمهورك → اكتشف الشركات → راجع الفرص المقترحة → ابدأ التواصل.
 
@@ -452,7 +452,7 @@ Show the same business record in two states.
 - Phone.
 - Address.
 
-### Gowasel prospecting result
+### Gomexo prospecting result
 
 - Business information.
 - Commercial relevance.
@@ -606,7 +606,7 @@ CTA:
 
 Redesign onboarding as a guided conversation, not a long administrative form.
 
-The experience should feel like Gowasel is helping the customer prepare a sales campaign.
+The experience should feel like Gomexo is helping the customer prepare a sales campaign.
 
 Recommended sequence:
 
@@ -1125,7 +1125,7 @@ They own a marketing agency and want restaurant clients in Giza.
 
 The experience should allow them to:
 
-1. Immediately understand Gowasel's value.
+1. Immediately understand Gomexo's value.
 2. Recognize that the product is relevant to their agency.
 3. Start configuring a campaign.
 4. Specify restaurants in Giza.
@@ -1163,9 +1163,9 @@ Your objective is to build a product experience where:
 
 **Every screen makes the next useful action clearer, easier, and more desirable.**
 
-The website should not merely describe Gowasel.
+The website should not merely describe Gomexo.
 
-It should demonstrate Gowasel.
+It should demonstrate Gomexo.
 
 The onboarding should not merely collect information.
 
@@ -1190,4 +1190,4 @@ Implement the complete transformation and finish with:
 - Outstanding limitations.
 - Recommended first A/B experiments.
 
-**Build the strongest practical, transparent, conversion-oriented version of Gowasel that the existing product can genuinely deliver.**
+**Build the strongest practical, transparent, conversion-oriented version of Gomexo that the existing product can genuinely deliver.**

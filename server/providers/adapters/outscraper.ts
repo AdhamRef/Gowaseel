@@ -23,8 +23,14 @@ import { ProviderError, type BusinessStatus, type DiscoveryProvider, type Provid
  * finds nothing still consumes one place. The task id is kept in the job memo
  * so a worker retry or crash RESUMES the same task instead of paying again.
  *
+ * Search phrases: the customer's keywords are searched one after another —
+ * a phrase pages until a short page, then the next phrase starts. Later
+ * phrases are only fetched while the campaign still needs places, but each
+ * request bills at least one place, and repeats across phrases are billed
+ * before they are de-duplicated.
+ *
  * Filters: the API's server-side \`filters\` parameter only works when language
- * is omitted or "en"; Gowasel searches in Arabic, so every lead filter is
+ * is omitted or "en"; Gomexo searches in Arabic, so every lead filter is
  * applied LOCALLY after retrieval (declared below — extra places may be billed).
  *
  * Rights: Google-Maps-derived content — display-only until an admin records a rights review.
@@ -105,12 +111,35 @@ export function parseOutscraperResponse(body: unknown): Record<string, unknown>[
   return data.flatMap((d) => (Array.isArray(d) ? d : [d])).filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
 }
 
-/** Search text: keywords (or the category's English term) + English location. */
-export function outscraperQueryText(q: CanonicalQuery): string {
+/**
+ * Search phrases in the order they are tried: the customer's keywords when
+ * given, else their free text, else the category's English term.
+ */
+export function outscraperSearchTerms(q: CanonicalQuery): string[] {
+  if (q.searchTerms?.length) return q.searchTerms
+  if (!q.keywords && q.categoryKeys && q.categoryKeys.length > 1) return q.categoryKeys.map((k) => getCategory(k)?.providerTerms.en).filter((t): t is string => !!t)
   const cat = getCategory(q.categoryKey)
-  const term = [q.keywords, cat?.providerTerms.en].filter(Boolean)[0] ?? "business"
+  return [[q.keywords, cat?.providerTerms.en].filter(Boolean)[0] ?? "business"]
+}
+
+/** Search text: one phrase + English location. */
+export function outscraperQueryText(q: CanonicalQuery, term = outscraperSearchTerms(q)[0]): string {
   return `${term}, ${geoQueryText(q, "en")}`
 }
+
+/**
+ * Cursor = "<skip>" for the first phrase (the format used before phrases
+ * existed) or "<phrase index>:<skip>" for the following ones.
+ */
+export function parseOutscraperCursor(cursor: string | null | undefined): { term: number; skip: number } {
+  if (!cursor) return { term: 0, skip: 0 }
+  const [a, b] = cursor.includes(":") ? cursor.split(":") : ["0", cursor]
+  const term = Math.max(0, Math.floor(Number(a)) || 0)
+  const skip = Math.max(0, Math.floor(Number(b)) || 0)
+  return { term, skip }
+}
+
+const cursorOf = (term: number, skip: number) => (term === 0 ? String(skip) : `${term}:${skip}`)
 
 /**
  * Page size for this call. Outscraper wants skipPlaces in multiples of 20,
@@ -144,7 +173,7 @@ async function outscraperFetch(ctx: ProviderContext, url: string, init: { method
     try {
       res = await ctx.fetchImpl(url, {
         method: init.method,
-        headers: { "X-API-KEY": key, Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), client: "Gowasel" },
+        headers: { "X-API-KEY": key, Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), client: "Gomexo" },
         body: init.body,
         signal: controller.signal,
         redirect: "error",
@@ -297,11 +326,14 @@ export const outscraperProvider: DiscoveryProvider = {
   async search(input, ctx): Promise<ProviderPage> {
     const key = ctx.getSecret(ENV_KEY)
     if (!key) throw new ProviderError(`${ENV_KEY} not configured`, "CONFIG", false)
-    const skip = input.cursor ? Number(input.cursor) || 0 : 0
+    const terms = outscraperSearchTerms(input.query)
+    const { term, skip } = parseOutscraperCursor(input.cursor)
     const { size, canContinue } = outscraperPageSize(input.limit)
-    const memoKey = `outscraper:${skip}:${size}`
+    if (term >= terms.length) return { items: [], nextCursor: null, usage: { requests: 0, queries: 0, runs: 0, rawRecords: 0, detailCalls: 0, enrichmentCalls: 0 } }
+    // Phrase 0 keeps the pre-phrase memo key so a job in flight still resumes its task.
+    const memoKey = term === 0 ? `outscraper:${skip}:${size}` : `outscraper:${term}:${skip}:${size}`
     const payload = {
-      query: [outscraperQueryText(input.query)],
+      query: [outscraperQueryText(input.query, terms[term])],
       language: "ar",
       region: "EG",
       organizationsPerQueryLimit: size,
@@ -317,9 +349,11 @@ export const outscraperProvider: DiscoveryProvider = {
 
     const rawItems = parseOutscraperResponse(body)
     const items = rawItems.map(mapOutscraperItem).filter((x): x is RawBusiness => !!x)
+    // A full page continues this phrase; otherwise move on to the next phrase (if any).
+    const nextCursor = canContinue && rawItems.length >= size ? cursorOf(term, skip + size) : term + 1 < terms.length ? cursorOf(term + 1, 0) : null
     return {
       items,
-      nextCursor: canContinue && rawItems.length >= size ? String(skip + size) : null,
+      nextCursor,
       // Billing counts returned places; an empty search still consumes one place.
       usage: { requests, queries: 1, runs: 1, rawRecords: Math.max(1, rawItems.length), detailCalls: 0, enrichmentCalls: 0 },
     }

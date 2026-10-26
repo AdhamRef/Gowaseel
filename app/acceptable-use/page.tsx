@@ -3,18 +3,18 @@ import Link from "next/link"
 import { LegalPage, LegalSection, focusRing } from "@/components/public/sections"
 
 export const metadata: Metadata = {
-  title: "سياسة الاستخدام المقبول (مسودة) | جو واصل",
-  description: "إزاي تستخدم بيانات جو واصل بشكل مسؤول: لا للسبام، احترم طلبات عدم التواصل، والتزم بشروط المصادر.",
+  title: "سياسة الاستخدام المقبول | جوميكسو",
+  description: "إزاي تستخدم بيانات جوميكسو بشكل مسؤول: لا للسبام، احترم طلبات عدم التواصل، والتزم بشروط المصادر.",
 }
 
-const link = `font-medium text-foreground underline decoration-[#cfcfca] underline-offset-4 hover:decoration-foreground ${focusRing}`
+const link = `font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground ${focusRing}`
 
 export default function AcceptableUsePage() {
   return (
     <LegalPage title="سياسة الاستخدام المقبول" updated="أكتوبر ٢٠٢٦">
       <LegalSection id="purpose" title="١. الغرض من المنصة">
         <p>
-          جو واصل معمول للبحث عن الشركات والأنشطة التجارية والتواصل المهني المحدد معاها — سواء بتدوّر على فرصة شغل أو تدريب أو عميل.
+          جوميكسو معمول للبحث عن الشركات والأنشطة التجارية والتواصل المهني المحدد معاها — سواء بتدوّر على فرصة شغل أو تدريب أو عميل.
           مش أداة للإرسال الجماعي أو الإزعاج.
         </p>
       </LegalSection>
@@ -29,7 +29,7 @@ export default function AcceptableUsePage() {
           <li>تجاهل طلبات عدم التواصل (Opt-out) — لازم تحترمها فورًا وتشيل الجهة من قوائمك.</li>
           <li>إعادة بيع البيانات أو نشرها أو مشاركتها بالمخالفة لشروط المصادر، خصوصًا البيانات المقيّدة أو اللي مصدرها بيسمح بالعرض بس.</li>
           <li>
-            الادعاء إن شركة عندها <strong>وظيفة فاضية</strong> أو فرصة معينة لمجرد إنها ظهرت في النتائج، أو انتحال صفة جو واصل أو الجهة.
+            الادعاء إن شركة عندها <strong>وظيفة فاضية</strong> أو فرصة معينة لمجرد إنها ظهرت في النتائج، أو انتحال صفة جوميكسو أو الجهة.
           </li>
           <li>استخدام البيانات في احتيال أو تضليل أو أي نشاط مخالف للقانون المصري.</li>
           <li>محاولة سحب بيانات المنصة آليًا، أو تجاوز حدود الاستخدام، أو مشاركة حسابك مع آخرين للتحايل على الأسعار.</li>

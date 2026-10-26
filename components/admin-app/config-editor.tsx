@@ -125,7 +125,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
           <div key={formKey} className="divide-y divide-border">
             {children({ value: data.value, builder })}
           </div>
-          <div className="grid gap-4 border-t border-border bg-[#fafaf9] px-4 py-4 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
+          <div className="grid gap-4 border-t border-border bg-[#F8FAFC] px-4 py-4 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
             <div>
               <h3 className="text-[0.8125rem] font-semibold text-foreground">حفظ نسخة جديدة</h3>
               <p className="mt-0.5 text-xs leading-5 text-muted-foreground">كل حفظ بيعمل نسخة جديدة مع سببه.</p>

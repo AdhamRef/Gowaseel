@@ -5,11 +5,14 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, Briefcase, Camera, Check, Code2, Megaphone, Package, Pencil, Search, Sparkles, type LucideIcon } from "lucide-react"
 import { INDUSTRIES, ONBOARDING, getIndustry, type Industry } from "@/content/copy"
-import { CATEGORIES } from "@/server/taxonomy/categories"
+import { MAX_TYPES, defaultSearchTermsFor, hybridKeywords } from "@/server/taxonomy/categories"
+import { normalizeName } from "@/server/normalize/arabic"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
 import { targetLabelOf } from "@/lib/public/illustration"
-import { categoryIcon } from "@/lib/ui/category-icons"
-import { isDraftComplete, loadDraft, makeDraft, saveDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
+import { MAX_TERMS, isDraftComplete, loadDraft, makeDraft, saveDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
+import { BusinessTypesPicker } from "@/components/inputs/business-type-picker"
+import { KeywordInput } from "@/components/inputs/keyword-input"
+import { SearchSelect } from "@/components/inputs/search-select"
 import { PRIMARY_CTA, SECONDARY_CTA } from "@/components/public/home/ui"
 import { cn } from "@/lib/utils"
 import { FunnelShell } from "./funnel-shell"
@@ -53,17 +56,23 @@ function applySeed(d: Draft, seed: StartSeed): Draft {
     next.seller = ind.seller
     next.offer = seed.offer ?? ind.example.offer
     next.categoryKey = ind.example.targetCategoryKey
+    next.categoryKeys = null
     next.keywords = ind.example.targetKeywords
+    next.terms = null
     next.governorateKey = ind.example.governorateKey
     next.cityKey = null
   }
   if (seed.offer) next.offer = seed.offer
   if (seed.categoryKey) {
     next.categoryKey = seed.categoryKey
+    next.categoryKeys = null
     next.keywords = null
+    next.terms = null
   } else if (seed.keywords) {
     next.keywords = seed.keywords
     next.categoryKey = null
+    next.categoryKeys = null
+    next.terms = null
   }
   if (seed.governorateKey) {
     next.governorateKey = seed.governorateKey
@@ -93,7 +102,6 @@ function Question({ eyebrow, title, hint, children }: { eyebrow: string; title: 
 export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boolean }) {
   const router = useRouter()
   const [d, setD] = useState<Draft | null>(null)
-  const [catFilter, setCatFilter] = useState("")
   const [customSeller, setCustomSeller] = useState("")
   const headingRef = useRef<HTMLFormElement>(null)
 
@@ -123,12 +131,8 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
   }
 
   const industry = getIndustry(d?.industry)
-  const cats = useMemo(() => {
-    const f = catFilter.trim()
-    const suggested = industry?.example.targetCategoryKey
-    const all = [...CATEGORIES].sort((a, b) => Number(b.key === suggested) - Number(a.key === suggested))
-    return f ? all.filter((c) => c.ar.includes(f) || c.en.toLowerCase().includes(f.toLowerCase()) || c.synonyms.some((s) => s.includes(f))) : all
-  }, [catFilter, industry])
+  const suggestedTypes = useMemo(() => (industry?.example.targetCategoryKey ? [industry.example.targetCategoryKey] : []), [industry])
+  const govOptions = useMemo(() => [{ key: "all", options: GOVERNORATES.map((g) => ({ value: g.key, label: g.ar, hint: g.en, keywords: g.aliases })) }], [])
 
   if (!d) {
     return (
@@ -147,7 +151,20 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
     isDraftComplete(d),
   ]
   const gov = GOVERNORATES.find((g) => g.key === d.governorateKey)
-  const targetLabel = targetLabelOf(d.categoryKey, d.keywords)
+  const cityOptions = [{ key: "all", options: (gov?.cities ?? []).map((c) => ({ value: c.key, label: c.ar, hint: c.en, keywords: c.aliases })) }]
+  // null = never edited → the type's suggestions (what the campaign will search with).
+  const types = d.categoryKeys?.length ? d.categoryKeys : d.categoryKey ? [d.categoryKey] : []
+  // null = never edited → the chosen types' strongest keywords (what the campaign will search with).
+  const terms = d.terms ?? defaultSearchTermsFor(types, d.keywords)
+  const targetLabel = targetLabelOf(types, d.keywords)
+  /** Types changed: restart from the new mix, keeping keywords the visitor typed themselves. */
+  const pickTypes = (v: { categoryKeys: string[]; customText: string }) => {
+    const known = new Set([...hybridKeywords(types), d.keywords ?? ""].map(normalizeName))
+    const own = terms.filter((t) => !known.has(normalizeName(t)))
+    const seen = new Set<string>()
+    const next = [...defaultSearchTermsFor(v.categoryKeys, v.customText), ...own].filter((t) => !seen.has(normalizeName(t)) && !!seen.add(normalizeName(t))).slice(0, MAX_TERMS)
+    update({ categoryKey: v.categoryKeys[0] ?? null, categoryKeys: v.categoryKeys.length > 1 ? v.categoryKeys : null, keywords: v.customText || null, terms: next })
+  }
   const cityLabel = gov?.cities.find((c) => c.key === d.cityKey)?.ar
   const areaLabel = gov ? (cityLabel && cityLabel !== gov.ar ? `${cityLabel}، ${gov.ar}` : gov.ar) : ""
   const S = ONBOARDING.steps
@@ -182,7 +199,7 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
                     onClick={() => {
                       setCustomSeller("")
                       // A new seller type resets answers that belonged to the previous one.
-                      update({ industry: i.slug, seller: i.seller, ...(d.industry && d.industry !== i.slug ? { offer: "", categoryKey: null, keywords: null } : {}) })
+                      update({ industry: i.slug, seller: i.seller, ...(d.industry && d.industry !== i.slug ? { offer: "", categoryKey: null, categoryKeys: null, keywords: null, terms: null } : {}) })
                     }}
                     className={cn(
                       "flex items-center gap-3 rounded-2xl border bg-white p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
@@ -238,39 +255,38 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
 
         {step === 2 ? (
           <Question eyebrow={S.target.eyebrow} title={S.target.question} hint={S.target.hint}>
-            <div className="relative mb-4 max-w-sm">
-              <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
-              <input aria-label="دوّر في أنواع النشاط" className={cn(field, "h-11 pr-10 text-[0.9375rem]")} placeholder="دوّر… (مثلًا: عيادات)" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} />
-            </div>
-            <div role="radiogroup" aria-labelledby="q-title" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {cats.map((c) => {
-                const Icon = categoryIcon(c.key)
-                const on = d.categoryKey === c.key
-                const suggested = industry?.example.targetCategoryKey === c.key
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => update({ categoryKey: on ? null : c.key, keywords: null })}
-                    className={cn(
-                      "relative flex items-center gap-2.5 rounded-xl border bg-white p-3 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
-                      on ? "border-mk-plum shadow-[0_0_0_1px_var(--color-mk-plum)]" : "border-gray-200 hover:border-mk-plum/40",
-                    )}
-                  >
-                    <Icon className={cn("h-5 w-5 shrink-0", on ? "text-mk-plum" : "text-gray-400")} aria-hidden />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-800">{c.ar}</span>
-                    {suggested ? <span className="absolute -top-2 left-2 rounded-full bg-mk-plum px-1.5 py-px text-[0.625rem] font-bold text-white">{ONBOARDING.suggestedTarget}</span> : null}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="mt-6 max-w-md">
-              <label htmlFor="kw" className="mb-2 block text-sm font-semibold text-gray-700">
-                {S.target.keywordsLabel}
-              </label>
-              <input id="kw" className={cn(field, "h-12")} maxLength={120} placeholder={S.target.keywordsPlaceholder} value={d.keywords ?? ""} onChange={(e) => update({ keywords: e.target.value, categoryKey: e.target.value.trim() ? null : d.categoryKey })} />
+            <label htmlFor="biz-type" className="mb-2 block text-sm font-semibold text-gray-700">
+              {S.target.typeLabel}
+            </label>
+            <BusinessTypesPicker
+              id="biz-type"
+              categoryKeys={types}
+              customText={d.keywords ?? ""}
+              suggested={suggestedTypes}
+              max={MAX_TYPES}
+              onChange={pickTypes}
+              triggerClassName="h-16 rounded-2xl border-gray-200 text-base shadow-sm"
+            />
+            {suggestedTypes.length && !d.categoryKey && !d.keywords ? <p className="mt-2 text-sm text-gray-500">{S.target.suggestedHint}</p> : null}
+            <div className="mt-7 rounded-2xl border border-mk-plum/15 bg-mk-tint/40 p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <Search className="h-4 w-4 text-mk-pink-ink" aria-hidden />
+                <label htmlFor="kw">{S.target.keywordsLabel}</label>
+              </p>
+              <p id="kw-hint" className="mb-3 mt-1 text-sm leading-6 text-gray-600">
+                {d.categoryKey || d.keywords ? S.target.keywordsHint : S.target.keywordsEmpty}
+              </p>
+              <KeywordInput
+                id="kw"
+                value={terms}
+                onChange={(v) => update({ terms: v })}
+                suggestions={hybridKeywords(types)}
+                defaults={types.length ? defaultSearchTermsFor(types, d.keywords) : undefined}
+                ordered
+                max={MAX_TERMS}
+                describedBy="kw-hint"
+                placeholder={S.target.keywordsPlaceholder}
+              />
             </div>
           </Question>
         ) : null}
@@ -282,27 +298,33 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
                 <label htmlFor="gov" className="mb-2 block text-sm font-semibold text-gray-700">
                   {S.area.governorate}
                 </label>
-                <select id="gov" className={cn(field, "h-14 font-medium")} value={d.governorateKey ?? ""} onChange={(e) => update({ governorateKey: e.target.value || null, cityKey: null })}>
-                  <option value="">اختار المحافظة</option>
-                  {GOVERNORATES.map((g) => (
-                    <option key={g.key} value={g.key}>
-                      {g.ar}
-                    </option>
-                  ))}
-                </select>
+                <SearchSelect
+                  id="gov"
+                  value={d.governorateKey}
+                  onChange={(v) => update({ governorateKey: v, cityKey: null })}
+                  groups={govOptions}
+                  placeholder="اختار المحافظة"
+                  searchPlaceholder="دوّر في المحافظات…"
+                  emptyText="مفيش محافظة بالاسم ده."
+                  triggerClassName="h-14 rounded-xl border-gray-200 text-base shadow-sm"
+                />
               </div>
               <div>
                 <label htmlFor="city" className="mb-2 block text-sm font-semibold text-gray-700">
                   {S.area.city}
                 </label>
-                <select id="city" className={cn(field, "h-14 font-medium disabled:opacity-60")} disabled={!gov} value={d.cityKey ?? ""} onChange={(e) => update({ cityKey: e.target.value || null })}>
-                  <option value="">{S.area.anyCity}</option>
-                  {gov?.cities.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {c.ar}
-                    </option>
-                  ))}
-                </select>
+                <SearchSelect
+                  id="city"
+                  value={d.cityKey}
+                  onChange={(v) => update({ cityKey: v })}
+                  groups={cityOptions}
+                  disabled={!gov}
+                  anyLabel={S.area.anyCity}
+                  placeholder={S.area.anyCity}
+                  searchPlaceholder="دوّر في المدن…"
+                  emptyText="مفيش مدينة بالاسم ده."
+                  triggerClassName="h-14 rounded-xl border-gray-200 text-base shadow-sm"
+                />
               </div>
             </div>
           </Question>

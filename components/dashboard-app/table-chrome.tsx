@@ -19,8 +19,8 @@ export function RowSearch({ value, onChange, placeholder = "دوّر في الش
       <Label htmlFor="row-search" className="sr-only">
         {placeholder}
       </Label>
-      <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9b9b96]" aria-hidden />
-      <Input id="row-search" type="search" value={value} maxLength={80} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="h-8 border-transparent bg-[#f5f5f3] pr-8 text-[0.8125rem] hover:border-border focus-visible:bg-white" />
+      <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8592A6]" aria-hidden />
+      <Input id="row-search" type="search" value={value} maxLength={80} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="h-8 border-transparent bg-[#F1F5F9] pr-8 text-[0.8125rem] hover:border-border focus-visible:bg-white" />
     </div>
   )
 }
@@ -122,10 +122,10 @@ export function GridLoading({ rows = 10 }: { rows?: number }) {
     <div aria-busy="true" aria-label="جاري التحميل" className="divide-y divide-border">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex h-9 items-center gap-4 px-4">
-          <span className="h-2 w-5 animate-pulse rounded-full bg-[#efefec] motion-reduce:animate-none" />
-          <span className="h-2 animate-pulse rounded-full bg-[#efefec] motion-reduce:animate-none" style={{ width: `${18 + ((i * 11) % 20)}%` }} />
-          <span className="h-2 w-[12%] animate-pulse rounded-full bg-[#efefec] motion-reduce:animate-none" />
-          <span className="h-2 w-[14%] animate-pulse rounded-full bg-[#efefec] motion-reduce:animate-none" />
+          <span className="h-2 w-5 animate-pulse rounded-full bg-[#EEF2F6] motion-reduce:animate-none" />
+          <span className="h-2 animate-pulse rounded-full bg-[#EEF2F6] motion-reduce:animate-none" style={{ width: `${18 + ((i * 11) % 20)}%` }} />
+          <span className="h-2 w-[12%] animate-pulse rounded-full bg-[#EEF2F6] motion-reduce:animate-none" />
+          <span className="h-2 w-[14%] animate-pulse rounded-full bg-[#EEF2F6] motion-reduce:animate-none" />
         </div>
       ))}
     </div>

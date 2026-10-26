@@ -155,7 +155,7 @@ const HomePage = () => {
                         word={
                           <div className="mt-2 sm:mt-4 leading-tight sm:leading-snug text-2xl sm:text-3xl lg:text-4xl xl:text-5xl">
                             <span className="font-bold text-[#0D1164]">
-                              جو واصل
+                              جوميكسو
                             </span>
                             : ليدز جديدة مخصصة ليك ومؤكدة بالذكاء الاصطناعي.
                           </div>
@@ -169,7 +169,7 @@ const HomePage = () => {
                         className="text-sm sm:text-base lg:text-lg xl:text-xl text-gray-600 dark:text-white/80 leading-relaxed max-w-2xl relative"
                         variants={itemVariants}
                       >
-                        مع جو واصل هنوفرلك ليدز حديثة، مخصصة لمشروعك ومنطقتك.
+                        مع جوميكسو هنوفرلك ليدز حديثة، مخصصة لمشروعك ومنطقتك.
                         <Highlighter action="underline" color="#F78D60">
                           جرب عينة مجانية
                         </Highlighter>{" "}
@@ -234,7 +234,7 @@ const HomePage = () => {
                     <img
                       className="w-[600px] absolute z-20 top-[45%] right-0 translate-y-[-45%]"
                       src="https://i.ibb.co/Fbb0g1jL/373257859-11474952-1.png"
-                      alt="جو واصل - احجز ليدزك بخطوات بسيطة"
+                      alt="جوميكسو - احجز ليدزك بخطوات بسيطة"
                       loading="eager"
                     />
                   </div>

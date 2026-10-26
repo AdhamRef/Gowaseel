@@ -183,7 +183,7 @@ function PaymentsQueue() {
                   return (
                     <tr key={o.id}>
                       <td>
-                        <Link href={`/admin/payments/${o.id}`} className="font-mono text-[0.8125rem] font-medium text-[#4338ca] hover:underline" dir="ltr">
+                        <Link href={`/admin/payments/${o.id}`} className="font-mono text-[0.8125rem] font-medium text-[#2B4FB5] hover:underline" dir="ltr">
                           {o.reference}
                         </Link>
                       </td>

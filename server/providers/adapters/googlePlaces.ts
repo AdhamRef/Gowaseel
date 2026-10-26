@@ -9,7 +9,7 @@ import { ProviderError, type DiscoveryProvider, type ProviderPage, type RawBusin
  * Google Maps Platform terms restrict caching/storing/exporting Places
  * content. Only the Place ID may be stored indefinitely. This adapter
  * therefore marks content DISPLAY-only with a short retention, sets
- * displayRestricted (attribution required), and Gowasel never exports or
+ * displayRestricted (attribution required), and Gomexo never exports or
  * resells its content fields. It is NOT a source for resale lists.
  */
 
@@ -70,7 +70,7 @@ export const googlePlacesProvider: DiscoveryProvider = {
     credentialEnvVars: [ENV_KEY],
     docsUrl: "https://developers.google.com/maps/documentation/places/web-service/text-search",
     rightsSummary:
-      "Official API under Google Maps Platform terms: content may not be cached beyond permitted limits, exported, or resold; Place IDs may be stored. Attribution required. Display-only in Gowasel.",
+      "Official API under Google Maps Platform terms: content may not be cached beyond permitted limits, exported, or resold; Place IDs may be stored. Attribution required. Display-only in Gomexo.",
     defaultRights: {
       contentUses: ["DISPLAY"],
       identifierUses: ["DISPLAY", "CACHE", "REUSE"],

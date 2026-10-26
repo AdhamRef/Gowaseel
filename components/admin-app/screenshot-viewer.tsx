@@ -31,8 +31,8 @@ export function ScreenshotViewer({
 
   if (deletedAt) {
     return (
-      <div className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-[#fafaf9] p-4 text-center text-[0.8125rem] text-muted-foreground">
-        <ImageOff className="h-6 w-6 text-[#9b9b96]" aria-hidden />
+      <div className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-[#F8FAFC] p-4 text-center text-[0.8125rem] text-muted-foreground">
+        <ImageOff className="h-6 w-6 text-[#8592A6]" aria-hidden />
         <p>الصورة اتمسحت حسب سياسة الاحتفاظ بالبيانات</p>
         <p className="text-xs">بتاريخ {formatDate(deletedAt)}</p>
       </div>

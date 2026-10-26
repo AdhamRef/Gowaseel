@@ -105,7 +105,7 @@ describe("lead transparency rendering (RTL Arabic / LTR English)", () => {
     expect(html).toMatch(/lang="ar"/)
     const t = text(html)
     expect(t).toContain("من المصدر")
-    expect(t).toContain("فحوصات جو واصل")
+    expect(t).toContain("فحوصات جوميكسو")
     expect(t).toContain("تقديرنا")
     expect(t).toContain("مش متاح من المصدر")
     expect(t.match(/ما اشتغلش/g)).toHaveLength(2) // website + review checks never ran
@@ -148,8 +148,13 @@ describe("onboarding filter panel", () => {
     expect(t).toContain("شرط — بيستبعد")
     expect(t).toContain("تفضيل — ترتيب بس")
     expect(t).toContain("مش مفعّل حاليًا")
-    expect(html).toMatch(/id="f-review-recency"[^>]*disabled/)
-    expect(html).not.toMatch(/id="f-website-check"[^>]*disabled/)
+    // The element's own opening tag (attribute order varies with the component).
+    const tagOf = (id: string) => html.match(new RegExp(`<[^>]*id="${id}"[^>]*>`))?.[0] ?? ""
+    expect(tagOf("f-review-recency")).toMatch(/\sdisabled=""/)
+    expect(tagOf("f-website-check")).not.toMatch(/\sdisabled=""/)
+    // Rating is a star control with a readable value, not a dropdown.
+    expect(tagOf("f-rating-input")).toMatch(/role="slider"/)
+    expect(tagOf("f-rating-input")).toContain('aria-valuetext="٤ نجوم أو أكتر"')
   })
 
   it("is collapsed by default", () => {

@@ -1,4 +1,4 @@
-# Gowasel Conversion Transformation — Progress
+# Gomexo Conversion Transformation — Progress
 
 Plan: `IMPLEMENTATION_PLAN.md` · Spec: `docs/GOWASEL_CONVERSION_MASTER_SPEC.md`
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
@@ -9,7 +9,7 @@ Legend: ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
 
 | # | Decision | Status |
 |---|---|---|
-| D1 | «جو واصل» everywhere | ✅ decided |
+| D1 | «جوميكسو» everywhere | ✅ decided |
 | D2 | Configure before registration (localStorage draft) | ✅ decided |
 | D3 | Labelled example pre-signup + free masked real preview after signup | ✅ decided |
 | D4 | Individuals: footer only | ✅ decided |

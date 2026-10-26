@@ -18,7 +18,7 @@ export function SegmentedTabs<T extends string>({
   className?: string
 }) {
   return (
-    <div role="tablist" aria-label={label} className={cn("inline-flex flex-wrap gap-0.5 rounded-md bg-[#efefec] p-0.5", className)}>
+    <div role="tablist" aria-label={label} className={cn("inline-flex flex-wrap gap-0.5 rounded-md bg-[#EEF2F6] p-0.5", className)}>
       {options.map((o) => {
         const selected = o.value === value
         return (
@@ -35,7 +35,7 @@ export function SegmentedTabs<T extends string>({
           >
             {o.label}
             {typeof o.count === "number" ? (
-              <span className={cn("rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums", selected ? "bg-[#ecebfd] text-[#4338ca]" : "bg-[#e8e8e5] text-muted-foreground")}>{o.count}</span>
+              <span className={cn("rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums", selected ? "bg-[#E6ECF7] text-[#2B4FB5]" : "bg-[#E2E8F0] text-muted-foreground")}>{o.count}</span>
             ) : null}
           </button>
         )

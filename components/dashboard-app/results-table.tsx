@@ -20,7 +20,7 @@ export const FRESHNESS: Record<ResultRow["freshness"], { label: string; dot: str
 
 function Missing({ state }: { state: FieldState }) {
   if (state === "HIDDEN") return <span className="text-xs italic text-muted-foreground">مخفي في المعاينة</span>
-  return <span className="text-xs text-[#bcbcb7]">—</span>
+  return <span className="text-xs text-[#A9B4C4]">—</span>
 }
 
 function websiteHref(w: string) {
@@ -36,7 +36,7 @@ function websiteLabel(w: string) {
 }
 
 function More({ n }: { n: number }) {
-  return n > 0 ? <span className="mr-1 rounded-full bg-[#f1f1ef] px-1.5 text-[0.6875rem] font-medium text-muted-foreground tabular-nums">+{formatNumber(n)}</span> : null
+  return n > 0 ? <span className="mr-1 rounded-full bg-[#F1F5F9] px-1.5 text-[0.6875rem] font-medium text-muted-foreground tabular-nums">+{formatNumber(n)}</span> : null
 }
 
 /** Single-line cell content for the grid. */
@@ -65,7 +65,7 @@ function Cell({ col, r }: { col: ColumnKey; r: ResultRow }) {
           </span>
         )
       return (
-        <a href={websiteHref(r.website)} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" onClick={(e) => e.stopPropagation()} className={cn("truncate rounded-sm text-[#4338ca] hover:underline", focusRing)}>
+        <a href={websiteHref(r.website)} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" onClick={(e) => e.stopPropagation()} className={cn("truncate rounded-sm text-[#2B4FB5] hover:underline", focusRing)}>
           {websiteLabel(r.website)}
           <span className="sr-only"> (بيفتح في نافذة جديدة)</span>
         </a>
@@ -96,7 +96,7 @@ function Cell({ col, r }: { col: ColumnKey; r: ResultRow }) {
       const pct = Math.max(0, Math.min(100, Math.round(r.coverageScore)))
       return (
         <span className="flex items-center gap-1.5" title="اكتمال البيانات: الحقول الموجودة — مش تأكيد إنها صحيحة">
-          <span aria-hidden className="h-1.5 w-10 overflow-hidden rounded-full bg-[#ededea]">
+          <span aria-hidden className="h-1.5 w-10 overflow-hidden rounded-full bg-[#E9EEF4]">
             <span className="block h-full rounded-full bg-foreground/70" style={{ width: `${pct}%` }} />
           </span>
           <span className="text-xs tabular-nums">{formatNumber(pct)}%</span>
@@ -118,9 +118,9 @@ const AI_COLUMNS: { key: "opportunity" | "approach" | "prospect"; label: string;
 function AiCell({ col, r }: { col: (typeof AI_COLUMNS)[number]["key"]; r: ResultRow }) {
   if (col === "prospect") {
     const s = PROSPECT_STATUS[r.prospectStatus]
-    return r.prospectStatus === "NEW" ? <span className="text-xs text-[#bcbcb7]">—</span> : <StatusPill label={s.label} tone={s.tone} dot />
+    return r.prospectStatus === "NEW" ? <span className="text-xs text-[#A9B4C4]">—</span> : <StatusPill label={s.label} tone={s.tone} dot />
   }
-  if (!r.insight) return <span className="text-xs text-[#bcbcb7]">—</span>
+  if (!r.insight) return <span className="text-xs text-[#A9B4C4]">—</span>
   const text = col === "opportunity" ? r.insight.opportunityAngle : r.insight.conversationAngle
   return (
     <span className="block truncate" title={text}>
@@ -167,7 +167,7 @@ export function ResultsTable({
   const allChecked = selectable && rows.length > 0 && rows.every((r) => selected!.has(r.resultId))
   const someChecked = selectable && !allChecked && rows.some((r) => selected!.has(r.resultId))
   const [nameCol, ...restCols] = RESULT_COLUMNS
-  const th = "h-9 border-b border-l border-border bg-[#fafaf9] px-2.5 text-start text-xs font-medium text-[#4d4d49] whitespace-nowrap"
+  const th = "h-9 border-b border-l border-border bg-[#F8FAFC] px-2.5 text-start text-xs font-medium text-[#4d4d49] whitespace-nowrap"
   const td = "h-9 overflow-hidden border-b border-l border-border px-2.5 align-middle whitespace-nowrap"
   const totalWidth = rem(NUM_W + RESULT_COLUMNS.reduce((s, c) => s + c.width, 0) + aiCols.reduce((s, c) => s + c.width, 0) + (renderStatus ? 130 : 0))
 
@@ -193,11 +193,11 @@ export function ResultsTable({
               {selectable ? (
                 <Checkbox checked={allChecked ? true : someChecked ? "indeterminate" : false} onCheckedChange={(v) => onToggleAll?.(v === true)} aria-label="اختيار كل الشركات في الصفحة" />
               ) : (
-                <span className="text-[0.6875rem] font-normal text-[#9b9b96]">#</span>
+                <span className="text-[0.6875rem] font-normal text-[#8592A6]">#</span>
               )}
             </span>
           </th>
-          <th scope="col" className={cn(th, "sticky top-0 z-30 shadow-[-1px_0_0_#e9e9e6]")} style={{ right: rem(NUM_W) }}>
+          <th scope="col" className={cn(th, "sticky top-0 z-30 shadow-[-1px_0_0_#E2E8F0]")} style={{ right: rem(NUM_W) }}>
             <ColumnLabel col={nameCol} />
           </th>
           {aiCols.map((c) => (
@@ -223,16 +223,16 @@ export function ResultsTable({
       <tbody>
         {rows.map((r, i) => {
           const isSel = !!selected?.has(r.resultId)
-          const rowBg = isSel ? "bg-[#f3f4fe]" : "bg-white group-hover:bg-[#fafaf9]"
+          const rowBg = isSel ? "bg-[#EEF2FA]" : "bg-white group-hover:bg-[#F8FAFC]"
           return (
             <tr key={r.resultId} className={cn("group", onOpen && "cursor-pointer")} data-state={isSel ? "selected" : undefined} onClick={() => onOpen?.(r)}>
               <td className={cn(td, rowBg, "sticky right-0 z-10 px-0")} onClick={(e) => selectable && e.stopPropagation()}>
                 <span className="flex items-center justify-center gap-1.5">
                   {selectable ? <Checkbox checked={isSel} onCheckedChange={() => onToggle!(r.resultId)} aria-label={`اختيار ${r.name}`} /> : null}
-                  <span className="w-5 text-center text-[0.6875rem] text-[#9b9b96] tabular-nums">{formatNumber(startIndex + i + 1)}</span>
+                  <span className="w-5 text-center text-[0.6875rem] text-[#8592A6] tabular-nums">{formatNumber(startIndex + i + 1)}</span>
                 </span>
               </td>
-              <td className={cn(td, rowBg, "sticky z-10 font-medium shadow-[-1px_0_0_#e9e9e6]")} style={{ right: rem(NUM_W) }}>
+              <td className={cn(td, rowBg, "sticky z-10 font-medium shadow-[-1px_0_0_#E2E8F0]")} style={{ right: rem(NUM_W) }}>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate">{r.name}</span>
                   {r.isDemo ? <StatusPill label="تجريبي" tone="warning" className="h-[1.125rem] px-1.5 text-[0.625rem]" /> : null}
@@ -378,7 +378,7 @@ export function RecordSheet({
                       {row.website}
                     </span>
                   ) : (
-                    <a href={websiteHref(row.website)} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className={cn("inline-flex items-center gap-1 break-all rounded-sm text-[#4338ca] hover:underline", focusRing)}>
+                    <a href={websiteHref(row.website)} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className={cn("inline-flex items-center gap-1 break-all rounded-sm text-[#2B4FB5] hover:underline", focusRing)}>
                       {websiteLabel(row.website)} <ExternalLink className="h-3 w-3" aria-hidden />
                     </a>
                   )}
@@ -394,7 +394,7 @@ export function RecordSheet({
                     <ul className="space-y-1">
                       {row.socialLinks.map((l) => (
                         <li key={l}>
-                          <a href={websiteHref(l)} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className={cn("break-all rounded-sm text-[0.8125rem] text-[#4338ca] hover:underline", focusRing)}>
+                          <a href={websiteHref(l)} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className={cn("break-all rounded-sm text-[0.8125rem] text-[#2B4FB5] hover:underline", focusRing)}>
                             {websiteLabel(l)}
                           </a>
                         </li>

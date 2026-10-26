@@ -80,8 +80,8 @@ export function ShortfallPanel({ gap, returnTo, onReduce }: { gap: Shortfall; re
       ) : !pkgs.data.checkoutEnabled ? (
         <p className="mt-3 text-[0.8125rem] text-[#7a5a1c]">{ERRORS.CHECKOUT_DISABLED}</p>
       ) : fit ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#EA2264]/25 bg-white p-3.5">
-          <Target className="h-5 w-5 shrink-0 text-[#C2185B]" aria-hidden />
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-white p-3.5">
+          <Target className="h-5 w-5 shrink-0 text-[#0A6B66]" aria-hidden />
           {/* min basis: on narrow screens the button wraps under the text instead of squeezing it */}
           <div className="min-w-[12rem] flex-1">
             <p className="text-sm font-bold text-foreground">

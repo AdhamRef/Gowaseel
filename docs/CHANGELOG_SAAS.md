@@ -1,4 +1,4 @@
-# Changelog — Gowasel SaaS build
+# Changelog — Gomexo SaaS build
 
 Everything below is new unless marked *changed*. The existing manual lead-request (ticket) service is preserved.
 

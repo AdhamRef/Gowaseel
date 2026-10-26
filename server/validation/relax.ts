@@ -3,7 +3,7 @@ import type { CanonicalQuery } from "../search/query"
 import type { LeadFilters } from "../discovery/filters"
 
 /**
- * When a campaign ends short, Gowasel never weakens a hard filter on its own.
+ * When a campaign ends short, Gomexo never weakens a hard filter on its own.
  * It proposes one change at a time — ranked by how many records that filter
  * excluded in this run — and the customer confirms each one (which starts a
  * new campaign for the remaining count; already-received leads are never
@@ -93,7 +93,7 @@ export function relaxationSuggestions(
       key,
       excluded,
       request: {
-        intent: q.intent, mode: "PAID", categoryKey: q.categoryKey, keywords: q.keywords, governorateKey: q.governorateKey,
+        intent: q.intent, mode: "PAID", categoryKey: q.categoryKey, categoryKeys: q.categoryKeys ?? null, keywords: q.keywords, searchTerms: q.searchTerms ?? null, governorateKey: q.governorateKey,
         cityKey: q.cityKey, districtKey: q.districtKey, requestedCount: remaining,
         requirePhone: key === "requirePhone" ? false : q.requirePhone,
         requireWebsite: key === "requireWebsite" ? false : q.requireWebsite,

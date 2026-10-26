@@ -22,7 +22,7 @@ export function HeaderOnboarding() {
           <Link href="/" className="flex gap-2 items-center justify-center">
             <Image className="h-10 w-10" src="https://i.ibb.co/Nnx6MWH6/GWLogo.png" alt="Logo" width={48} height={48} />
             <span className="font-bold text-xl bg-gradient-to-tr from-[#0D1164] to-[#640D5F] bg-clip-text text-transparent">
-              جو واصل
+              جوميكسو
             </span>
           </Link>
         </motion.div>

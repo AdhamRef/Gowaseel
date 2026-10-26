@@ -17,7 +17,7 @@ export function Footer() {
                 width={56}
                 height={56}
               />
-              <h2 className="text-xl sm:text-2xl font-bold text-white">جو واصل</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-white">جوميكسو</h2>
             </div>
             <p className="text-gray-300 text-sm sm:text-base leading-relaxed max-w-xs mx-auto sm:mx-0 lg:mx-auto xl:mx-0">
               منصة موثوقة للحصول على عملاء محققين ومؤهلين للشركات والمؤسسات
@@ -109,7 +109,7 @@ export function Footer() {
         {/* Copyright Section */}
         <div className="border-t border-white/50 mt-6 sm:mt-8 lg:mt-10 pt-6 sm:pt-8 text-center">
           <p className="text-gray-300 text-xs sm:text-sm lg:text-base">
-            &copy; 2025 جو واصل . جميع الحقوق محفوظة.
+            &copy; 2025 جوميكسو . جميع الحقوق محفوظة.
           </p>
         </div>
       </div>

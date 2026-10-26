@@ -57,7 +57,7 @@ let lastNominatimCall = 0
 
 export function userAgent(): string {
   const contact = process.env.NOMINATIM_EMAIL || process.env.SUPPORT_EMAIL || ""
-  return `Gowasel/1.0 (business discovery${contact ? `; ${contact}` : ""})`
+  return `Gomexo/1.0 (business discovery${contact ? `; ${contact}` : ""})`
 }
 
 export interface GeoQuery {

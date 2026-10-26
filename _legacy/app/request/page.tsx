@@ -94,7 +94,7 @@ export default async function RequestPage() {
                 <div className="bg-gradient-to-r from-[#0D1164]/5 to-[#640D5F]/5 rounded-xl border border-[#0D1164]/10 p-6">
                   <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                     <Shield className="h-5 w-5 text-white" />
-                    لماذا تختار جو واصل؟
+                    لماذا تختار جوميكسو؟
                   </h3>
                   <div className="space-y-3">
                     <div className="flex items-center gap-3">

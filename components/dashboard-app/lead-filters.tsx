@@ -1,10 +1,16 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { ChevronDown, Filter } from "lucide-react"
+import {
+  ArrowDownWideNarrow, BadgeCheck, ChevronDown, CircleCheck, CircleDashed, Clock, Filter, Gauge, Globe, Layers, Link2, ListFilter, ShieldCheck,
+} from "lucide-react"
 import { HueDot, focusRing } from "@/components/kit"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { ChoiceSelect, type ChoiceOption } from "@/components/inputs/choice-select"
+import { KeywordInput } from "@/components/inputs/keyword-input"
+import { ReviewCountInput, StarRatingInput } from "@/components/inputs/rating-inputs"
 import { cn } from "@/lib/utils"
 import { leadFiltersCopy, type LeadFiltersDict } from "@/content/copy/lead-filters"
 import { fill, type Locale } from "@/content/copy/quality"
@@ -38,8 +44,6 @@ export interface EnrichmentInfo {
 
 type Kind = keyof LeadFiltersDict["kind"]
 
-const ANY = "__any__"
-const splitTerms = (s: string) => s.split(/[,،\n]/).map((x) => x.trim()).filter((x) => x.length >= 2).slice(0, 20)
 const isOn = (s: Support | undefined) => s === "SERVER" || s === "LOCAL" || s === "ENRICHMENT"
 
 /** Only the filters that actually do something (null when nothing is set). */
@@ -66,7 +70,7 @@ export function cleanFilters(f: LeadFiltersValue): LeadFiltersValue | null {
 }
 
 function Badge({ tone, children }: { tone: "ok" | "muted" | "bad" | "kind"; children: ReactNode }) {
-  const cls = { ok: "bg-emerald-50 text-emerald-800", muted: "bg-[#f1f1ef] text-muted-foreground", bad: "bg-[#fdf0f2] text-[#b4213f]", kind: "border border-border bg-white text-foreground" }[tone]
+  const cls = { ok: "bg-emerald-50 text-emerald-800", muted: "bg-[#F1F5F9] text-muted-foreground", bad: "bg-[#fdf0f2] text-[#b4213f]", kind: "border border-border bg-white text-foreground" }[tone]
   return <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", cls)}>{children}</span>
 }
 
@@ -98,56 +102,23 @@ function Row({ id, label, hint, kind, support, t, children }: { id: string; labe
   )
 }
 
-function Choice<T extends string>({ value, options, onChange, label }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
-      {options.map((o) => (
-        <button
-          key={o.v}
-          type="button"
-          role="radio"
-          aria-checked={value === o.v}
-          onClick={() => onChange(o.v)}
-          className={cn("h-9 rounded-lg border px-3 text-xs font-semibold", value === o.v ? "border-foreground bg-foreground text-white" : "border-border bg-white hover:bg-[#fafaf9]", focusRing)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function NumberSelect({ value, options, onChange, label, anyLabel, locale }: { value: number | null | undefined; options: number[]; onChange: (v: number | null) => void; label: string; anyLabel: string; locale: Locale }) {
-  return (
-    <Select value={value ? String(value) : ANY} onValueChange={(v) => onChange(v === ANY ? null : Number(v))}>
-      <SelectTrigger aria-label={label} className="h-10 w-full rounded-lg bg-[#fafaf9] text-sm sm:w-48">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ANY}>{anyLabel}</SelectItem>
-        {options.map((n) => (
-          <SelectItem key={n} value={String(n)}>
-            {n.toLocaleString(locale === "en" ? "en-US" : "ar-EG")}+
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
+function Choice<T extends string>({ value, options, onChange, label, locale }: { value: T; options: ChoiceOption<T>[]; onChange: (v: T) => void; label: string; locale: Locale }) {
+  return <ChoiceSelect label={label} value={value} onChange={onChange} options={options} dir={locale === "en" ? "ltr" : "rtl"} />
 }
 
 function Check({ id, checked, onChange, label, hint, disabled }: { id: string; checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
   return (
-    <label htmlFor={id} className={cn("flex items-start gap-2 text-sm text-foreground", disabled && "cursor-not-allowed opacity-60")}>
-      <input id={id} type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} aria-describedby={hint ? `${id}-hint` : undefined} className="mt-1 h-4 w-4 accent-foreground" />
-      <span>
+    <div className={cn("flex items-start gap-2.5", disabled && "opacity-60")}>
+      <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(v === true)} aria-describedby={hint ? `${id}-hint` : undefined} className="mt-0.5 size-[1.125rem]" />
+      <Label htmlFor={id} className={cn("block text-sm font-normal leading-6 text-foreground", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
         {label}
         {hint ? (
           <span id={`${id}-hint`} className="block text-xs leading-5 text-muted-foreground">
             {hint}
           </span>
         ) : null}
-      </span>
-    </label>
+      </Label>
+    </div>
   )
 }
 
@@ -179,17 +150,23 @@ export function ContactRequirements({
         {c.title}
       </p>
       <Row id="req-phone" label={c.phone} hint={c.phoneHint} kind="HARD" support="LOCAL" t={t}>
-        <Check id="req-phone-input" checked={requirePhone} onChange={onRequirePhone} label={c.phoneRequired} />
+        <div className="flex items-center gap-3">
+          <Switch id="req-phone-input" checked={requirePhone} onCheckedChange={onRequirePhone} />
+          <Label htmlFor="req-phone-input" className="cursor-pointer text-sm font-medium text-foreground">
+            {c.phoneRequired}
+          </Label>
+        </div>
       </Row>
       <Row id="req-website" label={c.website} hint={c.websiteHint} kind={website === "prefer" ? "PREFERENCE" : "HARD"} support="LOCAL" t={t}>
         <Choice
           label={c.website}
+          locale={locale}
           value={website}
           onChange={(v) => onWebsite({ requireWebsite: v === "require", preferWebsite: v === "prefer" })}
           options={[
-            { v: "any", label: c.websiteAny },
-            { v: "prefer", label: c.websitePrefer },
-            { v: "require", label: c.websiteRequire },
+            { v: "any", label: c.websiteAny, hint: c.websiteAnyHint, icon: Globe },
+            { v: "prefer", label: c.websitePrefer, hint: c.websitePreferHint, icon: ArrowDownWideNarrow, tag: { label: t.kind.PREFERENCE.split(" — ")[0], tone: "soft" } },
+            { v: "require", label: c.websiteRequire, hint: c.websiteRequireHint, icon: Link2, tag: { label: t.kind.HARD.split(" — ")[0], tone: "hard" } },
           ]}
         />
       </Row>
@@ -231,7 +208,7 @@ export function LeadFilters({
   const reviewOk = support.reviewRecency === "ENRICHMENT" && (enrichment?.reviewRecency.available ?? true)
   const websiteOk = support.websiteCheck === "ENRICHMENT" && (enrichment?.websiteCheck.available ?? true)
   return (
-    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} className="mt-5 rounded-2xl border border-border bg-[#fafaf9]" aria-labelledby="lead-filters-title">
+    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} className="mt-5 rounded-2xl border border-border bg-[#F8FAFC]" aria-labelledby="lead-filters-title">
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls="lead-filters-body" className={cn("flex w-full items-center gap-3 p-4 text-start", focusRing)}>
         <HueDot hue="violet" icon={<Filter />} />
         <span className="min-w-0 flex-1">
@@ -250,12 +227,13 @@ export function LeadFilters({
           <Row id="f-status" label={t.status.label} hint={t.status.hint} kind="HARD" support={support.statuses} t={t}>
             <Choice
               label={t.status.label}
+              locale={locale}
               value={status}
               onChange={(v) => set({ excludeUnknownStatus: v === "op" ? true : undefined, includeTemporarilyClosed: v === "temp" ? true : undefined, statuses: undefined })}
               options={[
-                { v: "unknown", label: t.status.allowUnknown },
-                { v: "op", label: t.status.operationalOnly },
-                { v: "temp", label: t.status.includeTemp },
+                { v: "unknown", label: t.status.allowUnknown, hint: t.status.allowUnknownHint, icon: Layers },
+                { v: "op", label: t.status.operationalOnly, hint: t.status.operationalOnlyHint, icon: CircleCheck },
+                { v: "temp", label: t.status.includeTemp, hint: t.status.includeTempHint, icon: Clock },
               ]}
             />
           </Row>
@@ -263,27 +241,29 @@ export function LeadFilters({
           <Row id="f-activity" label={t.activity.label} hint={t.activity.hint} kind={value.minActivity && value.minActivity !== "any" ? "HARD" : "PREFERENCE"} support="LOCAL" t={t}>
             <Choice
               label={t.activity.label}
+              locale={locale}
               value={value.minActivity ?? "any"}
               onChange={(v) => set({ minActivity: v === "any" ? undefined : v })}
               options={[
-                { v: "any", label: t.activity.any },
-                { v: "medium", label: t.activity.medium },
-                { v: "high", label: t.activity.high },
+                { v: "any", label: t.activity.any, hint: t.activity.anyHint, icon: Layers },
+                { v: "medium", label: t.activity.medium, hint: t.activity.mediumHint, icon: Gauge },
+                { v: "high", label: t.activity.high, hint: t.activity.highHint, icon: ShieldCheck },
               ]}
             />
           </Row>
 
           <Row id="f-rating" label={t.rating.label} hint={t.rating.hint} kind={value.ratingMode === "prefer" ? "PREFERENCE" : "HARD"} support={support.minRating} t={t}>
-            <div className="flex flex-wrap items-center gap-2">
-              <NumberSelect label={t.rating.label} anyLabel={t.rating.any} value={value.minRating} options={[3.5, 4, 4.5]} onChange={(v) => set({ minRating: v })} locale={locale} />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <StarRatingInput id="f-rating-input" label={t.rating.label} anyLabel={t.rating.any} clearLabel={t.rating.clear} valueText={(n) => fill(t.rating.value, { n })} value={value.minRating} onChange={(v) => set({ minRating: v })} locale={locale} disabled={!isOn(support.minRating)} />
               {value.minRating ? (
                 <Choice
                   label={t.rating.label}
+                  locale={locale}
                   value={value.ratingMode ?? "require"}
                   onChange={(v) => set({ ratingMode: v })}
                   options={[
-                    { v: "require", label: t.rating.require },
-                    { v: "prefer", label: t.rating.prefer },
+                    { v: "require", label: t.rating.require, hint: t.rating.requireHint, icon: ListFilter },
+                    { v: "prefer", label: t.rating.prefer, hint: t.rating.preferHint, icon: ArrowDownWideNarrow },
                   ]}
                 />
               ) : null}
@@ -291,28 +271,29 @@ export function LeadFilters({
           </Row>
 
           <Row id="f-reviews" label={t.reviews.label} hint={t.reviews.hint} kind="HARD" support={support.minReviews} t={t}>
-            <NumberSelect label={t.reviews.label} anyLabel={t.reviews.any} value={value.minReviews} options={[5, 20, 50, 100]} onChange={(v) => set({ minReviews: v })} locale={locale} />
+            <ReviewCountInput id="f-reviews-input" label={t.reviews.label} anyLabel={t.reviews.any} valueText={(n) => fill(t.reviews.value, { n })} value={value.minReviews} onChange={(v) => set({ minReviews: v })} locale={locale} disabled={!isOn(support.minReviews)} />
           </Row>
 
           <Row id="f-verified" label={t.verified.label} hint={t.verified.hint} kind={value.verified === "prefer" ? "PREFERENCE" : "HARD"} support={support.verified} t={t}>
             <Choice
               label={t.verified.label}
+              locale={locale}
               value={value.verified ?? "any"}
               onChange={(v) => set({ verified: v })}
               options={[
-                { v: "any", label: t.verified.any },
-                { v: "prefer", label: t.verified.prefer },
-                { v: "require", label: t.verified.require },
+                { v: "any", label: t.verified.any, hint: t.verified.anyHint, icon: CircleDashed },
+                { v: "prefer", label: t.verified.prefer, hint: t.verified.preferHint, icon: ArrowDownWideNarrow, tag: { label: t.kind.PREFERENCE.split(" — ")[0], tone: "soft" } },
+                { v: "require", label: t.verified.require, hint: t.verified.requireHint, icon: BadgeCheck, tag: { label: t.kind.HARD.split(" — ")[0], tone: "hard" } },
               ]}
             />
           </Row>
 
           <Row id="f-include" label={t.include.label} hint={t.include.hint} kind="HARD" support={support.includeTerms} t={t}>
-            <Input aria-label={t.include.label} placeholder={t.include.placeholder} className="h-10 bg-white" defaultValue={value.includeTerms?.join(locale === "en" ? ", " : "، ") ?? ""} onBlur={(e) => set({ includeTerms: splitTerms(e.target.value) })} />
+            <KeywordInput id="f-include-input" ariaLabel={t.include.label} describedBy="f-include-hint" placeholder={t.include.placeholder} value={value.includeTerms ?? []} onChange={(v) => set({ includeTerms: v })} max={20} dir={locale === "en" ? "ltr" : "rtl"} />
           </Row>
 
           <Row id="f-exclude" label={t.exclude.label} hint={t.exclude.hint} kind="HARD" support={support.excludeTerms} t={t}>
-            <Input aria-label={t.exclude.label} placeholder={t.exclude.placeholder} className="h-10 bg-white" defaultValue={value.excludeTerms?.join(locale === "en" ? ", " : "، ") ?? ""} onBlur={(e) => set({ excludeTerms: splitTerms(e.target.value) })} />
+            <KeywordInput id="f-exclude-input" ariaLabel={t.exclude.label} describedBy="f-exclude-hint" placeholder={t.exclude.placeholder} value={value.excludeTerms ?? []} onChange={(v) => set({ excludeTerms: v })} max={20} dir={locale === "en" ? "ltr" : "rtl"} />
           </Row>
 
           {hard ? (

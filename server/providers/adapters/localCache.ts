@@ -12,8 +12,8 @@ import { CACHE_REUSABLE_SOURCES } from "../sources"
 export const localCacheProvider: DiscoveryProvider = {
   capabilities: {
     adapterKey: "local_cache",
-    pricing: { model: "FREE", summary: "Gowasel's own database — no vendor cost." },
-    displayName: "Gowasel licensed DB / permitted cache",
+    pricing: { model: "FREE", summary: "Gomexo's own database — no vendor cost." },
+    displayName: "Gomexo licensed DB / permitted cache",
     isDemo: false,
     regions: ["EG"],
     categories: ["*"],

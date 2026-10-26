@@ -150,7 +150,7 @@ export default function ListDetailPage() {
         </div>
       </WorkspaceToolbar>
 
-      <div className={`relative min-h-0 flex-1 overflow-auto bg-white ${data?.items.length ? "bg-[linear-gradient(to_bottom,#f1f1ef_1px,transparent_1px)] bg-[length:100%_36px]" : ""}`}>
+      <div className={`relative min-h-0 flex-1 overflow-auto bg-white ${data?.items.length ? "bg-[linear-gradient(to_bottom,#F1F5F9_1px,transparent_1px)] bg-[length:100%_36px]" : ""}`}>
         {error ? (
           <div className="p-4">
             <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />

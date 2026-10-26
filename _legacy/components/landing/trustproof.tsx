@@ -45,7 +45,7 @@ const TrustProof = (props: Props) => {
               450+ شركة حول الشرق {" "}
               <span className="block sm:inline">
                 <span className="bg-gradient-to-r from-[#EA2264] to-[#F78D60] bg-clip-text text-transparent">
-                  أعتمدت علي جو واصل
+                  أعتمدت علي جوميكسو
                 </span>
               </span>
             </h1>

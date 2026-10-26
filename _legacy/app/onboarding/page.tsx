@@ -48,7 +48,7 @@ export default async function OnboardingPage() {
                     <Image className="h-14 w-14" src="https://i.ibb.co/MypWM55j/GWLogo-White.png" alt="Logo" width={56} height={56} />
                 </div>
                 <h1 className="text-4xl font-bold text-white">
-                  ابدأ رحلتك مع جو واصل
+                  ابدأ رحلتك مع جوميكسو
                 </h1>
                 <p className="text-lg text-white/90">
                   خطوات بسيطة ونوصلك لعملاء جدد

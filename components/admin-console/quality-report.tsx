@@ -74,7 +74,7 @@ export function JobQualityPanel({ jobId }: { jobId: string }) {
         <ErrorState message={error ? errMsg(error) : "مفيش تقرير"} onRetry={() => void mutate()} />
       ) : (
         <div className="space-y-5">
-          {!r.job.scored ? <p className="rounded-md bg-[#fafaf9] px-3 py-2 text-xs text-muted-foreground">الحملة دي اتعملت قبل نظام التقييم — الدرجات مش متاحة.</p> : null}
+          {!r.job.scored ? <p className="rounded-md bg-[#F8FAFC] px-3 py-2 text-xs text-muted-foreground">الحملة دي اتعملت قبل نظام التقييم — الدرجات مش متاحة.</p> : null}
           <div className="grid gap-5 md:grid-cols-2">
             <section aria-label="المسار">
               <h4 className="mb-1 text-xs font-semibold text-foreground">من المصدر للتسليم</h4>
@@ -146,7 +146,7 @@ export function JobQualityPanel({ jobId }: { jobId: string }) {
             </section>
           </div>
 
-          <section aria-label="التكلفة" className="rounded-lg border border-border bg-[#fafaf9] p-3 text-[0.8125rem]">
+          <section aria-label="التكلفة" className="rounded-lg border border-border bg-[#F8FAFC] p-3 text-[0.8125rem]">
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">تكلفة المورد:</span> {egp(r.cost.totalEgp)}
               <StatusPill label={r.cost.basis === "vendor-reported" ? "مبلّغ من المورد" : r.cost.basis === "none" ? "مفيش تكلفة متسجلة" : "تقدير بالمعادلة"} tone={r.cost.basis === "vendor-reported" ? "success" : "neutral"} />

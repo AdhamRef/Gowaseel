@@ -55,11 +55,13 @@ describe("A/B experiments", () => {
     expect(parseVariants(undefined)).toEqual({})
   })
   it("keeps existing assignments and fills missing ones", () => {
-    expect(assignVariants({ hero: "B", cta: "A" })).toEqual({ variants: { hero: "B", cta: "A" }, changed: false })
+    expect(assignVariants({ hero: "B", cta: "A", color: "B" })).toEqual({ variants: { hero: "B", cta: "A", color: "B" }, changed: false })
     const r = assignVariants({ hero: "B" }, () => 0.99)
-    expect(r).toEqual({ variants: { hero: "B", cta: "B" }, changed: true })
-    expect(serializeVariants(r.variants)).toBe("hero:B|cta:B")
-    expect(assignVariants({}, () => 0).variants).toEqual({ hero: "A", cta: "A" })
+    expect(r).toEqual({ variants: { hero: "B", cta: "B", color: "B" }, changed: true })
+    expect(serializeVariants(r.variants)).toBe("hero:B|cta:B|color:B")
+    expect(assignVariants({}, () => 0).variants).toEqual({ hero: "A", cta: "A", color: "A" })
+    // Visitors from before the colour test keep their arms and only get the new one.
+    expect(assignVariants({ hero: "A", cta: "B" }, () => 0).variants).toEqual({ hero: "A", cta: "B", color: "A" })
   })
   it("assignment is roughly uniform", () => {
     let b = 0

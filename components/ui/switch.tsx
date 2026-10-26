@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Toggle switch. Direction-aware: the thumb slides toward the inline end
- * (left in RTL, right in LTR). "On" uses the Gowasel identity gradient.
+ * (left in RTL, right in LTR). "On" uses the Gomexo identity gradient.
  */
 function Switch({
   className,
@@ -19,7 +19,7 @@ function Switch({
       className={cn(
         'peer group/switch inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent p-0.5 transition-[background-color,box-shadow] duration-200 outline-none',
         'data-[state=unchecked]:bg-[#d6d6d1] data-[state=unchecked]:hover:bg-[#cacac4]',
-        'data-[state=checked]:bg-identity data-[state=checked]:shadow-[0_2px_8px_-2px_rgba(100,13,95,0.45)]',
+        'data-[state=checked]:bg-identity data-[state=checked]:shadow-none',
         'focus-visible:ring-[3px] focus-visible:ring-gw-magenta/25 disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}

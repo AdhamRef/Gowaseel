@@ -171,7 +171,7 @@ export default function AdminPaymentDetailPage() {
                     <ul className="flex flex-wrap gap-2">
                       {investigation.relatedOrderIds.map((id) => (
                         <li key={id}>
-                          <Link href={`/admin/payments/${id}`} className="font-mono text-xs text-[#4338ca] hover:underline" dir="ltr">
+                          <Link href={`/admin/payments/${id}`} className="font-mono text-xs text-[#2B4FB5] hover:underline" dir="ltr">
                             {id}
                           </Link>
                         </li>

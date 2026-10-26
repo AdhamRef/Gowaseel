@@ -14,14 +14,14 @@ export const dynamic = "force-dynamic"
 const A = HERO_VARIANTS.A
 
 export const metadata: Metadata = {
-  title: { absolute: `${BRAND.ar} — ${A.headline} | ${BRAND.en}` },
+  title: { absolute: `${BRAND.ar} - ${A.headline} | ${BRAND.en}` },
   description: A.subheadlineData,
   alternates: { canonical: "/" },
   openGraph: { title: A.headline, description: A.subheadlineData, url: "/", type: "website", locale: "ar_EG", siteName: BRAND.ar },
   twitter: { card: "summary_large_image", title: A.headline, description: A.subheadlineData },
 }
 
-/** Homepage (Gowasel V2). One journey: every primary CTA opens the campaign builder (/start). */
+/** Homepage (Gomexo V2). One journey: every primary CTA opens the campaign builder (/start). */
 export default async function HomePage() {
   const [session, jar, caps] = await Promise.all([getServerSession(authOptions), cookies(), getPublicCapabilities()])
   // A/B (decision D8): variants assigned by the middleware cookie; control "A" when missing.

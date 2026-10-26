@@ -102,7 +102,7 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
           </Part>
           {caps.export ? (
             <Part n={num("export")}>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-mk-ink px-3 py-1.5 text-xs font-semibold text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-cta px-3 py-1.5 text-xs font-semibold text-white">
                 <Download className="h-3.5 w-3.5" aria-hidden /> تصدير Excel
               </span>
             </Part>

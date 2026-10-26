@@ -17,7 +17,7 @@ export function ExampleBadge({ children, className }: { children?: ReactNode; cl
  * One primary (solid plum) action per view; everything else is secondary.
  */
 export const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-mk-plum font-bold text-white shadow-[0_10px_24px_-12px_color-mix(in_srgb,var(--color-mk-plum)_70%,transparent)] transition-colors hover:bg-mk-plum-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/60 focus-visible:ring-offset-2"
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-cta font-bold text-white shadow-[0_1px_2px_rgba(16,24,39,0.1),0_8px_18px_-10px_rgba(59,103,214,0.55)] transition-colors hover:bg-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/60 focus-visible:ring-offset-2"
 export const BTN_SECONDARY =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-mk-line bg-white font-bold text-mk-ink transition-colors hover:border-mk-plum/25 hover:bg-mk-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50"
 export const CARD = "rounded-mk-card border border-mk-line bg-white shadow-mk-card"

@@ -6,7 +6,7 @@ import { fill, qualityCopy, type Locale, type QualityDict } from "@/content/copy
 import type { ResultQuality } from "./shared"
 
 /**
- * Lead transparency: what the SOURCE reported, which Gowasel CHECKS actually
+ * Lead transparency: what the SOURCE reported, which Gomexo CHECKS actually
  * ran (and when), and our rule-based ASSESSMENT — three visibly separate
  * groups. Nothing is shown as checked unless a check ran.
  */
@@ -22,7 +22,7 @@ function activityOf(t: QualityDict, state: string | null) {
 /** Compact grid cell: the assessment label + lower-confidence marker. */
 export function QualityCell({ q, locale = "ar" }: { q: ResultQuality | undefined; locale?: Locale }) {
   const t = qualityCopy(locale)
-  if (!q?.activity) return <span className="text-xs text-[#bcbcb7]">—</span>
+  if (!q?.activity) return <span className="text-xs text-[#A9B4C4]">—</span>
   const a = activityOf(t, q.activity)
   const why = q.activityReasons.map((r) => t.reason[r]).filter(Boolean).join(" · ")
   return (
@@ -35,7 +35,7 @@ export function QualityCell({ q, locale = "ar" }: { q: ResultQuality | undefined
 
 function Group({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
-    <div className="mt-3 rounded-lg border border-border bg-[#fcfcfb] p-3">
+    <div className="mt-3 rounded-lg border border-border bg-[#FBFCFD] p-3">
       <p className="text-xs font-semibold text-foreground">{title}</p>
       <p className="text-[0.6875rem] text-muted-foreground">{note}</p>
       <dl className="mt-2 space-y-1.5 text-[0.8125rem]">{children}</dl>
@@ -56,7 +56,7 @@ function Score({ value, locale }: { value: number; locale: Locale }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)))
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className="h-1.5 w-12 overflow-hidden rounded-full bg-[#ededea]">
+      <span aria-hidden className="h-1.5 w-12 overflow-hidden rounded-full bg-[#E9EEF4]">
         <span className="block h-full rounded-full bg-foreground/70" style={{ width: `${pct}%` }} />
       </span>
       <span className="text-xs tabular-nums">{fmtNum(pct, locale)}/100</span>

@@ -137,8 +137,8 @@ export default function SettingsPage() {
                       "flex h-9 w-full items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-[0.8125rem] transition-colors",
                       focusRing,
                       on
-                        ? "bg-white font-medium text-foreground shadow-[0_1px_2px_rgba(24,24,27,0.06),0_0_0_1px_rgba(24,24,27,0.07)]"
-                        : "text-muted-foreground hover:bg-[#f5f5f3] hover:text-foreground",
+                        ? "bg-white font-medium text-foreground shadow-[0_1px_2px_rgba(16,24,39,0.06),0_0_0_1px_rgba(16,24,39,0.07)]"
+                        : "text-muted-foreground hover:bg-[#F1F5F9] hover:text-foreground",
                     )}
                   >
                     <HueDot hue={s.hue} icon={s.icon} size="sm" />
@@ -173,7 +173,7 @@ export default function SettingsPage() {
                     </div>
                     <span
                       aria-hidden
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f1e9fe] text-base font-semibold text-[#7c3aed] shadow-[0_0_0_4px_#fff,0_0_0_5px_rgba(24,24,27,0.07)]"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EEF2FA] text-base font-semibold text-[#3B67D6] shadow-[0_0_0_4px_#fff,0_0_0_5px_rgba(16,24,39,0.07)]"
                     >
                       {(me.data.user.name || me.data.user.email).trim().charAt(0).toUpperCase() || "؟"}
                     </span>
@@ -225,7 +225,7 @@ export default function SettingsPage() {
                   {notes.data.items.map((n) => {
                     const href = safeLink(n.link)
                     return (
-                      <li key={n.id} className={cn("flex flex-wrap items-start justify-between gap-2 px-4 py-3", !n.readAt && "bg-[#fafaf9]")}>
+                      <li key={n.id} className={cn("flex flex-wrap items-start justify-between gap-2 px-4 py-3", !n.readAt && "bg-[#F8FAFC]")}>
                         <div className="min-w-0 flex-1">
                           <p className="text-[0.8125rem] font-medium text-foreground">
                             {!n.readAt ? <span className="me-1.5 inline-block h-1.5 w-1.5 rounded-full bg-focus align-middle" aria-label="جديد" /> : null}

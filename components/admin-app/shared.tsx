@@ -27,7 +27,7 @@ export const PAYMENT_FLAG_LABELS: Record<string, string> = {
 }
 
 export function FlagBadges({ flags }: { flags?: string[] | null }) {
-  if (!flags?.length) return <span className="text-xs text-[#9b9b96]">—</span>
+  if (!flags?.length) return <span className="text-xs text-[#8592A6]">—</span>
   return (
     <div className="flex flex-wrap gap-1">
       {flags.map((f) => (
@@ -163,7 +163,7 @@ export function ConfirmDialog({
 
 /** Compact JSON viewer inside a disclosure. */
 export function JsonDetails({ value, summary = "التفاصيل" }: { value: unknown; summary?: string }) {
-  if (value === null || value === undefined) return <span className="text-xs text-[#9b9b96]">—</span>
+  if (value === null || value === undefined) return <span className="text-xs text-[#8592A6]">—</span>
   let text: string
   try {
     text = JSON.stringify(value, null, 2)
@@ -176,7 +176,7 @@ export function JsonDetails({ value, summary = "التفاصيل" }: { value: un
         <ChevronLeft aria-hidden className="h-3.5 w-3.5 transition-transform group-open:-rotate-90 motion-reduce:transition-none" />
         {summary}
       </summary>
-      <pre dir="ltr" className="mt-2 max-h-64 overflow-auto rounded-md border border-border bg-[#fafaf9] p-2.5 text-left font-mono text-[0.6875rem] leading-snug text-foreground">
+      <pre dir="ltr" className="mt-2 max-h-64 overflow-auto rounded-md border border-border bg-[#F8FAFC] p-2.5 text-left font-mono text-[0.6875rem] leading-snug text-foreground">
         {text}
       </pre>
     </details>

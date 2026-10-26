@@ -141,7 +141,7 @@ function CostsBody({ data, onInvoice }: { data: CostSummary; onInvoice: () => vo
                 <span className="shrink-0 font-medium tabular-nums">{s.value}</span>
               </li>
             ))}
-            <li className="flex items-center justify-between gap-3 bg-[#fafaf9] px-4 py-2.5 font-semibold">
+            <li className="flex items-center justify-between gap-3 bg-[#F8FAFC] px-4 py-2.5 font-semibold">
               <span>إجمالي التكلفة التقديرية</span>
               <span className="tabular-nums">{egp(totalEstimate)}</span>
             </li>
@@ -158,7 +158,7 @@ function CostsBody({ data, onInvoice }: { data: CostSummary; onInvoice: () => vo
         </Panel>
 
         <Panel title="المعادلة" description="إزاي بنحسب التكلفة الفعلية لكل نشاط مؤهل.">
-          <p dir="ltr" className="rounded-md border border-border bg-[#fafaf9] p-2.5 text-left font-mono text-xs leading-5 text-foreground">
+          <p dir="ltr" className="rounded-md border border-border bg-[#F8FAFC] p-2.5 text-left font-mono text-xs leading-5 text-foreground">
             effectiveCostPerQualifiedBusiness = (discovery + detail + enrichment + retry costs) / uniqueQualifiedDeliveredBusinesses
           </p>
           <p className="mt-3 text-[0.8125rem] text-muted-foreground">
@@ -218,7 +218,7 @@ function CostsBody({ data, onInvoice }: { data: CostSummary; onInvoice: () => vo
                 <td className={cn("text-end tabular-nums", p.warnings.includes("BELOW_TARGET_MARGIN") && "font-semibold text-rose-700")}>
                   {p.margin === null ? "N/A" : `${egp(p.margin)} (${pct(p.marginPct)})`}
                 </td>
-                <td className="whitespace-normal text-xs font-medium text-rose-700">{p.warnings.map((x) => WARNING_LABELS[x] ?? x).join("، ") || <span className="font-normal text-[#9b9b96]">—</span>}</td>
+                <td className="whitespace-normal text-xs font-medium text-rose-700">{p.warnings.map((x) => WARNING_LABELS[x] ?? x).join("، ") || <span className="font-normal text-[#8592A6]">—</span>}</td>
               </tr>
             ))}
           </DataTable>
@@ -269,7 +269,7 @@ function InvoiceSection({ invoices, onSaved }: { invoices: CostSummary["invoices
 
   return (
     <Panel title="فواتير الموردين الفعلية (INVOICE)" description="سجّل المبلغ المفوتر فعلًا من المورد عشان تقارنه بالتقديرات. ده مش بيعدّل أي تقدير." padded={false}>
-      <form onSubmit={submit} className="grid gap-3 border-b border-border bg-[#fafaf9] p-4 sm:grid-cols-4 sm:items-start">
+      <form onSubmit={submit} className="grid gap-3 border-b border-border bg-[#F8FAFC] p-4 sm:grid-cols-4 sm:items-start">
         <Field id="inv-prov" label="المصدر">
           <NativeSelect id="inv-prov" value={f.providerKey} onChange={pickProvider}>
             <option value="">اختار…</option>

@@ -1,4 +1,4 @@
-# Gowasel — Conversion Transformation: Implementation Plan
+# Gomexo — Conversion Transformation: Implementation Plan
 
 Source: `docs/GOWASEL_CONVERSION_MASTER_SPEC.md` · Status: **approved 2026-10-22** · Progress: `PROGRESS.md`
 
@@ -53,7 +53,7 @@ Ad/organic → / (generic) → "ابدأ مجانًا" → /auth/signup (account
 
 ### 0.5 Copy issues
 
-- **Brand inconsistency:** UI uses «جو واصل», the spec uses «جواسل». Needs one spelling everywhere (D1).
+- **Brand inconsistency:** UI uses «جوميكسو», the spec uses «جواسل». Needs one spelling everywhere (D1).
 - Mix of "جدول / حملة / بحث / سجل / صف / شركة" for the same concepts; "كريدت" unexplained on marketing pages.
 - Several generic lines ("كل اللي محتاجه علشان…", "أدوات بسيطة وواضحة").
 
@@ -72,7 +72,7 @@ Business discovery by category + governorate/city/district · available contact 
 
 | # | Decision | Decision taken |
 |---|---|---|
-| D1 | Arabic brand spelling | ✅ **«جو واصل»** everywhere (spec copy saying «جواسل» is adapted). |
+| D1 | Arabic brand spelling | ✅ **«جوميكسو»** everywhere (spec copy saying «جواسل» is adapted). |
 | D2 | Allow campaign configuration **before** registration | ✅ Yes — localStorage draft carried through signup (default accepted). |
 | D3 | Pre-signup preview | ✅ Labelled illustrative example before signup + existing free masked **real** preview after signup (provider cost per new account accepted). |
 | D4 | Individual journey | ✅ Removed from header, homepage and onboarding; `/for-individuals` in footer only. |
@@ -113,7 +113,7 @@ Business discovery by category + governorate/city/district · available contact 
 
 **Deliverables**
 1. **Homepage rebuild** (keeps the current visual language) in this order:
-   Hero (spec §7.1, real product screenshot) → Problem recognition with *manual vs Gowasel workflow* comparison → **Mini campaign builder** (service / industry / governorate → illustrative preview, hands off to Phase 3 flow) → Product difference (3 benefits, facts vs AI clearly separated) → **Before/After record** (plain lead vs Gowasel result) → Industry examples (each opens a preconfigured campaign) → How it works (3 steps) → Product proof (real screenshots + data-sources explanation) → Pricing (live packages) → Objection-handling FAQ → Final CTA.
+   Hero (spec §7.1, real product screenshot) → Problem recognition with *manual vs Gomexo workflow* comparison → **Mini campaign builder** (service / industry / governorate → illustrative preview, hands off to Phase 3 flow) → Product difference (3 benefits, facts vs AI clearly separated) → **Before/After record** (plain lead vs Gomexo result) → Industry examples (each opens a preconfigured campaign) → How it works (3 steps) → Product proof (real screenshots + data-sources explanation) → Pricing (live packages) → Objection-handling FAQ → Final CTA.
 2. **Industry landing pages** (`/for/[industry]`, config-driven, 4 initial): marketing agencies, software companies, CCTV installers, B2B suppliers. Each: relevant headline/problem/example/CTA, same truthful capabilities.
 3. **Header/footer IA**: نوعين CTA max (primary "ابدأ دور على عملاء محتملين"/variant, secondary "شوف بيشتغل إزاي"); individuals moved to footer (D4).
 4. `/for-business` merged into the homepage story or redirected to the best-fitting industry page; `/pricing` rewritten (see Phase 4).

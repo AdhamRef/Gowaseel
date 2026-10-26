@@ -73,7 +73,7 @@ test("A/B assignment: one sticky arm per experiment, hero renders the assigned a
   const exp = (await context.cookies()).find((c) => c.name === "gw_exp")?.value ?? ""
   expect(exp).toMatch(/^hero(:|%3A)[AB]\|?.*cta(:|%3A)[AB]$|^hero:[AB]\|cta:[AB]$/)
   const hero = decodeURIComponent(exp).match(/hero:([AB])/)![1]
-  const headline = hero === "A" ? "بدل ما تفضل تدور على عملاء" : "قولنا بتبيع إيه، وجو واصل يساعدك"
+  const headline = hero === "A" ? "بدل ما تفضل تدور على عملاء" : "قولنا بتبيع إيه، وجوميكسو يساعدك"
   await expect(page.locator("#hero-title")).toContainText(headline)
   await page.reload()
   expect((await context.cookies()).find((c) => c.name === "gw_exp")?.value).toBe(exp)
@@ -81,7 +81,7 @@ test("A/B assignment: one sticky arm per experiment, hero renders the assigned a
   // Forced arm (e.g. from a shared link cookie) is respected.
   await context.addCookies([{ name: "gw_exp", value: "hero:B|cta:B", url: "http://localhost:3000" }])
   await page.goto("/")
-  await expect(page.locator("#hero-title")).toContainText("قولنا بتبيع إيه، وجو واصل يساعدك")
+  await expect(page.locator("#hero-title")).toContainText("قولنا بتبيع إيه، وجوميكسو يساعدك")
   await expect(page.locator("[data-cta=hero]")).toContainText("جهّز أول حملة ليك")
 })
 

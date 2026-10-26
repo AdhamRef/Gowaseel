@@ -1,4 +1,4 @@
-# Gowasel Phase 1 — AI-Assisted B2B Prospecting
+# Gomexo Phase 1 — AI-Assisted B2B Prospecting
 
 Source brief: "CLAUDE CODE — GOWASEL PHASE 1 TRANSFORMATION" (owner, 2026-10-21).
 Status legend: **Not started** · **In progress** · **Completed** · **Blocked**

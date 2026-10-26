@@ -1,4 +1,4 @@
-# Gowasel (جو واصل)
+# Gomexo (جوميكسو)
 
 Egypt-first **business discovery & opportunity research** SaaS. Two journeys share one data engine:
 

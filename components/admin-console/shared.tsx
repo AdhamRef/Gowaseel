@@ -170,7 +170,7 @@ export function NativeSelect({ id, value, onChange, children, disabled, ariaLabe
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full rounded-md border border-input bg-white px-2.5 text-sm text-foreground transition-colors hover:border-[#d3d3cf] focus-visible:border-focus/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 disabled:cursor-not-allowed disabled:opacity-50"
+      className="h-9 w-full rounded-md border border-input bg-white px-2.5 text-sm text-foreground transition-colors hover:border-[#CBD5E1] focus-visible:border-focus/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </select>

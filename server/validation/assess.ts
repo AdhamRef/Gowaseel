@@ -1,5 +1,6 @@
 import { normalizeName } from "../normalize/arabic"
 import { containsAny } from "../discovery/filters"
+import { categoryRelation } from "../taxonomy/categories"
 import type { OperatingStatus } from "./status"
 import type { ReviewCheckStatus } from "./reviews"
 import { WEBSITE_UNUSABLE, type WebsiteStatus } from "./website"
@@ -233,6 +234,8 @@ export interface MatchInput {
 
 export interface MatchQuery {
   categoryKey: string | null
+  /** All targeted types (2+); a business matching any of them matches. */
+  categoryKeys?: string[] | null
   governorateKey: string
   cityKey: string | null
   districtKey: string | null
@@ -258,13 +261,19 @@ function areaPart(requested: string | null, actual: string | null, full: number,
 export function assessMatch(b: MatchInput, q: MatchQuery): MatchAssessment {
   const reasons: string[] = []
   let category: number
-  if (!q.categoryKey) category = 40
+  const targets = q.categoryKeys?.length ? q.categoryKeys : q.categoryKey ? [q.categoryKey] : []
+  const rels = targets.map((k) => (b.categoryKey === k ? "same" : categoryRelation(b.categoryKey, k)))
+  if (!targets.length) category = 40
   else if (b.categoryFromQuery) {
     category = 25
     reasons.push("CATEGORY_FROM_SEARCH")
-  } else if (b.categoryKey === q.categoryKey) {
+  } else if (rels.some((r) => r === "same" || r === "parent")) {
+    // A narrower or broader type of the same thing (fast food ↔ restaurants) is a match.
     category = 40
     reasons.push("CATEGORY_MATCH")
+  } else if (rels.includes("group")) {
+    category = 25
+    reasons.push("CATEGORY_RELATED")
   } else {
     category = 5
     reasons.push("CATEGORY_DIFFERENT")

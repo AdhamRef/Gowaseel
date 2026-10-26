@@ -25,7 +25,7 @@ export function AuthLayout({ children, trust = true }: { children: ReactNode; tr
         <div className="mt-8 w-full max-w-[25rem]">{children}</div>
 
         {trust ? (
-          <ul className="mt-10 grid w-full max-w-[25rem] gap-2.5 sm:max-w-[40rem] sm:grid-cols-3 sm:gap-4" aria-label="ليه جو واصل">
+          <ul className="mt-10 grid w-full max-w-[25rem] gap-2.5 sm:max-w-[40rem] sm:grid-cols-3 sm:gap-4" aria-label="ليه جوميكسو">
             {TRUST.map((t) => (
               <li key={t.text} className="flex items-center gap-2 text-[0.8125rem] leading-5 text-muted-foreground">
                 <HueDot hue={t.hue} icon={t.icon} size="sm" />
@@ -36,8 +36,8 @@ export function AuthLayout({ children, trust = true }: { children: ReactNode; tr
         ) : null}
       </main>
 
-      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-6 text-xs text-[#5c5c57]">
-        <span>© جو واصل</span>
+      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-6 text-xs text-[#4B5567]">
+        <span>© جوميكسو</span>
         <Link href="/" className="hover:text-foreground">الموقع الرئيسي</Link>
         <Link href="/terms" className="hover:text-foreground">الشروط</Link>
         <Link href="/privacy" className="hover:text-foreground">الخصوصية</Link>
@@ -60,7 +60,7 @@ export function AuthBackdrop() {
 /** The white card that holds an auth form. */
 export function AuthCard({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("card-sheen rounded-xl border border-border bg-white p-6 shadow-[0_1px_2px_rgba(24,24,27,0.05),0_24px_56px_-28px_rgba(24,24,27,0.22)] sm:p-8", className)}>
+    <div className={cn("card-sheen rounded-xl border border-border bg-white p-6 shadow-[0_1px_2px_rgba(16,24,39,0.05),0_24px_56px_-28px_rgba(16,24,39,0.22)] sm:p-8", className)}>
       {children}
     </div>
   )
@@ -79,7 +79,7 @@ export function AuthHeading({ title, description }: { title: string; description
 /** "or" divider between social and email sign-in. */
 export function AuthDivider({ label = "أو" }: { label?: string }) {
   return (
-    <div className="relative my-5 text-center text-xs text-[#5c5c57]">
+    <div className="relative my-5 text-center text-xs text-[#4B5567]">
       <span className="absolute inset-x-0 top-1/2 border-t border-border" aria-hidden />
       <span className="relative bg-white px-3">{label}</span>
     </div>

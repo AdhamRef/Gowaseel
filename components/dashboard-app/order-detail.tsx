@@ -139,7 +139,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <p className="mt-1 text-sm text-muted-foreground">{S.AWAITING_TRANSFER.body}</p>
               {resume ? (
                 <p className="mt-3 flex items-center gap-2 text-sm text-foreground">
-                  <Target className="h-4 w-4 shrink-0 text-[#C2185B]" aria-hidden /> {PAYMENT.forCampaign(resume.label)} — {PAYMENT.afterApproval}
+                  <Target className="h-4 w-4 shrink-0 text-[#0A6B66]" aria-hidden /> {PAYMENT.forCampaign(resume.label)} — {PAYMENT.afterApproval}
                 </p>
               ) : null}
             </div>
@@ -274,7 +274,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             </Panel>
           ) : null}
 
-          <div className="relative isolate overflow-hidden rounded-xl border border-border bg-[#fafaf9] p-4">
+          <div className="relative isolate overflow-hidden rounded-xl border border-border bg-[#F8FAFC] p-4">
             <div aria-hidden className="bg-dots mask-radial pointer-events-none absolute -end-6 -top-6 -z-10 h-32 w-40 opacity-70" />
             <HueDot hue="slate" icon={<LifeBuoy aria-hidden />} size="sm" />
             <p className="mt-3 text-sm font-semibold text-foreground">محتاج مساعدة؟</p>
@@ -352,7 +352,7 @@ function ProofForm({ orderId, onDone }: { orderId: string; onDone: () => void })
       <form onSubmit={submit} className="space-y-4" noValidate>
         <label
           htmlFor="proof-file"
-          className="relative isolate flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-dashed border-input bg-[#fafaf9] px-6 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-focus/40 hover:border-[#bcbcb7] hover:bg-muted/70"
+          className="relative isolate flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-dashed border-input bg-[#F8FAFC] px-6 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-focus/40 hover:border-[#A9B4C4] hover:bg-muted/70"
         >
           <span aria-hidden className="bg-dots mask-radial pointer-events-none absolute inset-0 -z-10 opacity-60" />
           <HueDot hue="blue" icon={<ImageUp aria-hidden />} />

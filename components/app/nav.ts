@@ -20,6 +20,7 @@ import {
   UserSearch,
   Users,
   Gauge,
+  GitMerge,
   type LucideIcon,
 } from "lucide-react"
 import type { Hue } from "@/components/kit"
@@ -32,6 +33,8 @@ export interface NavLink {
   /** Other path prefixes that should highlight this item. */
   alsoActive?: string[]
   badgeKey?: "pendingPayments" | "unread"
+  /** Shown only when the customer has this access (admin-granted). */
+  requires?: "dataCenter"
 }
 
 export interface NavGroup {
@@ -53,6 +56,7 @@ export const USER_NAV: NavGroup[] = [
       { href: "/dashboard/jobs", label: "الحملات", icon: Table2, alsoActive: ["/dashboard/results", "/dashboard/campaigns"] },
       { href: "/dashboard/prospects", label: "العملاء المحفوظين", icon: Star },
       { href: "/dashboard/lists", label: "القوائم", icon: Bookmark },
+      { href: "/dashboard/data-center", label: "مركز البيانات", icon: Database, requires: "dataCenter" },
     ],
   },
   {
@@ -87,10 +91,11 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     title: "البيانات",
     items: [
+      { href: "/admin/data-center", label: "مركز البيانات", icon: Database },
       { href: "/admin/providers", label: "مصادر البيانات", icon: Plug },
       { href: "/admin/provider-costs", label: "التكاليف والهوامش", icon: BarChart3 },
       { href: "/admin/ai", label: "الذكاء الاصطناعي", icon: Sparkles },
-      { href: "/admin/data", label: "جودة البيانات", icon: Database },
+      { href: "/admin/data", label: "جودة البيانات", icon: GitMerge },
       { href: "/admin/quality", label: "جودة الشركات والمعايرة", icon: Gauge },
     ],
   },

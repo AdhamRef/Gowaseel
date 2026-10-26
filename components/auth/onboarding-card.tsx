@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { api, ApiError } from "@/lib/client/api"
 import { cn } from "@/lib/utils"
-import { CATEGORIES } from "@/server/taxonomy/categories"
+import { BusinessTypePicker } from "@/components/inputs/business-type-picker"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
 import type { Journey } from "./journey-picker"
 
@@ -37,7 +37,8 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
   const { update } = useSession()
   const [step, setStep] = useState(0)
   const [journey, setJourney] = useState<Journey | null>(null)
-  const [categoryKey, setCategoryKey] = useState(ANY)
+  const [categoryKey, setCategoryKey] = useState<string | null>(null)
+  const [customType, setCustomType] = useState("")
   const [governorateKey, setGovernorateKey] = useState(ANY)
   const [accept, setAccept] = useState(termsAccepted)
   const [error, setError] = useState<string | null>(null)
@@ -56,7 +57,8 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
       let target = callbackUrl
       if (!target) {
         const q = new URLSearchParams({ intent: journey, welcome: "1" })
-        if (categoryKey !== ANY) q.set("category", categoryKey)
+        if (categoryKey) q.set("category", categoryKey)
+        else if (customType.trim()) q.set("keywords", customType.trim())
         if (governorateKey !== ANY) q.set("gov", governorateKey)
         target = `/dashboard/campaigns/new?${q.toString()}`
       }
@@ -115,7 +117,7 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
                       }}
                       className={cn(
                         "card-sheen relative flex w-full flex-col items-start gap-4 rounded-xl border bg-white p-5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40",
-                        on ? "border-gradient border-transparent shadow-[0_1px_2px_rgba(24,24,27,0.05),0_20px_44px_-24px_rgba(24,24,27,0.24)]" : "hover-gradient border-border",
+                        on ? "border-gradient border-transparent shadow-[0_1px_2px_rgba(16,24,39,0.05),0_20px_44px_-24px_rgba(16,24,39,0.24)]" : "hover-gradient border-border",
                       )}
                     >
                       <HueDot hue={j.hue} icon={j.icon} size="lg" />
@@ -127,7 +129,7 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
                         aria-hidden
                         className={cn(
                           "absolute left-4 top-4 z-10 flex h-5 w-5 items-center justify-center rounded-full border",
-                          on ? "border-foreground bg-foreground text-white" : "border-input bg-white",
+                          on ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-input bg-white",
                         )}
                       >
                         {on ? <Check className="h-3 w-3" /> : null}
@@ -159,19 +161,16 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
                     <HueDot hue="amber" icon={<Tag aria-hidden />} size="sm" />
                     <Label htmlFor="ob-category" className="text-[0.8125rem]">{isBiz ? "نوع النشاط" : "مجال الجهات"}</Label>
                   </div>
-                  <Select value={categoryKey} onValueChange={setCategoryKey}>
-                    <SelectTrigger id="ob-category" className="w-full">
-                      <SelectValue placeholder="اختار تصنيف" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ANY}>هحدد بعدين</SelectItem>
-                      {CATEGORIES.map((c) => (
-                        <SelectItem key={c.key} value={c.key}>
-                          {c.ar}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <BusinessTypePicker
+                    id="ob-category"
+                    categoryKey={categoryKey}
+                    customText={customType}
+                    onChange={(v) => {
+                      setCategoryKey(v.categoryKey)
+                      setCustomType(v.customText)
+                    }}
+                    triggerClassName="h-12"
+                  />
                 </div>
                 <div className="card-sheen rounded-xl border border-border bg-white p-4">
                   <div className="mb-3 flex items-center gap-2">
@@ -219,7 +218,7 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
 
           {step === 2 ? (
             <section aria-labelledby="ob-2" className="text-center">
-              <span className="inline-flex rounded-[0.75rem] bg-white p-1 shadow-[0_1px_2px_rgba(24,24,27,0.06),0_0_0_1px_rgba(24,24,27,0.06)]">
+              <span className="inline-flex rounded-[0.75rem] bg-white p-1 shadow-[0_1px_2px_rgba(16,24,39,0.06),0_0_0_1px_rgba(16,24,39,0.06)]">
                 <HueDot hue="emerald" icon={<Check aria-hidden />} size="lg" />
               </span>
               <h1 id="ob-2" className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">كله جاهز</h1>

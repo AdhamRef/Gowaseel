@@ -70,7 +70,7 @@ const Partners = () => {
         <motion.div className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-gray-600 text-center px-4">
           شركات اعتمدت على{" "}
           <span className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold bg-gradient-to-l from-[#EA2264] to-[#0D1164] bg-clip-text text-transparent">
-            جو واصل
+            جوميكسو
           </span>{" "}
           لتنمية مبيعاتها
         </motion.div>

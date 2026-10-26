@@ -237,7 +237,7 @@ export function ProviderEditDialog({
               </Field>
               {numInput("fxRateToEgp", "سعر الصرف لـ ج.م", { step: "any", min: 0, hint: "تغيير أكتر من 20٪ محتاج تأكيد" })}
             </div>
-            <p className="rounded-md bg-[#fafaf9] px-3 py-2 text-[0.8125rem] text-foreground">
+            <p className="rounded-md bg-[#F8FAFC] px-3 py-2 text-[0.8125rem] text-foreground">
               تقدير صفحة واحدة ({pageLimit} سجل خام): <strong>{egp(pageEgp)}</strong> <EstimateTag />
             </p>
             {external && pageEgp <= 0 ? <Note tone="warning">مصدر خارجي بمعادلة تكلفة صفر هيبقى غير مؤهل (COST_MODEL_NOT_SET).</Note> : null}

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
-import { CATEGORIES } from "@/server/taxonomy/categories"
+import { BusinessTypeMultiPicker } from "@/components/inputs/business-type-picker"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
 import { errorMessage, type BusinessProfile } from "./shared"
 
@@ -76,7 +76,7 @@ function Chips({ options, value, onChange, label }: { options: { key: string; ar
             onClick={() => onChange(on ? value.filter((v) => v !== o.key) : [...value, o.key])}
             className={cn(
               "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[0.8125rem] transition-colors",
-              on ? "border-foreground bg-foreground text-white" : "border-border bg-white text-foreground hover:bg-[#fafaf9]",
+              on ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-border bg-white text-foreground hover:bg-[#F8FAFC]",
             )}
           >
             {on ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
@@ -119,7 +119,7 @@ function ServicesInput({ value, onChange }: { value: string[]; onChange: (v: str
       {value.length ? (
         <ul className="flex flex-wrap gap-1.5">
           {value.map((s) => (
-            <li key={s} className="inline-flex h-7 items-center gap-1 rounded-full bg-[#f1f1ef] px-2.5 text-[0.8125rem]">
+            <li key={s} className="inline-flex h-7 items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 text-[0.8125rem]">
               {s}
               <button type="button" aria-label={`شيل ${s}`} onClick={() => onChange(value.filter((v) => v !== s))} className="rounded-full p-0.5 text-muted-foreground hover:text-foreground">
                 <X className="h-3 w-3" aria-hidden />
@@ -244,8 +244,8 @@ export function ProfileWizard({
             <Q label="مين الشركات اللي تحب تشتغل معاها؟" htmlFor="idealCustomers" hint="اوصف عميلك المثالي بكلامك.">
               <Textarea id="idealCustomers" rows={3} maxLength={800} placeholder="مثال: محلات الإلكترونيات والموبايلات اللي عندها مخزن" value={d.idealCustomers} onChange={(e) => set("idealCustomers", e.target.value)} />
             </Q>
-            <Q label="أنواع الأنشطة اللي بتستهدفها">
-              <Chips label="أنواع الأنشطة" options={CATEGORIES} value={d.targetCategories} onChange={(v) => set("targetCategories", v)} />
+            <Q label="أنواع الأنشطة اللي بتستهدفها" htmlFor="target-types" hint="دوّر واختار لحد ١٠ أنواع — بتظهرلك في أول القايمة لما تعمل حملة.">
+              <BusinessTypeMultiPicker id="target-types" value={d.targetCategories} onChange={(v) => set("targetCategories", v)} max={10} />
             </Q>
           </>
         ) : null}

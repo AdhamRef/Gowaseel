@@ -81,7 +81,7 @@ export function DataConsole() {
 
 function BizCard({ title, b }: { title: string; b?: Biz }) {
   return (
-    <div className="flex-1 rounded-lg border border-border bg-[#fafaf9] p-3 text-[0.8125rem]">
+    <div className="flex-1 rounded-lg border border-border bg-[#F8FAFC] p-3 text-[0.8125rem]">
       <p className="mb-1 text-xs font-medium text-muted-foreground">{title}</p>
       {!b ? (
         <p className="text-muted-foreground">السجل مش موجود (ممكن اتمسح).</p>
@@ -349,7 +349,7 @@ function LicensedImport({ onDone }: { onDone: () => void }) {
           </div>
         </div>
 
-        <aside className="rounded-md border border-border bg-[#fafaf9] p-3 text-[0.8125rem]">
+        <aside className="rounded-md border border-border bg-[#F8FAFC] p-3 text-[0.8125rem]">
           <p className="mb-2 font-medium text-foreground">أعمدة الـ CSV المتوقعة (الصف الأول عناوين):</p>
           <ul className="grid gap-1.5">
             {HEADERS.map(([en, ar]) => (

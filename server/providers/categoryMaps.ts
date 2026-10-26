@@ -1,5 +1,5 @@
 /**
- * Gowasel category → open-data vocabularies.
+ * Gomexo category → open-data vocabularies.
  *  - OSM: Overpass tag selectors (https://wiki.openstreetmap.org/wiki/Map_features)
  *  - Geoapify: Places API category keys (https://apidocs.geoapify.com/docs/places/)
  * Keys must match server/taxonomy/categories.ts.

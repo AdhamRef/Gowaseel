@@ -1,4 +1,4 @@
-# جو واصل — Conversion Transformation: Final Report
+# جوميكسو — Conversion Transformation: Final Report
 
 Spec: `docs/GOWASEL_CONVERSION_MASTER_SPEC.md` (§20) · Plan: `IMPLEMENTATION_PLAN.md` · Log: `PROGRESS.md` · Strategy: `GOWASEL_CONVERSION_TRANSFORMATION.md`
 Date: 2026-10-22 · Goal metric: **approved paid customers** (not sign-ups).
@@ -247,7 +247,7 @@ Both are already wired: the middleware assigns the `gw_exp` cookie, and every ev
 
 | | Experiment A — hero positioning (`/` only) | Experiment B — primary CTA (`/` + landing pages) |
 |---|---|---|
-| Arms | A: problem → outcome («بدل ما تفضل تدور على عملاء… اعرف مين ممكن تبدأ معاهم البيع.») vs B: how it works («قولنا بتبيع إيه، وجو واصل يساعدك تلاقي شركات تستهدفها وتبدأ معاها الكلام.») | A: «ابدأ دوّر على عملاء محتملين» vs B: «جهّز أول حملة ليك» |
+| Arms | A: problem → outcome («بدل ما تفضل تدور على عملاء… اعرف مين ممكن تبدأ معاهم البيع.») vs B: how it works («قولنا بتبيع إيه، وجوميكسو يساعدك تلاقي شركات تستهدفها وتبدأ معاها الكلام.») | A: «ابدأ دوّر على عملاء محتملين» vs B: «جهّز أول حملة ليك» |
 | Primary metric | approved paid customers per landing visitor | approved paid customers per landing visitor |
 | Guardrails | `campaign_configured` rate, `preview_viewed` | CTA click rate, `/start` completion |
 | Decision rule | ≥30 approved customers per arm (the report flags smaller samples), run ≥2 full weeks to cover weekday cycles | same |

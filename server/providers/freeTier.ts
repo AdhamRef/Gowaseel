@@ -6,7 +6,7 @@ import type { CostModel, DiscoveryProvider, FreeQuota } from "./types"
  * "Free mode": a FREE or FREE_TIER adapter with no cost model configured.
  *
  * In free mode the provider is allowed to run without spend caps, because
- * Gowasel itself guarantees it never leaves the vendor's free allowance:
+ * Gomexo itself guarantees it never leaves the vendor's free allowance:
  * before every call the worker checks the recorded usage against the
  * provider's free quota and stops (falling back to the next source) when
  * the next call could exceed it. Configuring a price in /admin/provider-costs

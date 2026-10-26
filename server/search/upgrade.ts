@@ -89,7 +89,7 @@ export async function upgradePreview(userId: string, jobId: string, requested: n
     next = await createSearchJob(
       userId,
       {
-        intent: q.intent, mode: "PAID", categoryKey: q.categoryKey, keywords: q.keywords, governorateKey: q.governorateKey,
+        intent: q.intent, mode: "PAID", categoryKey: q.categoryKey, categoryKeys: q.categoryKeys ?? null, keywords: q.keywords, searchTerms: q.searchTerms ?? null, governorateKey: q.governorateKey,
         cityKey: q.cityKey, districtKey: q.districtKey, requestedCount: plan.remaining, requirePhone: q.requirePhone, requireWebsite: q.requireWebsite,
         filters: q.filters ?? null,
       },

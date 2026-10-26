@@ -18,7 +18,7 @@ export const exportRequestSchema = z.object({ format: z.enum(["CSV", "XLSX"]).de
 
 const HEADERS = [
   "الاسم", "التصنيف", "المنطقة", "العنوان", "التليفون", "الموقع", "الإيميل", "المصدر", "تاريخ الجلب من المصدر", "تاريخ التسليم",
-  // Gowasel's three separate validation scores (rules, not probabilities).
+  // Gomexo's three separate validation scores (rules, not probabilities).
   "الثقة إن النشاط شغال", "مجموعة الثقة", "المطابقة للاستهداف (من 100)", "قابلية التواصل (من 100)",
   "الفرصة المقترحة", "ليه الشركة دي", "الخدمة المقترحة", "رسالة واتساب مقترحة", "تصنيف الأدلة", "حالة التواصل", "بيانات تجريبية",
 ]
@@ -105,7 +105,7 @@ export async function createExport(userId: string, source: { jobId?: string; lis
       can(b.id, "website", b.website) ? b.website ?? "" : "",
       b.emails.filter((e) => can(b.id, "email", e)).join(" | "),
       sourceLabel(b.primarySource),
-      // When Gowasel fetched the record — not a verification of the business.
+      // When Gomexo fetched the record — not a verification of the business.
       b.lastCheckedAt.toISOString().slice(0, 10),
       r.deliveredAt.toISOString().slice(0, 10),
       r.activityConfidence ? ACTIVITY_LABEL[r.activityConfidence]?.label ?? r.activityConfidence : "",
@@ -130,7 +130,7 @@ export async function createExport(userId: string, source: { jobId?: string; lis
     body = Buffer.from(toCsv(HEADERS, rows), "utf8")
   } else {
     const wb = new ExcelJS.Workbook()
-    const ws = wb.addWorksheet("Gowasel", { views: [{ rightToLeft: true }] })
+    const ws = wb.addWorksheet("Gomexo", { views: [{ rightToLeft: true }] })
     ws.addRow(HEADERS)
     for (const row of rows) ws.addRow(row.map(guardFormula))
     ws.getRow(1).font = { bold: true }

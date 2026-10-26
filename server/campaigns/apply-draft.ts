@@ -6,9 +6,10 @@ import { writeAudit } from "../audit"
 import { getConfig } from "../config/adminConfig"
 import { ensureWallet } from "../credits/wallet"
 import { createProfile, listProfiles } from "../profiles/service"
-import { getCategory } from "../taxonomy/categories"
+import { MAX_TYPES, getCategory } from "../taxonomy/categories"
 import { getCity, getGovernorate } from "../taxonomy/geo"
 import { createSearchJob } from "../search/service"
+import { MAX_SEARCH_TERMS, canonicalTerms } from "../search/query"
 import { logger } from "../logger"
 import { getPublicCapabilities } from "../public/capabilities"
 
@@ -25,7 +26,9 @@ export const applyDraftSchema = z.object({
   businessName: z.string().trim().max(120).optional().nullable(),
   seller: z.string().trim().max(80).optional().nullable(),
   categoryKey: z.string().max(64).optional().nullable(),
+  categoryKeys: z.array(z.string().max(64)).max(MAX_TYPES).optional().nullable(),
   keywords: z.string().trim().max(120).optional().nullable(),
+  terms: z.array(z.string().trim().min(2).max(60)).max(MAX_SEARCH_TERMS).optional().nullable(),
   governorateKey: z.string().max(64),
   cityKey: z.string().max(64).optional().nullable(),
   count: z.coerce.number().int().min(1).max(1000).optional().nullable(),
@@ -54,7 +57,9 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ")
 
 export async function applyCampaignDraft(userId: string, input: unknown, ctx: { ip?: string | null } = {}): Promise<ApplyDraftResult> {
   const d = applyDraftSchema.parse(input)
-  const categoryKey = d.categoryKey && getCategory(d.categoryKey) ? d.categoryKey : null
+  const types = [...new Set([d.categoryKey, ...(d.categoryKeys ?? [])].filter((k): k is string => !!k && !!getCategory(k)))].slice(0, MAX_TYPES)
+  const categoryKey = types[0] ?? null
+  const categoryKeys = types.length > 1 ? types : null
   const keywords = d.keywords?.trim() || null
   if (!categoryKey && !(keywords && keywords.length >= 2)) throw new AppError("VALIDATION_FAILED", "اختار نوع الشركات اللي بتستهدفها")
   if (!getGovernorate(d.governorateKey)) throw new AppError("VALIDATION_FAILED", "المحافظة غير معروفة")
@@ -81,7 +86,8 @@ export async function applyCampaignDraft(userId: string, input: unknown, ctx: { 
   let profile = profiles.find((p) => norm(p.mainOffer) === offer) ?? null
   const profileReused = !!profile
   if (profile) {
-    const targetCategories = categoryKey && !profile.targetCategories.includes(categoryKey) ? [...profile.targetCategories, categoryKey].slice(0, 10) : profile.targetCategories
+    const missing = types.filter((k) => !profile!.targetCategories.includes(k))
+    const targetCategories = missing.length ? [...profile.targetCategories, ...missing].slice(0, 10) : profile.targetCategories
     const targetGovernorates = !profile.targetGovernorates.includes(d.governorateKey) ? [...profile.targetGovernorates, d.governorateKey].slice(0, 27) : profile.targetGovernorates
     if (targetCategories !== profile.targetCategories || targetGovernorates !== profile.targetGovernorates) {
       profile = await prisma.businessProfile.update({ where: { id: profile.id }, data: { targetCategories, targetGovernorates } })
@@ -94,7 +100,7 @@ export async function applyCampaignDraft(userId: string, input: unknown, ctx: { 
       mainOffer: offer,
       idealCustomers: keywords,
       services: [],
-      targetCategories: categoryKey ? [categoryKey] : [],
+      targetCategories: types,
       targetGovernorates: [d.governorateKey],
       targetCities: cityKey ? [cityKey] : [],
     })
@@ -104,7 +110,9 @@ export async function applyCampaignDraft(userId: string, input: unknown, ctx: { 
   const [wallet, cfg] = await Promise.all([ensureWallet(userId), getConfig("search")])
   const trialRemaining = Math.max(0, cfg.trialPreviewLimit - wallet.trialPreviewsUsed)
   // Same draft → same preview (refresh, second tab): the key is the profile + targeting.
-  const target = createHash("sha256").update([categoryKey, keywords, d.governorateKey, cityKey].join("|")).digest("hex").slice(0, 12)
+  const terms = canonicalTerms(d.terms)
+  // Keywords only join the key when given, so drafts saved before keywords keep their preview.
+  const target = createHash("sha256").update([categoryKey, keywords, d.governorateKey, cityKey, ...(terms ? [terms.join(",")] : []), ...(categoryKeys ? [categoryKeys.join(",")] : [])].join("|")).digest("hex").slice(0, 12)
   const trialKey = `trial_${profile.id}_${target}`
   const earlier = await prisma.searchJob.findUnique({ where: { idempotencyKey: `${userId}:${trialKey}` }, select: { id: true } })
   let mode: ApplyDraftResult["mode"] = earlier || (wallet.availableCredits < 1 && trialRemaining > 0) ? "PREVIEW" : "AI_PROSPECTING"
@@ -116,7 +124,7 @@ export async function applyCampaignDraft(userId: string, input: unknown, ctx: { 
     try {
       const job = await createSearchJob(
         userId,
-        { intent: "BUSINESS", mode: "PREVIEW", categoryKey, keywords, governorateKey: d.governorateKey, cityKey, requestedCount: trialRemaining, requirePhone: true },
+        { intent: "BUSINESS", mode: "PREVIEW", categoryKey, categoryKeys, keywords, searchTerms: terms, governorateKey: d.governorateKey, cityKey, requestedCount: trialRemaining, requirePhone: true },
         trialKey,
         { productMode: "BASIC", businessProfileId: profile.id, offerOverride: offer, targetCount: d.count ?? null },
         ctx,
@@ -133,7 +141,9 @@ export async function applyCampaignDraft(userId: string, input: unknown, ctx: { 
   // The builder is the fallback (and "edit") path — it keeps the visitor's own campaign size.
   const qs = new URLSearchParams({ intent: "BUSINESS", mode, phone: "1", step: "how", from: "start", profile: profile.id, offer, gov: d.governorateKey })
   if (categoryKey) qs.set("category", categoryKey)
+  if (categoryKeys) qs.set("types", categoryKeys.join("|"))
   if (keywords) qs.set("keywords", keywords)
+  if (terms) qs.set("terms", terms.join("|"))
   if (cityKey) qs.set("city", cityKey)
   if (d.count) qs.set("count", String(d.count))
   else if (mode === "PREVIEW") qs.set("count", String(trialRemaining))

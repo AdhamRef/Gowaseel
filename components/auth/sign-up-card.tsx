@@ -150,7 +150,7 @@ export function SignUpCard({ googleEnabled, callbackUrl }: { googleEnabled: bool
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "اخفي كلمة السر" : "اظهر كلمة السر"}
-              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#9b9b96] hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#8592A6] hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -158,7 +158,7 @@ export function SignUpCard({ googleEnabled, callbackUrl }: { googleEnabled: bool
           <div className="flex items-center gap-2 pt-0.5">
             <div aria-hidden className="flex flex-1 gap-1">
               {[1, 2, 3].map((i) => (
-                <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", score >= i ? (score === 1 ? "bg-amber-400" : score === 2 ? "bg-emerald-400" : "bg-emerald-600") : "bg-[#ededea]")} />
+                <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", score >= i ? (score === 1 ? "bg-amber-400" : score === 2 ? "bg-emerald-400" : "bg-emerald-600") : "bg-[#E9EEF4]")} />
               ))}
             </div>
             <p id="pw-hint" className="text-xs text-muted-foreground">

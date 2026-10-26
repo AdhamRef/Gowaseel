@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { AlertTriangle, ChevronDown } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { HueDot, type Hue } from "@/components/kit"
@@ -19,7 +19,7 @@ import { SiteFooter } from "./site-footer"
 export const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1"
 
 /** Inline text link inside marketing copy. */
-export const textLink = `font-medium text-foreground underline decoration-[#cfcfca] underline-offset-4 hover:decoration-foreground ${focusRing}`
+export const textLink = `font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground ${focusRing}`
 
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
@@ -297,7 +297,7 @@ export function BenefitGrid({ items, cols = 2, className }: { items: Benefit[]; 
 export function CtaBand({ id, title, lead, children }: { id: string; title: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="bg-white px-4 py-20 sm:px-6 sm:py-28">
-      <div className="surface-ink relative isolate mx-auto max-w-6xl overflow-hidden rounded-2xl px-6 py-14 text-center shadow-[0_24px_60px_-30px_rgba(24,24,27,0.45)] sm:px-16 sm:py-20">
+      <div className="surface-ink relative isolate mx-auto max-w-6xl overflow-hidden rounded-2xl px-6 py-14 text-center shadow-[0_24px_60px_-30px_rgba(16,24,39,0.45)] sm:px-16 sm:py-20">
         <div aria-hidden className="bg-grid-lines-dark mask-radial pointer-events-none absolute inset-0 -z-10" />
         <h2 id={id} className="mx-auto max-w-2xl text-[1.75rem] font-bold leading-[1.2] tracking-tight text-white sm:text-[2.75rem]">
           {title}
@@ -338,36 +338,25 @@ export function NoteBox({ title, children, tone = "info" }: { title?: string; ch
   )
 }
 
-export function LegalDraftBanner() {
-  return (
-    <div role="note" className="flex items-start gap-3 rounded-xl border border-[#f3dfb6] bg-[#fefaf0] px-4 py-3 text-[#6e4709]">
-      <AlertTriangle className="mt-1 h-4 w-4 shrink-0" aria-hidden />
-      <div>
-        <p className="text-sm font-semibold">مسودة — لازم تتراجع قانونيًا في مصر قبل الاعتماد</p>
-        <p className="mt-1 text-[0.8125rem] leading-6">
-          النص ده نموذج مبدئي لتوضيح طريقة شغلنا، ومش استشارة قانونية. هيتعدّل بعد مراجعة محامي مختص بالقانون المصري (ومنه قانون حماية البيانات الشخصية رقم ١٥١ لسنة ٢٠٢٠).
-        </p>
-      </div>
-    </div>
-  )
-}
-
-const LEGAL_LINKS = [
+export const LEGAL_LINKS = [
   { href: "/terms", label: "الشروط والأحكام" },
   { href: "/privacy", label: "سياسة الخصوصية" },
+  { href: "/refund-policy", label: "الاسترجاع والإلغاء" },
+  { href: "/delivery-policy", label: "تقديم الخدمة" },
   { href: "/acceptable-use", label: "الاستخدام المقبول" },
+  { href: "/about", label: "مين إحنا" },
 ]
 
-export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
+export function LegalPage({ title, updated, children, eyebrow = "قانوني" }: { title: string; updated: string; children: ReactNode; eyebrow?: string }) {
   return (
     <PublicShell>
       <div className="relative isolate overflow-hidden border-b border-border bg-cream">
         <HeroBackdrop />
         <Container className="py-14 sm:py-20">
           <div className="animate-fade-up mx-auto max-w-[45rem]">
-            <Eyebrow>قانوني</Eyebrow>
+            <Eyebrow>{eyebrow}</Eyebrow>
             <h1 className="mt-3 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">{title}</h1>
-            <p className="mt-3 text-[0.8125rem] text-muted-foreground">آخر تحديث للمسودة: {updated}</p>
+            <p className="mt-3 text-[0.8125rem] text-muted-foreground">آخر تحديث: {updated}</p>
             <nav aria-label="صفحات قانونية" className="mt-6 flex flex-wrap gap-2">
               {LEGAL_LINKS.map((l) => (
                 <Link key={l.href} href={l.href} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-full")}>
@@ -380,8 +369,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
       </div>
       <Container className="py-12 sm:py-16">
         <div className="mx-auto max-w-[45rem]">
-          <LegalDraftBanner />
-          <div className="mt-10 space-y-10 text-[0.9375rem] leading-8 text-foreground/90">{children}</div>
+          <div className="space-y-10 text-[0.9375rem] leading-8 text-foreground/90">{children}</div>
         </div>
       </Container>
     </PublicShell>
@@ -394,7 +382,7 @@ export function LegalSection({ id, title, children }: { id: string; title: strin
       <h2 id={id} className="mb-3 text-xl font-bold tracking-tight text-foreground">
         {title}
       </h2>
-      <div className="space-y-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pr-5 [&_ul]:marker:text-[#bcbcb7]">{children}</div>
+      <div className="space-y-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pr-5 [&_ul]:marker:text-[#A9B4C4]">{children}</div>
     </section>
   )
 }

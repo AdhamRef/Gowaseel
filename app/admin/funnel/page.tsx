@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, type FormEvent } from "react"
+import { EXPERIMENTS, EXPERIMENT_LABELS, type ExperimentKey } from "@/lib/experiments"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { Banknote, Filter, Repeat, Target, Trash2, TrendingUp, Users } from "lucide-react"
@@ -92,9 +93,9 @@ export default function FunnelPage() {
             <Label htmlFor="f-exp">تجربة A/B</Label>
             <select id="f-exp" value={exp} onChange={(e) => setExp(e.target.value)} className="h-9 w-full rounded-md border border-input bg-white px-2 text-sm">
               <option value="">كل الزوار</option>
-              {["hero:A", "hero:B", "cta:A", "cta:B"].map((x) => (
+              {(Object.keys(EXPERIMENTS) as ExperimentKey[]).flatMap((k) => EXPERIMENTS[k].map((v) => `${k}:${v}`)).map((x) => (
                 <option key={x} value={x}>
-                  {x.startsWith("hero") ? "العنوان" : "الزرار"} — {x.split(":")[1]}
+                  {EXPERIMENT_LABELS[x.split(":")[0] as ExperimentKey]} — {x.split(":")[1]}
                 </option>
               ))}
             </select>
@@ -181,7 +182,7 @@ export default function FunnelPage() {
             <DataTable caption="نتايج التجارب" head={["التجربة", "النسخة", "صفحة هبوط", "ضغط الزرار", "حسابات", "دفعوا", "إيراد", "تحويل"]}>
               {r.byVariant.map((v) => (
                 <tr key={`${v.experiment}:${v.variant}`}>
-                  <td>{v.experiment === "hero" ? "A — العنوان" : "B — الزرار"}</td>
+                  <td>{EXPERIMENT_LABELS[v.experiment as ExperimentKey] ?? v.experiment}</td>
                   <td className="font-semibold">{v.variant}</td>
                   <td className="tabular-nums">{formatNumber(v.landing)}</td>
                   <td className="tabular-nums">{formatNumber(v.ctaClicks)}</td>

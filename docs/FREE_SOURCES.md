@@ -4,7 +4,7 @@
 > SerpApi, Geoapify and OpenStreetMap are **retired** (kept installed nowhere; their stored records stay for purchase
 > history). See docs/OUTSCRAPER_MIGRATION.md. The rest of this page is kept for history.
 
-Gowasel can discover businesses from several sources that are free, or free up to a monthly/daily allowance.
+Gomexo can discover businesses from several sources that are free, or free up to a monthly/daily allowance.
 They run in **free mode**: as long as no price is configured for the source in `/admin/provider-costs`,
 the worker checks recorded usage before **every** call and stops using the source before the vendor's
 free allowance is used up, then continues with the next source in the routing chain. No money can be
@@ -15,7 +15,7 @@ Code: `server/providers/freeTier.ts` (guard), `server/providers/adapters/*` (sou
 
 ## The sources
 
-| Source (key) | Cost | Free allowance (vendor) | Gowasel free-mode quota | Key needed | Data rights (default) |
+| Source (key) | Cost | Free allowance (vendor) | Gomexo free-mode quota | Key needed | Data rights (default) |
 |---|---|---|---|---|---|
 | OpenStreetMap / Overpass (`osm_overpass`) | Free, open data | Public servers are shared: "<10,000 queries/day" in total; for regular automated use "divide by 100" | 100 requests/day | No | ODbL: display + export with attribution |
 | Geoapify Places (`geoapify`) | Free tier | 3,000 credits/day (1 credit per 20 places) | 550 requests/day (≤5 credits each) | `GEOAPIFY_API_KEY` | Display + cache (review export) |
@@ -37,7 +37,7 @@ business's own homepage — robots.txt-aware — for same-domain emails and soci
 
 - **OpenStreetMap / Overpass** — no key. Coverage of Egyptian businesses varies a lot by area and contact fields
   are often missing. The public Overpass servers are a community resource and *not* meant as a commercial
-  backend; Gowasel tries several public mirrors in turn (`OVERPASS_URL` can list your own, comma-separated).
+  backend; Gomexo tries several public mirrors in turn (`OVERPASS_URL` can list your own, comma-separated).
   For real volume, self-host Overpass and raise `PROVIDER_QUOTA_OSM_OVERPASS_PER_DAY`.
   ⚠️ During development (Oct 2026) the public servers were unreachable from the dev machine's network
   (TLS handshake blocked to overpass-api.de; queries timed out on the mirrors). Test from the production server.

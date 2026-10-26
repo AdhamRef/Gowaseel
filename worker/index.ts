@@ -1,5 +1,5 @@
 /**
- * Gowasel background worker — run as a SEPARATE long-lived Node process
+ * Gomexo background worker — run as a SEPARATE long-lived Node process
  * (`npm run worker`), never inside Next.js/serverless.
  *
  *  - BullMQ consumer for "search-jobs" when REDIS_URL is set

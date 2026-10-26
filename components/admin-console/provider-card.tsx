@@ -134,7 +134,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
             {p.permittedUses.length ? p.permittedUses.map((u) => USE_LABELS[u] ?? u).join("، ") : <span className="text-rose-700">مفيش</span>}
           </p>
           {p.rightsReviewedAt ? <p className="text-xs text-muted-foreground">آخر مراجعة: {formatDate(p.rightsReviewedAt)}</p> : null}
-          {p.rightsNotes ? <p className="whitespace-pre-wrap rounded-md border border-border bg-[#fafaf9] p-2 text-xs text-foreground">{p.rightsNotes}</p> : null}
+          {p.rightsNotes ? <p className="whitespace-pre-wrap rounded-md border border-border bg-[#F8FAFC] p-2 text-xs text-foreground">{p.rightsNotes}</p> : null}
           {row.adapter?.rightsSummary ? <p className="text-xs text-muted-foreground">ملخص الـ adapter: {row.adapter.rightsSummary}</p> : null}
           {row.adapter?.displayRestricted ? <p className="text-xs text-amber-800">شروط عرض مقيدة: مينفعش EXPORT أو REUSE (السيرفر بيمنعها).</p> : null}
           {row.adapter?.docsUrl ? (
@@ -151,7 +151,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
                 {row.credentials.map((c) => (
                   <li key={c.envVar} className="flex items-center gap-2 text-xs">
                     {c.present ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="موجود" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" aria-label="ناقص" />}
-                    <code className="rounded-md bg-[#f1f1ef] px-1.5 py-0.5 font-mono text-[0.6875rem]" dir="ltr">
+                    <code className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[0.6875rem]" dir="ltr">
                       {c.envVar}
                     </code>
                     <span dir="ltr" className="truncate font-mono text-[0.6875rem] text-muted-foreground">
@@ -344,7 +344,7 @@ function PricingBlock({ pricing }: { pricing: NonNullable<ProviderConsoleRow["pr
       <p className="text-xs leading-5 text-muted-foreground">
         {pricing.summary}{" "}
         {pricing.pricingUrl ? (
-          <a href={pricing.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-[#4338ca] hover:underline">
+          <a href={pricing.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-[#2B4FB5] hover:underline">
             صفحة الأسعار
           </a>
         ) : null}

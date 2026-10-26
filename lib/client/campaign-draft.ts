@@ -23,7 +23,11 @@ export interface CampaignDraft {
   /** Optional; used as the business-profile name (shown in openers). */
   businessName: string | null
   categoryKey: string | null
+  /** Every targeted type, main one first (null = just categoryKey). */
+  categoryKeys: string[] | null
   keywords: string | null
+  /** Google Maps search keywords picked on /start (null = the type's suggestions). */
+  terms: string[] | null
   governorateKey: string | null
   cityKey: string | null
   /** Campaign size chosen on the preview (companies). */
@@ -32,6 +36,16 @@ export interface CampaignDraft {
   step: number
   source: "home" | "landing" | "start"
   updatedAt: string
+}
+
+/** Max search keywords carried by a draft or a builder link (the server caps them again). */
+export const MAX_TERMS = 15
+
+/** Keywords from storage / a URL: strings of 2–60 chars, no "|" (the URL separator), max 15. */
+export function cleanTerms(v: unknown): string[] | null {
+  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split("|") : []
+  const out = list.filter((x): x is string => typeof x === "string").map((x) => x.replace(/[|\s]+/g, " ").trim().slice(0, 60)).filter((x) => x.length >= 2)
+  return out.length ? [...new Set(out)].slice(0, MAX_TERMS) : null
 }
 
 const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null)
@@ -55,6 +69,8 @@ export function normalizeDraft(raw: unknown, now = new Date()): CampaignDraft | 
     businessName: str(r.businessName, 120),
     categoryKey: str(r.categoryKey, 64),
     keywords: str(r.keywords, 120),
+    terms: cleanTerms(r.terms),
+    categoryKeys: Array.isArray(r.categoryKeys) ? [...new Set(r.categoryKeys.filter((k): k is string => typeof k === "string" && /^[a-z0-9-]{2,64}$/.test(k)))].slice(0, 5) : null,
     governorateKey: str(r.governorateKey, 64),
     cityKey: str(r.cityKey, 64),
     count,
@@ -64,11 +80,11 @@ export function normalizeDraft(raw: unknown, now = new Date()): CampaignDraft | 
   }
 }
 
-type DraftInput = Omit<CampaignDraft, "v" | "updatedAt" | "seller" | "businessName" | "count" | "step"> &
-  Partial<Pick<CampaignDraft, "seller" | "businessName" | "count" | "step">>
+type DraftInput = Omit<CampaignDraft, "v" | "updatedAt" | "seller" | "businessName" | "count" | "step" | "terms" | "categoryKeys"> &
+  Partial<Pick<CampaignDraft, "seller" | "businessName" | "count" | "step" | "terms" | "categoryKeys">>
 
 export function makeDraft(input: DraftInput, now = new Date()): CampaignDraft {
-  return normalizeDraft({ seller: null, businessName: null, count: null, step: 0, ...input, v: DRAFT_VERSION, updatedAt: now.toISOString() }, now)!
+  return normalizeDraft({ seller: null, businessName: null, count: null, step: 0, terms: null, categoryKeys: null, ...input, v: DRAFT_VERSION, updatedAt: now.toISOString() }, now)!
 }
 
 /** Enough answers to build a campaign (offer + who + where). */
@@ -115,11 +131,13 @@ export function clearDraft() {
 }
 
 /** Builder URL with the answers prefilled (validated again server-side by parseCampaignPrefill). */
-export function builderUrl(d: Pick<CampaignDraft, "offer" | "categoryKey" | "keywords" | "governorateKey" | "cityKey"> & { count?: number | null }) {
+export function builderUrl(d: Pick<CampaignDraft, "offer" | "categoryKey" | "keywords" | "governorateKey" | "cityKey"> & { terms?: string[] | null; categoryKeys?: string[] | null; count?: number | null }) {
   const qs = new URLSearchParams({ intent: "BUSINESS", mode: "AI_PROSPECTING", phone: "1" })
   if (d.offer) qs.set("offer", d.offer)
   if (d.categoryKey) qs.set("category", d.categoryKey)
   if (d.keywords) qs.set("keywords", d.keywords)
+  if (d.terms?.length) qs.set("terms", d.terms.join("|"))
+  if (d.categoryKeys && d.categoryKeys.length > 1) qs.set("types", d.categoryKeys.join("|"))
   if (d.governorateKey) qs.set("gov", d.governorateKey)
   if (d.cityKey) qs.set("city", d.cityKey)
   if (d.count) qs.set("count", String(d.count))

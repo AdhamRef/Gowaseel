@@ -1,4 +1,4 @@
-# Gowasel design system (2026)
+# Gomexo design system (2026)
 
 Calm, airy SaaS UI: light canvas `#F3F5FA`, floating white cards (`rounded-[22px]`, hairline border, soft navy shadow), generous spacing, one clear primary action per screen. Arabic RTL first, mobile first.
 

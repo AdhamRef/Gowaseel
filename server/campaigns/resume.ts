@@ -53,6 +53,10 @@ export interface BuilderState {
   offer: string | null
   categoryKey: string | null
   keywords: string | null
+  /** All targeted types, main one first (absent = just categoryKey). */
+  categoryKeys?: string[] | null
+  /** Google Maps search keywords, in search order (absent = the type's suggestions). */
+  searchTerms?: string[] | null
   governorateKey: string | null
   cityKey: string | null
   districtKey: string | null
@@ -75,7 +79,9 @@ export function builderLink(s: BuilderState, opts: { step: "how" | "review"; fro
   if (s.profileId) qs.set("profile", s.profileId)
   if (s.offer?.trim()) qs.set("offer", s.offer.trim())
   if (s.categoryKey) qs.set("category", s.categoryKey)
+  if (s.categoryKeys && s.categoryKeys.length > 1) qs.set("types", s.categoryKeys.join("|"))
   if (s.keywords?.trim()) qs.set("keywords", s.keywords.trim())
+  if (s.searchTerms?.length) qs.set("terms", s.searchTerms.map((t) => t.replace(/\|/g, " ")).join("|"))
   if (s.governorateKey) qs.set("gov", s.governorateKey)
   if (s.cityKey) qs.set("city", s.cityKey)
   if (s.districtKey) qs.set("district", s.districtKey)

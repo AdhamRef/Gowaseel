@@ -29,7 +29,7 @@ export function Header() {
               height={48} 
             />
             <span className="font-bold text-xl sm:text-2xl lg:text-3xl bg-gradient-to-tr from-[#0D1164] to-[#640D5F] bg-clip-text text-transparent">
-              جو واصل
+              جوميكسو
             </span>
           </Link>
         </motion.div>

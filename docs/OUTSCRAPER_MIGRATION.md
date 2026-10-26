@@ -42,7 +42,7 @@ credits are released.
 | Email / contact enrichment | **Unavailable** | Paid add-on; merged fields not documented — not offered. |
 | Source "business updated" date range | **Unavailable** | No such timestamp exists in the Maps search response. |
 
-Outscraper's server-side `filters` parameter only works with `language` omitted or `en`; Gowasel searches in
+Outscraper's server-side `filters` parameter only works with `language` omitted or `en`; Gomexo searches in
 Arabic, so filters are **local post-filters**. Excluded places are still billed by Outscraper, so a job with
 local filters fetches at most `postFilterMaxFactor` × the requested count (admin setting, default 3) and
 then ends with `FILTERS_TOO_STRICT`. Customers are only charged for delivered companies.

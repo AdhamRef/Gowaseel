@@ -29,8 +29,11 @@ export interface Illustration {
   industry: Industry | null
 }
 
-export function targetLabelOf(categoryKey: string | null, keywords: string | null) {
-  return CATEGORIES.find((c) => c.key === categoryKey)?.ar ?? (keywords?.trim() || "الشركات اللي بتستهدفها")
+export function targetLabelOf(categoryKey: string | null | (string | null)[], keywords: string | null) {
+  const keys = Array.isArray(categoryKey) ? categoryKey : [categoryKey]
+  const names = keys.map((k) => CATEGORIES.find((c) => c.key === k)?.ar).filter(Boolean)
+  const label = [...names, ...(names.length && keywords?.trim() ? [keywords.trim()] : [])].join(" + ")
+  return label || keywords?.trim() || "الشركات اللي بتستهدفها"
 }
 
 export function areaLabelOf(governorateKey: string | null) {

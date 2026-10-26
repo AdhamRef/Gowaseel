@@ -23,7 +23,7 @@ export function ResultsShowcase({ showExport, showAi, className }: { showExport:
       {/* App chrome */}
       <div className="flex items-center gap-3 border-b border-mk-line bg-mk-canvas/70 px-4 py-2.5 sm:px-5">
         <Image src="/GWLogo.png" alt="" width={22} height={22} className="shrink-0" style={{ width: 22, height: 22 }} />
-        <span className="text-sm font-bold text-mk-ink">جو واصل</span>
+        <span className="text-sm font-bold text-mk-ink">جوميكسو</span>
         <span aria-hidden className="h-4 w-px bg-mk-line" />
         <figcaption className="min-w-0 flex-1 truncate text-sm text-mk-body">{s.title}</figcaption>
         <ExampleBadge />
@@ -37,7 +37,7 @@ export function ResultsShowcase({ showExport, showAi, className }: { showExport:
           <ListPlus className="h-3.5 w-3.5" aria-hidden /> {s.save}
         </span>
         {showExport ? (
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-mk-ink px-2.5 py-1.5 text-xs font-semibold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-cta px-2.5 py-1.5 text-xs font-semibold text-white">
             <Download className="h-3.5 w-3.5" aria-hidden /> {s.export}
           </span>
         ) : null}

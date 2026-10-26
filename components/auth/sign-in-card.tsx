@@ -78,7 +78,7 @@ export function SignInCard({ googleEnabled, callbackUrl, notice }: { googleEnabl
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "اخفي كلمة السر" : "اظهر كلمة السر"}
-              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#9b9b96] hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#8592A6] hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>

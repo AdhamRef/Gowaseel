@@ -9,7 +9,20 @@ export const EXPERIMENTS = {
   hero: ["A", "B"],
   /** Experiment B — primary CTA wording (CTA_VARIANTS). */
   cta: ["A", "B"],
+  /**
+   * Experiment C — primary button colour: A = trust blue (#3B67D6),
+   * B = deep green (#0E837D, "go"/growth, stands out from the blue links).
+   * Applied before first paint by the inline script in app/layout.tsx.
+   */
+  color: ["A", "B"],
 } as const
+
+/** Admin labels (funnel report). */
+export const EXPERIMENT_LABELS: Record<keyof typeof EXPERIMENTS, string> = {
+  hero: "A — العنوان",
+  cta: "B — كلام الزرار",
+  color: "C — لون الزرار",
+}
 
 export type ExperimentKey = keyof typeof EXPERIMENTS
 export type Variants = { [K in ExperimentKey]: (typeof EXPERIMENTS)[K][number] }

@@ -99,7 +99,7 @@ function Lists() {
           <ul className="divide-y divide-border">
             {data.items.map((l) => (
               <li key={l.id}>
-                <Link href={`/dashboard/lists/${l.id}`} className={cn("group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#fafaf9]", focusRing)}>
+                <Link href={`/dashboard/lists/${l.id}`} className={cn("group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#F8FAFC]", focusRing)}>
                   <HueDot hue="emerald" icon={<Bookmark />} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[0.8125rem] font-medium text-foreground group-hover:underline">{l.name}</p>
@@ -108,7 +108,7 @@ function Lists() {
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                     <span className="font-medium text-foreground">{formatNumber(l.itemCount)}</span> شركة
                   </span>
-                  <ChevronLeft className="h-4 w-4 shrink-0 text-[#bcbcb7]" aria-hidden />
+                  <ChevronLeft className="h-4 w-4 shrink-0 text-[#A9B4C4]" aria-hidden />
                 </Link>
               </li>
             ))}

@@ -88,7 +88,7 @@ export const demoProvider: DiscoveryProvider = {
     supportsPaging: true,
     requiresCredentials: false,
     credentialEnvVars: [],
-    rightsSummary: "Fictitious generated data owned by Gowasel. Safe for development and demos. Must never be presented as real.",
+    rightsSummary: "Fictitious generated data owned by Gomexo. Safe for development and demos. Must never be presented as real.",
     defaultRights: {
       contentUses: ["DISPLAY", "EXPORT", "REUSE", "CACHE"],
       identifierUses: ["DISPLAY", "EXPORT", "REUSE", "CACHE"],

@@ -72,7 +72,7 @@ export function ResultsTips() {
   return (
     <section aria-labelledby="tips-title" className="relative border-b border-border bg-[#fbfaff] px-4 py-3 lg:px-5">
       <div className="flex items-start gap-3">
-        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#7c3aed]" aria-hidden />
+        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#3B67D6]" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 id="tips-title" className="text-[0.8125rem] font-bold text-foreground">
             <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="tips-list" className="inline-flex items-center gap-1 rounded-sm text-start">
@@ -121,7 +121,7 @@ export function PreviewUpgrade({ job }: { job: JobDetail }) {
   const { plan, wallet, nextJobId } = data
   const shown = formatNumber(plan.previewCompanies)
   const target = formatNumber(plan.targetCount)
-  const bar = "flex flex-wrap items-center gap-3 border-b border-[#e2e1fb] bg-[#f7f7fe] px-4 py-2.5 text-xs leading-5 text-[#2f2a7a] lg:px-5"
+  const bar = "flex flex-wrap items-center gap-3 border-b border-[#e2e1fb] bg-[#F7F9FC] px-4 py-2.5 text-xs leading-5 text-[#2B4FB5] lg:px-5"
 
   if (plan.previewCompanies === 0) {
     return nextJobId ? (

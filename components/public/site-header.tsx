@@ -12,7 +12,7 @@ import { HOME } from "@/content/copy"
 
 const NAV = HOME.nav.links
 
-const CTA = "inline-flex items-center justify-center rounded-lg bg-mk-plum font-bold text-white transition-colors hover:bg-mk-plum-deep"
+const CTA = "inline-flex items-center justify-center rounded-lg bg-cta font-bold text-white transition-colors hover:bg-cta-hover"
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
 
@@ -40,7 +40,7 @@ export function SiteHeader() {
     <header
       className={cn(
         "sticky top-0 z-40 border-b bg-white/85 backdrop-blur-md backdrop-saturate-150 transition-[background-color,border-color,box-shadow] supports-[backdrop-filter]:bg-white/75",
-        scrolled ? "border-border shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_8px_24px_-18px_rgba(24,24,27,0.25)]" : "border-transparent",
+        scrolled ? "border-border shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_8px_24px_-18px_rgba(16,24,39,0.25)]" : "border-transparent",
       )}
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:right-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-foreground focus:px-3 focus:py-1.5 focus:text-sm focus:text-white">

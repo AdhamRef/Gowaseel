@@ -176,7 +176,7 @@ async function writeEvidence(
     ...(nb.lat !== null && nb.lng !== null ? ([["coordinates", `${nb.lat},${nb.lng}`]] as [string, string][]) : []),
     ...nb.phones.map((p) => ["phone", p] as [string, string]),
     ...nb.emails.map((e) => ["email", e] as [string, string]),
-    // Source attributes, as the source reported them (not a Gowasel verification).
+    // Source attributes, as the source reported them (not a Gomexo verification).
     ...(nb.attributes.rating != null ? ([["source_rating", String(nb.attributes.rating)]] as [string, string][]) : []),
     ...(nb.attributes.reviewCount != null ? ([["source_review_count", String(nb.attributes.reviewCount)]] as [string, string][]) : []),
     ...(nb.attributes.businessStatus ? ([["source_business_status", nb.attributes.businessStatus]] as [string, string][]) : []),

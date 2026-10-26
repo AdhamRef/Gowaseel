@@ -122,7 +122,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
           name="topic"
           value={topic}
           onChange={(e) => setTopic(e.target.value as Topic)}
-          className="h-9 w-full rounded-md border border-input bg-white px-3 text-sm hover:border-[#d3d3cf] focus-visible:border-focus focus-visible:outline-none focus-visible:ring-[0.1875rem] focus-visible:ring-focus/20"
+          className="h-9 w-full rounded-md border border-input bg-white px-3 text-sm hover:border-[#CBD5E1] focus-visible:border-focus focus-visible:outline-none focus-visible:ring-[0.1875rem] focus-visible:ring-focus/20"
         >
           {TOPICS.map((t) => (
             <option key={t.value} value={t.value}>

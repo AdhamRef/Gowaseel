@@ -39,7 +39,7 @@ export interface FreeQuota {
 export interface ProviderPricing {
   model: PricingModel
   /**
-   * The allowance Gowasel stays under while the provider runs in "free
+   * The allowance Gomexo stays under while the provider runs in "free
    * mode" (no cost model configured). Set a little BELOW the vendor's
    * published limit; override per deployment with
    * PROVIDER_QUOTA_<KEY>_PER_DAY / _PER_MONTH.
@@ -76,7 +76,7 @@ export interface ProviderCapabilities {
   defaultRights: FieldRights
   /**
    * How each lead filter is honoured by this source: SERVER (sent to the API),
-   * LOCAL (applied by Gowasel after retrieval — extra records may be fetched),
+   * LOCAL (applied by Gomexo after retrieval — extra records may be fetched),
    * or UNSUPPORTED (refused, never pretended). Missing = UNSUPPORTED.
    */
   filterSupport?: Partial<Record<FilterKey, FilterSupport>>
@@ -95,7 +95,7 @@ export type FilterKey =
   | "sourceUpdatedRange"
   /** Newest-review-date check (Outscraper Google Maps Reviews). */
   | "reviewRecency"
-  /** Website reachability check (Gowasel's own SSRF-safe request). */
+  /** Website reachability check (Gomexo's own SSRF-safe request). */
   | "websiteCheck"
 
 /** Google-Maps-style business status, as returned by the source (null = not provided). */
@@ -103,7 +103,7 @@ export type BusinessStatus = "OPERATIONAL" | "CLOSED_TEMPORARILY" | "CLOSED_PERM
 
 /**
  * Optional source attributes. Values are the SOURCE's own data — not a
- * Gowasel verification. null/undefined means "unknown", never "bad".
+ * Gomexo verification. null/undefined means "unknown", never "bad".
  */
 export interface SourceAttributes {
   rating?: number | null

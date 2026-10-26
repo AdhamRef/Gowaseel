@@ -204,7 +204,7 @@ export function JobDetail({ id }: { id: string }) {
           <JobQualityPanel jobId={job.id} />
           <Panel title="نسخة المصادر الثابتة (snapshot)" description="الإعدادات اللي البحث ده اشتغل بيها وقت إنشائه — تعديلات المصادر بعد كده مش بتأثر عليه." padded={false}>
             {snap.policy ? (
-              <p className="border-b border-border bg-[#fafaf9] px-4 py-2 text-xs text-muted-foreground">
+              <p className="border-b border-border bg-[#F8FAFC] px-4 py-2 text-xs text-muted-foreground">
                 السياسة: نسخة {snap.policy.version} · الوضع <span className="font-mono">{snap.policy.mode}</span> · الكاش الأول: {snap.policy.useCacheFirst ? "أيوه" : "لا"} · الهامش المستهدف {snap.policy.targetGrossMarginPct}٪
                 {snap.createdAt ? ` · اتعملت ${formatDate(snap.createdAt)}` : ""}
                 {snap.isDemo ? " · تجريبي" : ""}
@@ -281,7 +281,7 @@ export function JobDetail({ id }: { id: string }) {
               <ol className="relative space-y-3 border-r border-border pr-4">
                 {events.map((e) => (
                   <li key={e.id} className="relative">
-                    <span className="absolute -right-[1.2813rem] top-1.5 h-2 w-2 rounded-full bg-[#bcbcb7] ring-2 ring-white" aria-hidden />
+                    <span className="absolute -right-[1.2813rem] top-1.5 h-2 w-2 rounded-full bg-[#A9B4C4] ring-2 ring-white" aria-hidden />
                     <p className="text-[0.8125rem] text-foreground">
                       <span dir="ltr" className="font-mono text-xs text-muted-foreground">
                         {e.type}
@@ -292,7 +292,7 @@ export function JobDetail({ id }: { id: string }) {
                     {e.data ? (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">البيانات</summary>
-                        <pre dir="ltr" className="mt-1 overflow-x-auto rounded-md border border-border bg-[#fafaf9] p-2 text-left font-mono text-[0.6875rem]">
+                        <pre dir="ltr" className="mt-1 overflow-x-auto rounded-md border border-border bg-[#F8FAFC] p-2 text-left font-mono text-[0.6875rem]">
                           {JSON.stringify(e.data, null, 2)}
                         </pre>
                       </details>

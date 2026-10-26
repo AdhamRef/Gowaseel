@@ -60,7 +60,7 @@ function primaryOf(snap: ProviderSnapshot) {
 
 /**
  * How each filter / research-depth option is honoured for this request: the
- * source adapter's declared support, plus Gowasel's own optional checks
+ * source adapter's declared support, plus Gomexo's own optional checks
  * (available only when an admin enabled them; review recency also needs
  * Outscraper as the primary, since it reads Outscraper's reviews endpoint).
  */
@@ -403,7 +403,7 @@ export async function retrySearchJob(userId: string, jobId: string, clientKey: s
   return createSearchJob(
     userId,
     {
-      intent: f.intent, mode: job.mode, categoryKey: f.categoryKey, keywords: f.keywords, governorateKey: f.governorateKey,
+      intent: f.intent, mode: job.mode, categoryKey: f.categoryKey, categoryKeys: f.categoryKeys ?? null, keywords: f.keywords, searchTerms: f.searchTerms ?? null, governorateKey: f.governorateKey,
       cityKey: f.cityKey, districtKey: f.districtKey, requestedCount: remaining, requirePhone: f.requirePhone, requireWebsite: f.requireWebsite,
       // A retry must deliver the SAME campaign: keep the lead filters.
       filters: f.filters ?? null,

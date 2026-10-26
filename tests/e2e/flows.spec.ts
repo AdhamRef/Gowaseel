@@ -138,7 +138,7 @@ test("admin can switch the discovery engine for new jobs (audited, confirmation 
 
 test("sign-up UI: account form, onboarding wizard, then the prefilled search (mobile + desktop)", async ({ page }) => {
   await page.goto("/auth/signup")
-  await expect(page.getByRole("img", { name: "شعار جو واصل" }).first()).toBeVisible()
+  await expect(page.getByRole("img", { name: "شعار جوميكسو" }).first()).toBeVisible()
   await page.getByLabel("الاسم").fill("مستخدم واجهة")
   await page.getByLabel("الإيميل").fill(`ui-${Date.now()}@example.com`)
   await page.getByLabel("كلمة السر", { exact: true }).fill("ui-Password-123")

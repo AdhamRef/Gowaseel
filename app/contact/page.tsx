@@ -5,6 +5,7 @@ import { CreditCard, LifeBuoy, Mail, ShieldCheck } from "lucide-react"
 import { PublicShell, Container, Eyebrow, HeroBackdrop, SectionTexture, stepTileClass, textLink } from "@/components/public/sections"
 import { HueDot, type Hue } from "@/components/kit"
 import { ContactForm } from "./contact-form"
+import { BusinessIdentity } from "@/components/public/business-identity"
 
 const OPT_OUT_STEPS = [
   "اختار موضوع «طلب إزالة بيانات نشاط تجاري (Opt-out)» واكتب تفاصيل النشاط.",
@@ -20,8 +21,8 @@ const REASONS: { hue: Hue; icon: ReactNode; title: string; body: string }[] = [
 ]
 
 export const metadata: Metadata = {
-  title: "تواصل معانا | جو واصل",
-  description: "اسأل، اطلب دعم، أو اطلب إزالة بيانات نشاطك التجاري من جو واصل.",
+  title: "تواصل معانا | جوميكسو",
+  description: "اسأل، اطلب دعم، أو اطلب إزالة بيانات نشاطك التجاري من جوميكسو.",
 }
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -59,6 +60,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 </div>
               </li>
             </ul>
+            <BusinessIdentity className="mt-8" />
           </div>
           <ContactForm initialTopic={topic} />
         </Container>

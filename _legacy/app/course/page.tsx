@@ -10,7 +10,7 @@ import { formatEgp, formatNumber } from "@/lib/client/format"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "كورس «من المهارة للفرصة» | جو واصل",
+  title: "كورس «من المهارة للفرصة» | جوميكسو",
   description:
     "كورس عملي بالعامية المصرية: من المهارة للتموضع للاكتشاف والبحث والتواصل والمتابعة لحد الفرصة. فيه مسار للتوظيف ومسار للفريلانس والبيزنس. مفيش ضمان وظيفة.",
 }
@@ -67,7 +67,7 @@ export default async function CoursePage() {
           }
         >
           <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
-            <CtaLink href="/for-individuals">اعرف إزاي جو واصل بيساعد الأفراد</CtaLink>
+            <CtaLink href="/for-individuals">اعرف إزاي جوميكسو بيساعد الأفراد</CtaLink>
             <CtaLink href="/contact" variant="outline">
               تواصل معانا
             </CtaLink>
@@ -83,14 +83,14 @@ export default async function CoursePage() {
   const faq = [
     { q: "هل في ضمان وظيفة؟", a: "لأ. الكورس بيعلّمك طريقة وخطوات عملية، لكن مفيش ضمان لوظيفة أو عميل أو دخل. النتيجة بتعتمد على مهارتك وشغلك والسوق." },
     {
-      q: "لازم أشترك في جو واصل أو أشتري كريدت علشان أستفيد من الكورس؟",
+      q: "لازم أشترك في جوميكسو أو أشتري كريدت علشان أستفيد من الكورس؟",
       a: "لأ. الكورس مفيد لوحده، وتقدر تطبّق اللي فيه بأي أداة أو بالبحث اليدوي. مش محتاج تشتري كريدت تاني علشان تكمّله.",
     },
     ...(course.includedCredits > 0
       ? [
           {
             q: "إيه حكاية الكريدت اللي مع الكورس؟",
-            a: `بعد ما طلب الكورس يتراجع ويتفعّل، بيتضاف لحسابك ${formatNumber(course.includedCredits)} كريدت تجربة تستخدمهم على جو واصل لو حبيت. دي إضافة مش شرط.`,
+            a: `بعد ما طلب الكورس يتراجع ويتفعّل، بيتضاف لحسابك ${formatNumber(course.includedCredits)} كريدت تجربة تستخدمهم على جوميكسو لو حبيت. دي إضافة مش شرط.`,
           },
         ]
       : []),
@@ -110,7 +110,7 @@ export default async function CoursePage() {
         <HeroBackdrop />
         <Container className="grid items-start gap-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-16">
           <div className="animate-fade-up">
-            <Eyebrow>كورس جو واصل</Eyebrow>
+            <Eyebrow>كورس جوميكسو</Eyebrow>
             <h1 className="mt-3 text-4xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-[3.25rem] sm:leading-[1.1]">{course.title}</h1>
             {course.subtitle ? <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">{course.subtitle}</p> : null}
             <ol aria-label="مراحل الكورس" className="mt-8 flex flex-wrap gap-2">

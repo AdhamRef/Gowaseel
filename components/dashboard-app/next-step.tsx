@@ -32,7 +32,7 @@ export function CampaignStages({ stage, ai, className }: { stage: CampaignStage;
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium",
-                done ? "border-emerald-200 bg-emerald-50 text-emerald-800" : now ? "border-[#c4b5fd] bg-[#f5f3ff] text-[#5b21b6]" : "border-border bg-white text-muted-foreground",
+                done ? "border-emerald-200 bg-emerald-50 text-emerald-800" : now ? "border-[#c4b5fd] bg-[#EEF2FA] text-[#2B4FB5]" : "border-border bg-white text-muted-foreground",
               )}
             >
               {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : now ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <CircleDashed className="h-3.5 w-3.5" aria-hidden />}
@@ -48,10 +48,10 @@ export function CampaignStages({ stage, ai, className }: { stage: CampaignStage;
 
 function Shell({ icon, tone, eyebrow, title, children }: { icon: React.ReactNode; tone: "violet" | "emerald" | "amber" | "blue"; eyebrow?: string; title: string; children: React.ReactNode }) {
   const toneCls = {
-    violet: "from-[#f5f3ff] border-[#ddd6fe] [&_.ns-icon]:bg-[#7c3aed]",
+    violet: "from-[#EEF2FA] border-[#ddd6fe] [&_.ns-icon]:bg-[#3B67D6]",
     emerald: "from-emerald-50 border-emerald-200 [&_.ns-icon]:bg-emerald-500",
     amber: "from-[#fffbf2] border-[#f3dfb6] [&_.ns-icon]:bg-[#d97706]",
-    blue: "from-[#eff6ff] border-[#bfdbfe] [&_.ns-icon]:bg-[#2563eb]",
+    blue: "from-[#eff6ff] border-[#bfdbfe] [&_.ns-icon]:bg-[#3B67D6]",
   }[tone]
   return (
     <section aria-labelledby="next-step-title" className={cn("rounded-2xl border bg-gradient-to-l to-white p-5 sm:p-6", toneCls)}>

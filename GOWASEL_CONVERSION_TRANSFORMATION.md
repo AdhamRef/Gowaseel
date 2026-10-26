@@ -1,9 +1,9 @@
-# جو واصل — Conversion Transformation (strategy)
+# جوميكسو — Conversion Transformation (strategy)
 
 Spec: `docs/GOWASEL_CONVERSION_MASTER_SPEC.md` · Plan: `IMPLEMENTATION_PLAN.md` · Tracker: `PROGRESS.md`
 Copy deck (single source of customer-facing text): `content/copy/*.ts`
 
-Decisions in force: brand «جو واصل»; configure before signup; labelled example before signup + free masked real preview after; individuals in footer only; Meta behind env + consent; credits never expire; in-house A/B.
+Decisions in force: brand «جوميكسو»; configure before signup; labelled example before signup + free masked real preview after; individuals in footer only; Meta behind env + consent; credits never expire; in-house A/B.
 
 ---
 
@@ -86,7 +86,7 @@ Home mini-builder (3 fields) ─────────┘        ↓
 | # | Section | Job | Copy key |
 |---|---|---|---|
 | 1 | Hero (A/B headline + CTA), product screenshot, 3 pillars | What/for whom/what you get/next | `HOME.hero`, `HERO_VARIANTS`, `CTA_VARIANTS` |
-| 2 | Problem + manual vs جو واصل workflow | Problem recognition, opportunity cost | `HOME.problem` |
+| 2 | Problem + manual vs جوميكسو workflow | Problem recognition, opportunity cost | `HOME.problem` |
 | 3 | Mini builder (offer, target, area) → `/start` | Commitment through progress | `HOME.demo` |
 | 4 | Difference (3 benefits; facts vs AI) | Value | `HOME.difference` |
 | 5 | Before/after record | Make added value tangible | `HOME.beforeAfter` |
