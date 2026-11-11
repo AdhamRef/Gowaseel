@@ -13,12 +13,22 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic"
 
-export default async function StartContinuePage() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user) redirect(`/auth/signup?callbackUrl=${encodeURIComponent("/start/continue")}`)
+type SP = Record<string, string | string[] | undefined>
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null
+
+export default async function StartContinuePage({ searchParams }: { searchParams: Promise<SP> }) {
+  const [session, sp] = await Promise.all([getServerSession(authOptions), searchParams])
+  const plan = one(sp.plan)
+  const planId = plan && /^[a-f0-9]{24}$/.test(plan) ? plan : null
+  const pkg = one(sp.package)
+  const packageKey = pkg && /^[a-z0-9-]{2,40}$/.test(pkg) ? pkg : null
+  if (!session?.user) {
+    const back = planId ? `/start/continue?plan=${planId}${packageKey ? `&package=${packageKey}` : ""}` : "/start/continue"
+    redirect(`/auth/signup?callbackUrl=${encodeURIComponent(back)}`)
+  }
   return (
     <AuthSessionProvider>
-      <ContinueView />
+      <ContinueView planId={planId} packageKey={packageKey} />
     </AuthSessionProvider>
   )
 }

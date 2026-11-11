@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Pager, errorMessage } from "@/components/admin-app/shared"
 import { DcFilterBar } from "@/components/data-center/filter-bar"
-import { ChannelIcons, RatingCell, SOURCE_LABELS, STATUS_LABELS, TypeCell, areaName, filtersToQuery, typeName, type DcFilters } from "@/components/data-center/shared"
+import { SOURCE_LABELS } from "./source-labels"
+import { ChannelIcons, RatingCell, STATUS_LABELS, TypeCell, areaName, filtersToQuery, typeName, type DcFilters } from "@/components/data-center/shared"
 
 interface Row {
   id: string
@@ -58,6 +59,7 @@ export function DcExplorer({ filters, onFilters, sources, canExport }: { filters
       <DcFilterBar
         admin
         sources={sources}
+        sourceLabels={SOURCE_LABELS}
         value={filters}
         onChange={(f) => {
           onFilters(f)

@@ -34,6 +34,10 @@ export const applyDraftSchema = z.object({
   count: z.coerce.number().int().min(1).max(1000).optional().nullable(),
   /** Required only for accounts that never accepted the terms (Google sign-up). */
   acceptTerms: z.boolean().optional(),
+  /** false = don't start the free preview (e.g. the visitor came from a plan to buy a package). */
+  preview: z.boolean().optional(),
+  /** The audience plan this draft came from: its saved business profile is linked to the plan. */
+  planId: z.string().regex(/^[a-f0-9]{24}$/).optional().nullable(),
 })
 export type ApplyDraftInput = z.infer<typeof applyDraftSchema>
 
@@ -105,6 +109,10 @@ export async function applyCampaignDraft(userId: string, input: unknown, ctx: { 
       targetCities: cityKey ? [cityKey] : [],
     })
   }
+  // The plan's paid campaign will run under this profile (owned plans only; never changes a purchased one).
+  if (d.planId) {
+    await prisma.audiencePlan.updateMany({ where: { id: d.planId, userId, OR: [{ businessProfileId: null }, { businessProfileId: { isSet: false } }] }, data: { businessProfileId: profile.id } })
+  }
 
   // First run: no credits yet but free previews left → start the real (masked) preview now.
   const [wallet, cfg] = await Promise.all([ensureWallet(userId), getConfig("search")])
@@ -120,7 +128,7 @@ export async function applyCampaignDraft(userId: string, input: unknown, ctx: { 
   let trialJobId: string | null = earlier?.id ?? null
   let trialNotice: string | null = null
   // Only a REAL-data preview starts by itself (that's what the funnel promises); demo sources keep the builder path.
-  if (mode === "PREVIEW" && !trialJobId && (await getPublicCapabilities({ fresh: true })).trial) {
+  if (mode === "PREVIEW" && !trialJobId && d.preview !== false && (await getPublicCapabilities({ fresh: true })).trial) {
     try {
       const job = await createSearchJob(
         userId,

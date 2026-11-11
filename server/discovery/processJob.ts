@@ -352,11 +352,11 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
     const stats = (s.perProvider[config.key] = { raw: 0, delivered: 0, duplicates: 0, rejected: 0, costEgp: 0, calls: 0, errors: 0 })
     // Jobs queued before a source was retired (or retried later) must never call it.
     if (isRetiredAdapter(config.adapterKey)) {
-      await event(job.id, "PROVIDER_SKIPPED", `المصدر ${config.name} اتوقف نهائيًا ومش بيتستخدم`, { provider: config.key, reason: "PROVIDER_RETIRED" })
+      await event(job.id, "PROVIDER_SKIPPED", "مصدر البيانات ده اتوقف نهائيًا ومش بيتستخدم", { provider: config.key, reason: "PROVIDER_RETIRED" })
       continue
     }
     if (!adapter) {
-      await event(job.id, "PROVIDER_SKIPPED", `المصدر ${config.name} غير مثبت`, { provider: config.key })
+      await event(job.id, "PROVIDER_SKIPPED", "مصدر البيانات غير متاح", { provider: config.key })
       continue
     }
     // The cache stores no source ratings/status: it can't judge those filters, so it doesn't serve the job.
@@ -367,11 +367,11 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
     // An admin may have disabled the provider after this job was queued.
     const live = await prisma.sourceProvider.findUnique({ where: { key: config.key }, select: { enabled: true } })
     if (live && !live.enabled) {
-      await event(job.id, "PROVIDER_SKIPPED", `المصدر ${config.name} اتوقف من الإدارة`, { provider: config.key })
+      await event(job.id, "PROVIDER_SKIPPED", "مصدر البيانات متوقف من الإدارة", { provider: config.key })
       continue
     }
     if (await isCircuitOpen(config.key)) {
-      await event(job.id, "PROVIDER_SKIPPED", `المصدر ${config.name} متوقف مؤقتًا بسبب أخطاء متكررة`, { provider: config.key })
+      await event(job.id, "PROVIDER_SKIPPED", "مصدر البيانات متوقف مؤقتًا بسبب أخطاء متكررة", { provider: config.key })
       continue
     }
     let cursor: string | null = null
@@ -402,7 +402,7 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
         const q = quotaDecision(quota, adapter.capabilities.pricing.model, used, { requests: pageRequests(adapter, Math.max(1, limit)), records: limit })
         if (limit <= 0 || !q.allowed) {
           s.budgetStop = q.reason ?? "FREE_QUOTA_EXHAUSTED"
-          await event(job.id, "FREE_QUOTA_STOP", `خلص الحد المجاني للمصدر ${config.name} — وقفنا عشان منصرفش فلوس من غير موافقة`, { provider: config.key, reason: s.budgetStop })
+          await event(job.id, "FREE_QUOTA_STOP", "وصلنا للحد المسموح لمصدر البيانات — وقفنا عشان منصرفش من غير موافقة", { provider: config.key, reason: s.budgetStop })
           break
         }
       }
@@ -423,7 +423,7 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
         }
         if (!allowed) {
           s.budgetStop = "RATE_LIMITED"
-          await event(job.id, "RATE_LIMIT_STOP", `المصدر ${config.name} مشغول دلوقتي — وقفنا عشان نحترم حد الطلبات`, { provider: config.key })
+          await event(job.id, "RATE_LIMIT_STOP", "مصدر البيانات مشغول دلوقتي — وقفنا عشان نحترم حد الطلبات", { provider: config.key })
           break
         }
       }
@@ -452,7 +452,7 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
           // The failed call still counts against free quotas (at least the page request was made).
           data: { providerKey: config.key, kind: "USAGE", searchJobId: job.id, errorCount: 1, requestCount: 1, currency: config.currency, fxRateToEgp: config.fxRateToEgp, configVersion: config.configVersion, note: message.slice(0, 200) },
         })
-        await event(job.id, "PROVIDER_ERROR", `المصدر ${config.name} رجّع خطأ — وقفنا البحث (مفيش مصدر بديل)`, { provider: config.key, kind: e instanceof ProviderError ? e.kind : "UNKNOWN" })
+        await event(job.id, "PROVIDER_ERROR", "مصدر البيانات رجّع خطأ — وقفنا البحث", { provider: config.key, kind: e instanceof ProviderError ? e.kind : "UNKNOWN" })
         log.warn({ provider: config.key, err: message }, "provider failed")
         break
       }
@@ -596,7 +596,7 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
           note: page.usage.vendorReportedCost != null ? "vendor-reported" : "formula estimate",
         },
       })
-      await event(job.id, "PAGE", `دفعة من ${config.name}: ${s.delivered - before.delivered} نتيجة جديدة`, {
+      await event(job.id, "PAGE", `دفعة جديدة: ${s.delivered - before.delivered} نتيجة جديدة`, {
         provider: config.key, raw: page.usage.rawRecords, delivered: s.delivered, duplicates: s.duplicates, rejected: s.rejected,
       })
       if (!page.nextCursor) break

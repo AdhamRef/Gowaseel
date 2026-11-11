@@ -12,8 +12,9 @@ import type { ResultQuality } from "./shared"
  */
 
 const fmtDate = (iso: string | null | undefined, locale: Locale) =>
-  iso ? new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : null
-const fmtNum = (n: number, locale: Locale) => new Intl.NumberFormat(locale === "en" ? "en-US" : "ar-EG").format(n)
+  iso ? new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : null
+// Numbers always use English digits, whatever the UI language.
+const fmtNum = (n: number) => new Intl.NumberFormat("en-US").format(n)
 
 function activityOf(t: QualityDict, state: string | null) {
   return t.activity[(state ?? "uncertain") as keyof QualityDict["activity"]] ?? t.activity.uncertain
@@ -52,14 +53,14 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Score({ value, locale }: { value: number; locale: Locale }) {
+function Score({ value }: { value: number; locale?: Locale }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)))
   return (
     <span className="inline-flex items-center gap-1.5">
       <span aria-hidden className="h-1.5 w-12 overflow-hidden rounded-full bg-[#E9EEF4]">
         <span className="block h-full rounded-full bg-foreground/70" style={{ width: `${pct}%` }} />
       </span>
-      <span className="text-xs tabular-nums">{fmtNum(pct, locale)}/100</span>
+      <span className="text-xs tabular-nums">{fmtNum(pct)}/100</span>
     </span>
   )
 }
@@ -96,8 +97,8 @@ export function QualitySection({ q, locale = "ar" }: { q: ResultQuality | undefi
               {t.operatingStatus[(p?.operatingStatus ?? q.operatingStatus) as keyof QualityDict["operatingStatus"]] ?? t.operatingStatus.unknown}
               {p?.operatingStatusAt ? <span className="text-xs text-muted-foreground">{when(p.operatingStatusAt)}</span> : null}
             </Item>
-            <Item label={u.rating}>{p?.rating != null ? <span className="tabular-nums">{fmtNum(p.rating, locale)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
-            <Item label={u.reviewCount}>{p?.reviewCount != null ? <span className="tabular-nums">{fmtNum(p.reviewCount, locale)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
+            <Item label={u.rating}>{p?.rating != null ? <span className="tabular-nums">{fmtNum(p.rating)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
+            <Item label={u.reviewCount}>{p?.reviewCount != null ? <span className="tabular-nums">{fmtNum(p.reviewCount)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
             {q.lastFetchedAt ? <Item label={u.lastFetched}>{fmtDate(q.lastFetchedAt, locale)}</Item> : null}
           </Group>
 
@@ -105,7 +106,7 @@ export function QualitySection({ q, locale = "ar" }: { q: ResultQuality | undefi
             <Item label={u.phoneCheck}>
               {c?.phone ? (
                 <span className="text-xs">
-                  {fill(u.phoneCheckResult, { valid: fmtNum(c.phone.formatValid, locale), total: fmtNum(c.phone.numbers, locale) })}
+                  {fill(u.phoneCheckResult, { valid: fmtNum(c.phone.formatValid), total: fmtNum(c.phone.numbers) })}
                   {when(c.phone.checkedAt)}
                 </span>
               ) : (

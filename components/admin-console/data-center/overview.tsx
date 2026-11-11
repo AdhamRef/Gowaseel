@@ -11,7 +11,8 @@ import { Callout, KpiStrip, Panel } from "@/components/kit"
 import { BarChart } from "@/components/kit/chart"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { SOURCE_LABELS, STATUS_LABELS, groupName, typeName, type DcFilters } from "@/components/data-center/shared"
+import { SOURCE_LABELS } from "./source-labels"
+import { STATUS_LABELS, groupName, typeName, type DcFilters } from "@/components/data-center/shared"
 
 export interface DcStats {
   total: number

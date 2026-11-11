@@ -15,7 +15,7 @@ export interface PreviewInput {
 }
 
 export interface PreviewRow {
-  /** Generic descriptor, e.g. «مطاعم — مثال ١». */
+  /** Generic descriptor, e.g. «مطاعم — مثال 1». */
   label: string
   area: string
   hasPhone: boolean
@@ -30,7 +30,7 @@ export interface CampaignPreview {
   lead: Illustration
 }
 
-const ORDINALS = ["١", "٢", "٣", "٤"]
+const ORDINALS = ["1", "2", "3", "4"]
 /** Fixed availability patterns: shows that contact data varies per company. */
 const AVAILABILITY = [
   { hasPhone: true, hasWebsite: true, hasAddress: true },

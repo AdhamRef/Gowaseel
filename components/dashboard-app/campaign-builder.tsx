@@ -79,7 +79,7 @@ const STEPS: { key: string; title: string; icon: LucideIcon }[] = [
 
 const TIPS: Record<string, string> = {
   goal: "اكتب الخدمة بالظبط: «تركيب كاميرات للمخازن» أحسن من «أنظمة أمان».",
-  who: "كلمات البحث هي اللي بنكتبها على خرائط جوجل — ضيف الأسماء اللي الناس بتدوّر بيها فعلًا (مثلًا «كبابجي» مش بس «مطعم»).",
+  who: "كلمات البحث هي اللي بندوّر بيها على الشركات — ضيف الأسماء اللي الناس بتدوّر بيها فعلًا (مثلًا «كبابجي» مش بس «مطعم»).",
   where: "تحديد المدينة أو الحي بيقلل التكرار وبيسهّل المتابعة.",
   how: "«لازم تليفون» = الكريدت بيتخصم بس على شركات تقدر تكلمها.",
   review: "بنحجز الحد الأقصى بس، وبنخصم على اللي اتسلم فعلًا.",
@@ -413,7 +413,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
               ) : initial.fromPrompt ? (
                 <>جهزنا اختياراتك من «{initial.fromPrompt}» — راجعها وكمّل.</>
               ) : (
-                "٥ خطوات قصيرة، وهتشوف التكلفة قبل أي خصم."
+                "5 خطوات قصيرة، وهتشوف التكلفة قبل أي خصم."
               )}
             </p>
           </div>
@@ -500,7 +500,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                     <HueDot hue="violet" icon={<Search />} size="sm" />
                     <div className="min-w-0">
                       <Label htmlFor="kw" className="text-sm font-semibold text-foreground">
-                        كلمات البحث على خرائط جوجل
+                        كلمات البحث عن الشركات
                       </Label>
                       <p id="kw-hint" className="mt-1 text-[0.8125rem] leading-5 text-muted-foreground">
                         {categoryKey || keywords.trim()

@@ -235,7 +235,7 @@ export function ProviderEditDialog({
               <Field id={`pe-${p.key}-cur`} label="العملة (ISO)">
                 <Input id={`pe-${p.key}-cur`} maxLength={3} value={d.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} />
               </Field>
-              {numInput("fxRateToEgp", "سعر الصرف لـ ج.م", { step: "any", min: 0, hint: "تغيير أكتر من 20٪ محتاج تأكيد" })}
+              {numInput("fxRateToEgp", "سعر الصرف لـ ج.م", { step: "any", min: 0, hint: "تغيير أكتر من 20% محتاج تأكيد" })}
             </div>
             <p className="rounded-md bg-[#F8FAFC] px-3 py-2 text-[0.8125rem] text-foreground">
               تقدير صفحة واحدة ({pageLimit} سجل خام): <strong>{egp(pageEgp)}</strong> <EstimateTag />

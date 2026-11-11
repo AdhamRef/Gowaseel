@@ -36,6 +36,12 @@ export const leadFiltersSchema = z
     verified: z.enum(["any", "prefer", "require"]).optional(),
     /** PREFERENCE: rank businesses with a website first (the hard version is requireWebsite). */
     preferWebsite: z.boolean().optional(),
+    /**
+     * PREFERENCE: rank businesses with NO listed website first (e.g. a web agency).
+     * Ordering only: a missing listing is not proof the business has no website.
+     * Ignored when preferWebsite is also set.
+     */
+    preferNoWebsite: z.boolean().optional(),
     /** HARD: drop businesses whose name/categories contain any of these. */
     excludeTerms: terms,
     /** HARD: keep only businesses whose name/categories contain one of these. */
@@ -75,6 +81,7 @@ export function canonicalFilters(f: LeadFilters | null | undefined): LeadFilters
   if (f.statuses && !(f.statuses.includes("OPERATIONAL") && f.statuses.includes("CLOSED_TEMPORARILY"))) out.statuses = [...f.statuses].sort()
   if (f.verified && f.verified !== "any") out.verified = f.verified
   if (f.preferWebsite) out.preferWebsite = true
+  else if (f.preferNoWebsite) out.preferNoWebsite = true
   if (f.excludeTerms?.length) out.excludeTerms = [...f.excludeTerms].sort()
   if (f.includeTerms?.length) out.includeTerms = [...f.includeTerms].sort()
   if (f.excludeUnknown && hasHardAttributeFilter(out)) out.excludeUnknown = true
@@ -172,6 +179,7 @@ export function preferenceScore(b: FilterSubject & { website: string | null }, f
   const a = b.attributes ?? {}
   let s = 0
   if (f.preferWebsite && b.website) s += 2
+  else if (!f.preferWebsite && f.preferNoWebsite && !b.website) s += 2
   if (f.verified === "prefer" && a.verified) s += 1
   if (f.minRating && f.ratingMode === "prefer" && a.rating != null && a.rating >= f.minRating) s += 1
   return s

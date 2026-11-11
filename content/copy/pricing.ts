@@ -1,77 +1,16 @@
 import { POLICY } from "./glossary"
 
 /**
- * Pricing copy (spec §10). Prices, quantities and perks are ALWAYS read from
- * CreditPackage at runtime — this file only holds the wording.
- * No "most popular" / "90% of customers" badge: we have no data to back it.
- * The featured plan says what it is — the one WE recommend.
+ * Pricing copy (spec §10). Prices and quantities are ALWAYS read from
+ * CreditPackage at runtime — this file only holds the goal-based framing.
+ * No "most popular" badge: we have no data to back it. A package is
+ * highlighted only when it covers the visitor's own campaign.
  */
 export const PRICING = {
-  headline: "باقات واضحة على قد طموحك.",
-  lead: "اختار عدد الشركات اللي محتاجه. كل باقة فيها بيانات التواصل المتاحة وتحليل ورسالة بداية لكل شركة — بتدفعها مرة واحدة، والرصيد مش بينتهي.",
+  headline: "أسعار واضحة لمنصة متكاملة لاكتشاف العملاء.",
+  lead: "قائمة شركات جاهزة للانطلاق + مكتبة حية بتكبر معاك. بتدفع مرة واحدة، من غير اشتراك، والرصيد مش بينتهي.",
   /** When no enabled package includes AI allowances (data-only catalog). */
-  leadData: "اختار عدد الشركات اللي محتاجه. كل باقة فيها بيانات التواصل المتاحة لكل شركة — بتدفعها مرة واحدة، والرصيد مش بينتهي.",
-  /** «كل الباقات تشمل» strip above the cards. */
-  included: {
-    title: "كل الباقات تشمل",
-    items: [
-      { key: "target", title: "اختيار دقيق للمنطقة والمجال", body: "نوع الشركات والمحافظة والمدينة اللي عايزها بالظبط." },
-      { key: "dashboard", title: "لوحة تحكم لإدارة العملاء", body: "تابع كل شركة: اتواصلت، مهتم، مش مهتم — واحفظها في قوايم." },
-      { key: "contacts", title: "بيانات التواصل لكل شركة", body: "تليفون وواتساب وإيميل — المتاح منها فعلًا، من غير تخمين." },
-    ],
-  },
-  /** Card lines, built from each plan's perks (components/public/pricing/plan-features.ts). */
-  plan: {
-    leads: (n: string) => `${n} شركة ببيانات التواصل المتاحة`,
-    leadsOffer: (n: string, was: string) => `${n} شركة بدل ${was}`,
-    offerBadge: "عرض الإطلاق",
-    offerUntil: (d: string) => `العرض لحد ${d}`,
-    basics: ["الاسم، العنوان الدقيق، ورابط خرائط Google", "ملف Excel / CSV جاهز للشغل على طول", "لوحة تحكم جوميكسو لإدارة وتنظيم العملاء"],
-    exportBasic: "ملف Excel / CSV جاهز للشغل على طول",
-    everything: (name: string) => `كل مميزات ${name}`,
-    libraryBasic: { title: "وصول لمكتبة جوميكسو الحية", body: "مكتبة شركات بتكبر مع كل حملة، تدوّر وتفلتر فيها في أي وقت عشان تلاقي فرص جديدة غير قايمتك." },
-    libraryFull: { title: "وصول كامل ومفتوح لمكتبة جوميكسو", body: "بحث من غير حد، فلترة متقدمة (المدينة، التقييم، تليفون، موقع، إيميل)، وتفاصيل أكتر لكل شركة." },
-    librarySize: (n: string) => `فيها دلوقتي ${n} شركة`,
-    replacement: "استبدال مجاني لأي رقم مش شغال",
-    priority: "دعم فني بأولوية",
-    perLead: (price: string) => `سعر الشركة ≈ ${price} جنيه`,
-    featuredBadge: "الباقة اللي بننصح بيها",
-    /** Plan-specific extra lines by package key (true for that plan's size). */
-    extras: {
-      "scale-2000": ["رصيد يكفي تستهدف منطقتين ومجالين مختلفين"],
-    } as Record<string, string[]>,
-  },
-  compare: {
-    title: "قارن الباقات",
-    lead: "كل اللي في كل باقة، في مكان واحد.",
-    rows: {
-      leads: "عدد الشركات",
-      perLead: "سعر الشركة",
-      ai: "تحليل + رسالة بداية",
-      research: "بحث متعمق في مواقع الشركات",
-      basics: "الاسم والعنوان ورابط خرائط Google",
-      export: "تصدير Excel / CSV",
-      dashboard: "لوحة تحكم لإدارة العملاء",
-      library: "مكتبة جوميكسو",
-      advanced: "فلترة متقدمة وتفاصيل أكتر في المكتبة",
-      replacement: "استبدال مجاني للأرقام اللي مش شغالة",
-      priority: "دعم فني بأولوية",
-    },
-    library: { NONE: "—", BASIC: "وصول أساسي", FULL: "وصول كامل" } as Record<string, string>,
-  },
-  /** Extra pricing FAQ that only shows when some plan has the perk. */
-  planFaq: {
-    library: {
-      id: "library",
-      q: "إيه هي مكتبة جوميكسو؟",
-      a: "مكتبة شركات بتتجمع من الحملات على جوميكسو. مع باقة النمو تدوّر فيها بالاسم والنوع والمحافظة، ومع باقة التوسع بتاخد كل الفلاتر والتفاصيل. أي شركة تاخدها من المكتبة بتتضاف لحسابك ببيانات التواصل المتاحة وبتتحسب من رصيدك زي الحملة بالظبط.",
-    },
-    replacement: {
-      id: "replacement",
-      q: "إزاي الاستبدال المجاني للأرقام بيشتغل؟",
-      a: "لو رقم شركة اتسلمتلك طلع مش شغال، ابعتلنا من صفحة التواصل (موضوع «استبدال رقم مش شغال») اسم الحملة والشركة. بنراجعه، ولو طلع فعلًا مش شغال بنرجّعلك شركة في رصيدك تاخد بيها شركة تانية.",
-    },
-  },
+  leadData: "كل باقة فيها رصيد شركات بالبيانات المتاحة. بتدفعها مرة واحدة، والرصيد مش بينتهي.",
   units: {
     leads: (n: string) => `${n} شركة بالبيانات المتاحة`,
     ai: (n: string) => `${n} فكرة بيع + رسالة بداية`,
@@ -88,9 +27,9 @@ export const PRICING = {
   ],
   /** Goal framing by package key; unknown keys fall back by size. */
   goals: {
-    "basic-500": "الانطلاقة المثالية لتجربة جوميكسو.",
-    "growth-1000": "الباقة اللي بننصح بيها لأفضل عائد من حملتك.",
-    "scale-2000": "معمولة للشركات وفرق المبيعات اللي عايزة تتوسع بسرعة.",
+    starter: "مناسبة لو عايز تبدأ تستهدف مجموعة صغيرة من الشركات وتجرب طريقة التواصل.",
+    growth: "مناسبة لو عندك نوع عملاء واضح وعايز حملة أكبر مع بحث متعمق في بعض الشركات.",
+    pro: "مناسبة لو عندك أكتر من قطاع أو منطقة مستهدفة وعايز تجهّز حملات أكبر.",
   } as Record<string, string>,
   fallbackGoal: (companies: number) =>
     companies <= 60 ? "مناسبة تبدأ بيها وتجرب." : companies <= 200 ? "مناسبة لحملة متوسطة على قطاع واحد." : "مناسبة لأكتر من حملة أو قطاع.",
@@ -104,7 +43,7 @@ export const PRICING = {
   },
   /** Factual highlight when no campaign is known: computed from live prices, never "most popular". */
   value: {
-    badge: (pct: string, base: string) => `سعر الشركة أقل بـ ${pct}٪ من ${base}`,
+    badge: (pct: string, base: string) => `سعر الشركة أقل بـ ${pct}% من ${base}`,
   },
   total: "الإجمالي",
   oneTime: "دفعة واحدة · من غير اشتراك",

@@ -77,8 +77,8 @@ export default function AdminUserDetailPage() {
     const errs: typeof errors = {}
     if (dialog === "adjust") {
       const n = parseIntStrict(amount, { signed: true })
-      if (n === null || n === 0 || Math.abs(n) > 1_000_000) errs.amount = "اكتب رقم صحيح غير الصفر (موجب للإضافة، سالب للخصم)، لحد ١,٠٠٠,٠٠٠."
-      if (orderId.trim() && !/^[a-f0-9]{24}$/.test(orderId.trim())) errs.orderId = "معرّف الطلب لازم يكون ٢٤ حرف (hex). اختاره من جدول الطلبات."
+      if (n === null || n === 0 || Math.abs(n) > 1_000_000) errs.amount = "اكتب رقم صحيح غير الصفر (موجب للإضافة، سالب للخصم)، لحد 1,000,000."
+      if (orderId.trim() && !/^[a-f0-9]{24}$/.test(orderId.trim())) errs.orderId = "معرّف الطلب لازم يكون 24 حرف (hex). اختاره من جدول الطلبات."
     }
     if (reason.trim().length < minReason) errs.reason = `السبب مطلوب (${minReason} حروف على الأقل).`
     setErrors(errs)
@@ -205,7 +205,7 @@ export default function AdminUserDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-5">
-          <Panel title="سجل الكريدت" description="آخر ٥٠ حركة. السجل ثابت ومش بيتعدّل." padded={ledger.length > 0}>
+          <Panel title="سجل الكريدت" description="آخر 50 حركة. السجل ثابت ومش بيتعدّل." padded={ledger.length > 0}>
             {ledger.length === 0 ? (
               <EmptyState icon={<ReceiptText />} title="مفيش حركات كريدت" description="أي شحن أو خصم أو تعديل هيتسجّل هنا." />
             ) : (
@@ -243,7 +243,7 @@ export default function AdminUserDetailPage() {
           </Panel>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <Panel title="طلبات الدفع" description="آخر ٢٠ طلب" padded={false}>
+            <Panel title="طلبات الدفع" description="آخر 20 طلب" padded={false}>
               {orders.length === 0 ? (
                 <EmptyState icon={<CreditCard />} title="مفيش طلبات دفع" />
               ) : (
@@ -270,7 +270,7 @@ export default function AdminUserDetailPage() {
                 </ul>
               )}
             </Panel>
-            <Panel title="عمليات البحث" description="آخر ٢٠ عملية" padded={false}>
+            <Panel title="عمليات البحث" description="آخر 20 عملية" padded={false}>
               {jobs.length === 0 ? (
                 <EmptyState icon={<Search />} title="مفيش عمليات بحث" />
               ) : (

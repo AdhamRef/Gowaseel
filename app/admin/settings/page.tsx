@@ -99,12 +99,12 @@ function VodafoneForm({ initial, builder }: { initial: VodafoneCashConfig; build
     const mbr = validateDecimal(mb, { min: 0.05, max: 15 })
     if (mbr.error) errs.mb = mbr.error
     const dest = destinationNumber.trim()
-    if (enabled && !/^01[0-9]{9}$/.test(dest.replace(/\s+/g, ""))) errs.destinationNumber = "لازم رقم محفظة مصري صحيح (١١ رقم يبدأ بـ 01) قبل تفعيل الدفع."
+    if (enabled && !/^01[0-9]{9}$/.test(dest.replace(/\s+/g, ""))) errs.destinationNumber = "لازم رقم محفظة مصري صحيح (11 رقم يبدأ بـ 01) قبل تفعيل الدفع."
     if (dest.length > 32) errs.destinationNumber = "الرقم طويل زيادة."
     if (enabled && !recipientName.trim()) errs.recipientName = "اسم المستلم مطلوب قبل تفعيل الدفع."
-    if (recipientName.length > 120) errs.recipientName = "الاسم طويل زيادة (١٢٠ حرف بالكتير)."
-    if (instructionsAr.length > 4000) errs.instructionsAr = "التعليمات طويلة زيادة (٤٠٠٠ حرف بالكتير)."
-    if (supportTextAr.length > 1000) errs.supportTextAr = "النص طويل زيادة (١٠٠٠ حرف بالكتير)."
+    if (recipientName.length > 120) errs.recipientName = "الاسم طويل زيادة (120 حرف بالكتير)."
+    if (instructionsAr.length > 4000) errs.instructionsAr = "التعليمات طويلة زيادة (4000 حرف بالكتير)."
+    if (supportTextAr.length > 1000) errs.supportTextAr = "النص طويل زيادة (1000 حرف بالكتير)."
     if (mimes.length === 0) errs.mimes = "اختار نوع صورة واحد على الأقل."
     setErrors(errs)
     if (Object.keys(errs).length) return null
@@ -336,8 +336,49 @@ function SearchForm({ initial, builder }: { initial: SearchConfig; builder: Buil
   )
 }
 
+type PaymobConfig = {
+  enabled: boolean
+  apiBaseUrl: string
+}
+
+/** Card/wallet checkout. Credentials live in env only (PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY, PAYMOB_HMAC_SECRET, PAYMOB_INTEGRATION_IDS). */
+function PaymobForm({ initial, builder }: { initial: PaymobConfig; builder: Builder<PaymobConfig> }) {
+  const [enabled, setEnabled] = useState(initial.enabled)
+  const [base, setBase] = useState(initial.apiBaseUrl)
+  const [error, setError] = useState<string | null>(null)
+  builder.current = () => {
+    try {
+      const u = new URL(base.trim())
+      if (u.protocol !== "https:") throw new Error("https")
+    } catch {
+      setError("لازم رابط https صحيح.")
+      return null
+    }
+    setError(null)
+    return { ...initial, enabled, apiBaseUrl: base.trim() }
+  }
+  return (
+    <FormSection title="Paymob (كارت ومحفظة)" description="الدفع بيتأكد بس من إشعار Paymob الموقّع (Webhook) — مش من رجوع العميل للموقع. المفاتيح بتتقري من متغيرات البيئة على السيرفر ومش بتتخزن هنا.">
+      <div className="flex h-9 items-center gap-3">
+        <Switch id="paymob-enabled" checked={enabled} onCheckedChange={setEnabled} />
+        <Label htmlFor="paymob-enabled" className="text-[0.8125rem]">
+          الدفع بالكارت {enabled ? "شغال" : "متوقف"}
+        </Label>
+      </div>
+      <div className="mt-4 max-w-md">
+        <Field label="رابط Paymob" required error={error ?? undefined} hint="مصر: https://accept.paymob.com">
+          {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={base} onChange={(e) => setBase(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="font-mono" />}
+        </Field>
+      </div>
+      <Callout tone="warning">
+        ضيف في متغيرات البيئة: PAYMOB_SECRET_KEY و PAYMOB_PUBLIC_KEY و PAYMOB_HMAC_SECRET و PAYMOB_INTEGRATION_IDS، وسجّل رابط الـ Webhook في لوحة Paymob: /api/payments/paymob/webhook. جرّب على Sandbox الأول.
+      </Callout>
+    </FormSection>
+  )
+}
+
 export default function AdminSettingsPage() {
-  const [tab, setTab] = useState<"vodafone" | "search">("vodafone")
+  const [tab, setTab] = useState<"vodafone" | "search" | "paymob">("vodafone")
   return (
     <Page>
       <PageHeader title="الإعدادات" icon={<SlidersHorizontal />} hue="slate" description="كل تعديل بيتحفظ كنسخة جديدة مع سببه، وبيتسجّل في سجل التدقيق." />
@@ -348,6 +389,7 @@ export default function AdminSettingsPage() {
           onChange={setTab}
           options={[
             { value: "vodafone", label: "إعدادات فودافون كاش" },
+            { value: "paymob", label: "الدفع بالكارت (Paymob)" },
             { value: "search", label: "قواعد البحث والكريدت" },
           ]}
         />
@@ -355,6 +397,10 @@ export default function AdminSettingsPage() {
       {tab === "vodafone" ? (
         <ConfigEditor<VodafoneCashConfig> configKey="payments.vodafoneCash" title="إعدادات فودافون كاش">
           {({ value, builder }) => <VodafoneForm initial={value} builder={builder} />}
+        </ConfigEditor>
+      ) : tab === "paymob" ? (
+        <ConfigEditor<PaymobConfig> configKey="payments.paymob" title="الدفع بالكارت (Paymob)">
+          {({ value, builder }) => <PaymobForm initial={value} builder={builder} />}
         </ConfigEditor>
       ) : (
         <ConfigEditor<SearchConfig> configKey="search" title="قواعد البحث والكريدت" description="الأرقام دي فرضيات تشغيل — راجعها مع التكاليف الفعلية.">

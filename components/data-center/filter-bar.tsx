@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { SOURCE_LABELS, STATUS_LABELS, cityOptions, typeName, useGovOptions, useTypeOptions, type DcFilters } from "./shared"
+import { STATUS_LABELS, cityOptions, typeName, useGovOptions, useTypeOptions, type DcFilters } from "./shared"
 
 // Radix Select forbids an empty item value: "any" = not filtered.
 const ANY = "any"
@@ -50,6 +50,7 @@ export function DcFilterBar({
   allowedTypes,
   allowedGovs,
   sources = [],
+  sourceLabels = {},
 }: {
   value: DcFilters
   onChange: (next: DcFilters) => void
@@ -59,6 +60,8 @@ export function DcFilterBar({
   allowedTypes?: string[]
   allowedGovs?: string[]
   sources?: string[]
+  /** Admin only: vendor names for the source filter. */
+  sourceLabels?: Record<string, string>
 }) {
   const [q, setQ] = useState(value.q ?? "")
   const typeGroups = useTypeOptions(allowedTypes)
@@ -87,7 +90,7 @@ export function DcFilterBar({
   if (value.hasEmail) chips.push({ key: "mail", label: value.hasEmail === "true" ? "فيه إيميل" : "من غير إيميل", clear: { hasEmail: undefined } })
   if (value.minRating) chips.push({ key: "rating", label: `${value.minRating}★ أو أكتر`, clear: { minRating: undefined } })
   if (value.activity) chips.push({ key: "act", label: ACTIVITY_LABEL[value.activity]?.label ?? value.activity, clear: { activity: undefined } })
-  if (value.source) chips.push({ key: "src", label: SOURCE_LABELS[value.source] ?? value.source, clear: { source: undefined } })
+  if (value.source) chips.push({ key: "src", label: sourceLabels[value.source] ?? value.source, clear: { source: undefined } })
   if (value.status) chips.push({ key: "st", label: STATUS_LABELS[value.status]?.label ?? value.status, clear: { status: undefined } })
 
   return (
@@ -170,7 +173,7 @@ export function DcFilterBar({
                     value={value.source ?? ANY}
                     onChange={(v) => set({ source: v === ANY ? undefined : v })}
                     className={inPop}
-                    options={[{ v: ANY, label: "كل المصادر" }, ...sources.map((s) => ({ v: s, label: SOURCE_LABELS[s] ?? s }))]}
+                    options={[{ v: ANY, label: "كل المصادر" }, ...sources.map((s) => ({ v: s, label: sourceLabels[s] ?? s }))]}
                     label="المصدر"
                   />
                 </div>

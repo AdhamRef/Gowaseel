@@ -4,6 +4,12 @@
  * Keys match PaymentOrderStatus in prisma/schema.prisma.
  */
 export const PAYMENT = {
+  /** Card/wallet (Paymob): the order turns paid only from the gateway's signed confirmation. */
+  card: {
+    waitingTitle: "بنأكد الدفع",
+    waitingBody: "لو دفعت بالكارت أو المحفظة، الصفحة دي هتتحدث لوحدها أول ما بوابة الدفع تأكد العملية. لو لسه مادفعتش، كمّل الدفع من الزرار.",
+    resume: "كمّل الدفع بالكارت",
+  },
   headline: "فاضل خطوة وتبدأ حملتك.",
   steps: ["اختار الباقة", "حوّل المبلغ", "ارفع إثبات التحويل", "مراجعة وتفعيل"],
   summaryTitle: "ملخص الطلب",
@@ -29,7 +35,8 @@ export const PAYMENT = {
   pendingBanner: "عندك طلب دفع تحت المراجعة",
   /** Approval notification when the order was bought from a campaign. */
   approvedNotification: (campaign: string) => `باقتك اتفعلت — كمّل حملة ${campaign}`,
-  approvedTitle: (pkg: string) => `باقة ${pkg} اتفعلت`,
+  // Plan names already say «باقة …» / «الباقة …».
+  approvedTitle: (pkg: string) => (/^(ال)?باقة/.test(pkg) ? `${pkg} اتفعلت` : `باقة ${pkg} اتفعلت`),
   approvedBody: (credits: number, ai: number, research: number, resume: boolean) =>
     `اتضاف لرصيدك ${credits} كريدت${ai ? `، و${ai} تحليل ورسالة` : ""}${research ? `، و${research} بحث متعمق` : ""}.${resume ? " حملتك محفوظة بكل اختياراتها — افتحها وابدأ." : " ابدأ حملة جديدة وقت ما تحب."}`,
   /** Order page / dashboard: the campaign the order belongs to. */

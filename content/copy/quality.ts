@@ -45,7 +45,7 @@ const ar = {
     BLOCKED_UNSAFE: "الرابط مقدرناش نفحصه بأمان",
   },
   reason: {
-    SOURCE_REPORTS_OPERATIONAL: "خرائط جوجل بتقول إنه شغال",
+    SOURCE_REPORTS_OPERATIONAL: "بيانات النشاط المنشورة بتقول إنه شغال",
     OPERATIONAL_STATUS_NOT_CURRENT: "حالة «شغال» من جلب قديم",
     SOURCE_REPORTS_TEMPORARILY_CLOSED: "مقفول مؤقتًا حسب المصدر",
     SOURCE_REPORTS_PERMANENTLY_CLOSED: "مقفول نهائيًا حسب المصدر",
@@ -95,7 +95,7 @@ const ar = {
   ui: {
     sectionTitle: "إيه اللي نعرفه عن الشركة دي",
     providerFacts: "من المصدر",
-    providerNote: "زي ما خرائط جوجل (عبر Outscraper) قالت — مش فحص مننا.",
+    providerNote: "زي ما هي منشورة في بيانات النشاط العامة — مش فحص مننا.",
     gowaselChecks: "فحوصات جوميكسو",
     checksNote: "بس الفحوصات اللي اشتغلت فعلًا.",
     assessment: "تقديرنا",
@@ -177,7 +177,7 @@ const en: QualityDict = {
     BLOCKED_UNSAFE: "Link could not be checked safely",
   },
   reason: {
-    SOURCE_REPORTS_OPERATIONAL: "Google Maps lists it as operational",
+    SOURCE_REPORTS_OPERATIONAL: "The public business listing shows it as operational",
     OPERATIONAL_STATUS_NOT_CURRENT: "“Operational” comes from an older fetch",
     SOURCE_REPORTS_TEMPORARILY_CLOSED: "Temporarily closed per the source",
     SOURCE_REPORTS_PERMANENTLY_CLOSED: "Permanently closed per the source",
@@ -227,7 +227,7 @@ const en: QualityDict = {
   ui: {
     sectionTitle: "What we know about this business",
     providerFacts: "From the source",
-    providerNote: "As reported by Google Maps (via Outscraper) — not our check.",
+    providerNote: "As published in the public business listing — not our check.",
     gowaselChecks: "Gomexo checks",
     checksNote: "Only checks that actually ran.",
     assessment: "Our assessment",

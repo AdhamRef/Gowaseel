@@ -154,6 +154,8 @@ export interface CampaignOptions {
   deepResearchCount?: number
   /** Campaign size the visitor intends to buy (kept on free previews for the upgrade step). */
   targetCount?: number | null
+  /** The saved audience plan this campaign executes (set by server/plans/launch.ts only). */
+  audiencePlanId?: string | null
 }
 
 export async function createSearchJob(
@@ -228,6 +230,7 @@ export async function createSearchJob(
           isDemo: snapshot.isDemo,
           providerSnapshot: jobSnapshot as unknown as Prisma.InputJsonValue,
           ...(campaign ? { productMode: campaign.productMode, campaignName: campaign.campaignName?.trim() || null } : {}),
+          ...(campaign?.audiencePlanId ? { audiencePlanId: campaign.audiencePlanId } : {}),
           ...(ai
             ? {
                 businessProfileId: ai.businessProfileId, offerOverride: campaign?.offerOverride?.trim() || null,
@@ -335,6 +338,14 @@ export async function finalizeJob(
   })
   if (result.settled) {
     const j = result.job
+    // The audience plan this campaign executed is done (its results live on the campaign).
+    if (j.audiencePlanId) {
+      const stopped = j.status === "FAILED" || j.status === "CANCELLED"
+      // A stopped campaign leaves the plan paid and relaunchable (its unused credits were released above).
+      await prisma.audiencePlan
+        .updateMany({ where: { id: j.audiencePlanId, searchJobId: j.id }, data: stopped ? { status: "PAID", searchJobId: null, launchError: j.errorCode ?? j.status } : { status: "COMPLETED" } })
+        .catch(() => {})
+    }
     // Funnel: first successful PAID campaign (exactly once per user, real data only).
     if ((j.status === "COMPLETED" || j.status === "PARTIAL") && j.mode === "PAID" && !j.isDemo && j.fulfilledCount > 0) {
       await trackServer("first_campaign_completed", { userId: j.userId, dedupeKey: `first_campaign_completed:${j.userId}`, props: { jobId: j.id, delivered: j.fulfilledCount } })

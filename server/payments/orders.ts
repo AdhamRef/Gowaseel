@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto"
+import { paymobReady } from "./paymob"
 import type { PaymentOrder, Prisma } from "@prisma/client"
 import { z } from "zod"
 import { prisma, withTransaction, isUniqueViolation } from "../db"
@@ -11,7 +12,7 @@ import { normalizeEgyptPhone } from "../normalize/phone"
 import { validatePaymentScreenshot } from "./image"
 import { sanitizeReturnTo } from "../campaigns/resume"
 import { trackServer } from "../analytics/ingest"
-import { perksSnapshot } from "./perks"
+import { catalog, catalogPackage, planPerksSnapshot } from "./plans"
 
 /** Attribution + consent snapshot captured from the checkout request (Phase 6). */
 export interface CheckoutContext {
@@ -25,6 +26,10 @@ export const checkoutSchema = z.discriminatedUnion("kind", [
     packageKey: z.string().min(1).max(64),
     /** Campaign to reopen after approval (builder URL + label); invalid targets are dropped. */
     returnTo: z.unknown().optional(),
+    /** Saved audience plan to execute once the payment is confirmed (must be owned and not already paid). */
+    audiencePlanId: z.string().regex(/^[a-f0-9]{24}$/).optional().nullable(),
+    /** VODAFONE_CASH (manual review, default) or PAYMOB (card/wallet, confirmed by the signed webhook only). */
+    gateway: z.enum(["VODAFONE_CASH", "PAYMOB"]).optional(),
   }),
   z.object({ kind: z.literal("COURSE"), courseSlug: z.string().min(1).max(64) }),
 ])
@@ -56,8 +61,9 @@ export function maskWalletNumber(n: string) {
   return d.length > 4 ? `${"•".repeat(d.length - 4)}${d.slice(-4)}` : "••••"
 }
 
+/** The plan catalog (content/plans.ts) with the quantities that apply right now. */
 export async function listEnabledPackages() {
-  return prisma.creditPackage.findMany({ where: { enabled: true }, orderBy: [{ sortOrder: "asc" }, { priceMinor: "asc" }] })
+  return catalog()
 }
 
 /**
@@ -72,23 +78,38 @@ export async function createCheckout(userId: string, input: unknown, clientKey: 
   const existing = await prisma.paymentOrder.findUnique({ where: { idempotencyKey } })
   if (existing) return existing
 
-  const vc = await getConfig("payments.vodafoneCash")
-  if (!vc.enabled || !vc.destinationNumber || !vc.recipientName) {
+  const viaGateway = req.kind === "CREDITS" && req.gateway === "PAYMOB"
+  const vcConfig = await getConfig("payments.vodafoneCash")
+  if (viaGateway) {
+    if (!(await paymobReady())) throw new AppError("PAYMENT_GATEWAY_DISABLED", "الدفع بالكارت مش متاح دلوقتي. تقدر تدفع بفودافون كاش.")
+  } else if (!vcConfig.enabled || !vcConfig.destinationNumber || !vcConfig.recipientName) {
     throw new AppError("CHECKOUT_DISABLED", "الدفع متوقف مؤقتًا. تواصل معانا لو محتاج مساعدة.")
   }
+  // Gateway orders carry no wallet details: the gateway's signed callback is the only proof of payment.
+  const vc = viaGateway
+    ? { ...vcConfig, destinationNumber: "PAYMOB", recipientName: "PAYMOB", instructionsAr: "الدفع بالكارت أو المحفظة عن طريق بوابة الدفع.", orderExpiryHours: 24 }
+    : vcConfig
   await enforceRateLimit(`checkout:${userId}`, 10, 3600)
 
   const returnTo = req.kind === "CREDITS" ? sanitizeReturnTo(req.returnTo) : null
   let data: Omit<Prisma.PaymentOrderUncheckedCreateInput, "reference" | "idempotencyKey" | "fulfillmentIdempotencyKey" | "userId" | "expiresAt" | "destinationNumberSnapshot" | "recipientNameSnapshot" | "instructionsSnapshot">
   if (req.kind === "CREDITS") {
-    const pkg = await prisma.creditPackage.findUnique({ where: { key: req.packageKey } })
-    if (!pkg || !pkg.enabled) throw new AppError("NOT_FOUND", "الباقة غير متاحة")
+    const pkg = catalogPackage(req.packageKey)
+    if (!pkg) throw new AppError("NOT_FOUND", "الباقة غير متاحة")
+    // A saved audience plan travels with the order; it is launched only after the payment is confirmed.
+    if (req.audiencePlanId) {
+      const plan = await prisma.audiencePlan.findFirst({ where: { id: req.audiencePlanId, userId }, select: { status: true } })
+      if (!plan) throw new AppError("NOT_FOUND", "الخطة مش موجودة")
+      if (plan.status !== "READY" && plan.status !== "PAYMENT_PENDING") throw new AppError("CONFLICT", "الخطة دي اتدفعت بالفعل أو لسه بتتجهز")
+    }
+    // Plans live in code: no CreditPackage row, the snapshot is the record of what was bought.
     data = {
-      kind: "CREDITS", packageId: pkg.id, amountMinor: pkg.priceMinor, currency: pkg.currency, creditsQuantity: pkg.credits,
+      kind: "CREDITS", packageId: null, amountMinor: pkg.priceMinor, currency: pkg.currency, creditsQuantity: pkg.credits,
       aiInsightsQuantity: pkg.aiInsights ?? 0, deepResearchQuantity: pkg.deepResearch ?? 0,
       itemSnapshot: {
         packageKey: pkg.key, name: pkg.name, priceMinor: pkg.priceMinor, credits: pkg.credits, aiInsights: pkg.aiInsights ?? 0, deepResearch: pkg.deepResearch ?? 0, exportAllowed: pkg.exportAllowed !== false,
-        ...perksSnapshot(pkg),
+        ...planPerksSnapshot(pkg.plan),
+        ...(req.audiencePlanId ? { audiencePlanId: req.audiencePlanId } : {}),
         ...(returnTo ? { returnTo: { path: returnTo.path, label: returnTo.label } } : {}),
       },
     }
@@ -103,14 +124,23 @@ export async function createCheckout(userId: string, input: unknown, clientKey: 
     }
   }
 
-  // Reuse an open order for the same item instead of creating duplicates.
-  const open = await prisma.paymentOrder.findFirst({
+  // Reuse an open order for the same item (same plan key and quantities) instead of creating duplicates.
+  // Each plan gets its own order: buying the same package for another plan never re-points an order.
+  const sameItem = (snap: unknown) => {
+    const a = (snap ?? {}) as { packageKey?: string; credits?: number; audiencePlanId?: string }
+    const b = data.itemSnapshot as { packageKey?: string; credits?: number; audiencePlanId?: string }
+    return a.packageKey === b.packageKey && a.credits === b.credits && (a.audiencePlanId ?? null) === (b.audiencePlanId ?? null)
+  }
+  const candidates = await prisma.paymentOrder.findMany({
     where: {
       userId, status: "AWAITING_TRANSFER", expiresAt: { gt: new Date() }, kind: data.kind,
-      ...(data.packageId ? { packageId: data.packageId } : { courseId: data.courseId }),
+      ...(data.kind === "COURSE" ? { courseId: data.courseId } : {}),
       amountMinor: data.amountMinor, destinationNumberSnapshot: vc.destinationNumber,
     },
+    orderBy: { createdAt: "desc" },
+    take: 20,
   })
+  const open = data.kind === "COURSE" ? candidates[0] : candidates.find((o) => sameItem(o.itemSnapshot))
   if (open) {
     // Same package bought from another campaign: point the open order at the latest one.
     const snap = (open.itemSnapshot ?? {}) as Record<string, unknown>
@@ -130,6 +160,7 @@ export async function createCheckout(userId: string, input: unknown, clientKey: 
           userId,
           reference,
           idempotencyKey,
+          provider: viaGateway ? "PAYMOB" : "VODAFONE_CASH_MANUAL",
           fulfillmentIdempotencyKey: `fulfill:${reference}`,
           destinationNumberSnapshot: vc.destinationNumber,
           recipientNameSnapshot: vc.recipientName,
@@ -139,6 +170,9 @@ export async function createCheckout(userId: string, input: unknown, clientKey: 
         },
       })
       await writeAudit({ actorId: userId, entity: "PaymentOrder", entityId: order.id, action: "ORDER_CREATED", meta: { kind: order.kind, amountMinor: order.amountMinor, reference } })
+      if (req.kind === "CREDITS" && req.audiencePlanId) {
+        await prisma.audiencePlan.updateMany({ where: { id: req.audiencePlanId, userId, status: { in: ["READY", "PAYMENT_PENDING"] } }, data: { status: "PAYMENT_PENDING", orderId: order.id } })
+      }
       const snap = (ctx.attribution ?? {}) as { utm?: never; variants?: never }
       await trackServer("payment_started", {
         userId, anonymousId: ctx.anonymousId, dedupeKey: `payment_started:${order.id}`,
@@ -174,6 +208,8 @@ export async function presentOrderForUser(order: PaymentOrder) {
     id: order.id,
     reference: order.reference,
     kind: order.kind,
+    /** "PAYMOB" = card/wallet (confirmed by the gateway), else manual Vodafone Cash. */
+    gateway: order.provider === "PAYMOB" ? "PAYMOB" : "VODAFONE_CASH",
     item: order.itemSnapshot,
     amountMinor: order.amountMinor,
     currency: order.currency,

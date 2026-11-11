@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { PROVIDER_NAME_RE, PUBLIC_BUSINESS_DATA_LABEL } from "@/server/public/confidential"
 import type { SourceProvider } from "@prisma/client"
 import { NO_CAPABILITIES, deriveCapabilities, type CapabilityInputs } from "@/server/public/capabilities"
-import { valueHighlight, type PublicPackage } from "@/components/public/pricing/package-cards"
 import { faqFor } from "@/components/public/landing/faq"
 
 function provider(over: Partial<SourceProvider>): SourceProvider {
@@ -46,7 +46,9 @@ describe("deriveCapabilities (what public pages may claim)", () => {
     const c = deriveCapabilities(prodLike())
     expect(c).toMatchObject({ realData: true, export: true, trial: true, trialSize: 10, checkout: true, ai: false })
     expect(c.sources).toHaveLength(1)
-    expect(c.sources[0]).toContain("Google Maps (via Outscraper)")
+    // Public pages describe the kind of data, never the vendor (server/public/confidential.ts).
+    expect(c.sources[0]).toBe(PUBLIC_BUSINESS_DATA_LABEL)
+    expect(c.sources[0]).not.toMatch(PROVIDER_NAME_RE)
   })
 
   it("a stored Yellow Pages primary (pre-migration config) is NOT real data — retired, no fallback", () => {
@@ -79,20 +81,6 @@ describe("deriveCapabilities (what public pages may claim)", () => {
 
   it("no preview when the trial limit is 0", () => {
     expect(deriveCapabilities(prodLike({ trialPreviewLimit: 0 }))).toMatchObject({ realData: true, trial: false })
-  })
-})
-
-describe("valueHighlight (no made-up 'most popular')", () => {
-  const pkg = (key: string, price: number, credits: number): PublicPackage => ({ key, name: key, priceMinor: price * 100, credits, aiInsights: 0, deepResearch: 0, exportAllowed: true })
-
-  it("highlights the middle package by its real per-company saving", () => {
-    // Production prices: 149/100, 399/400, 899/1000.
-    expect(valueHighlight([pkg("starter-100", 149, 100), pkg("growth-400", 399, 400), pkg("pro-1000", 899, 1000)], 1)).toEqual({ key: "growth-400", pct: 33, base: "starter-100" })
-  })
-
-  it("no highlight with fewer than 3 packages or no real saving", () => {
-    expect(valueHighlight([pkg("a", 100, 100), pkg("b", 200, 200)], 1)).toBeNull()
-    expect(valueHighlight([pkg("a", 100, 100), pkg("b", 200, 200), pkg("c", 300, 300)], 1)).toBeNull()
   })
 })
 

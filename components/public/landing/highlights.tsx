@@ -192,7 +192,7 @@ export function Highlights({ caps }: { caps: PublicCapabilities }) {
             <Visual className="flex items-center gap-2 text-sm">
               <span aria-hidden className="h-2 w-2 rounded-full bg-emerald-500" />
               <span className="font-semibold text-mk-ink">{caps.sources[0] ?? "مصدر البيانات"}</span>
-              <span className="ms-auto text-xs text-mk-muted">اتجاب ١ أكتوبر</span>
+              <span className="ms-auto text-xs text-mk-muted">اتجاب 1 أكتوبر</span>
             </Visual>
           }
         />

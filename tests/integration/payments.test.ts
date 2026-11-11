@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
+import { catalogPackage } from "@/server/payments/plans"
 import { prisma } from "@/server/db"
 import { setConfig } from "@/server/config/adminConfig"
 import { DEFAULT_VODAFONE_CASH_CONFIG } from "@/server/config/defaults"
@@ -9,6 +10,8 @@ import { getObject } from "@/server/storage"
 import { reconcileWallet, unitWhere } from "@/server/credits/wallet"
 import { createUser, enableVodafoneCash, key, makePng, resetDb, seed } from "./helpers"
 
+// The basic plan as checkout prices it today (quantities change when the launch offer ends).
+const BASIC = catalogPackage("basic")!
 const CHECK = { checkedWalletHistory: true, amountMatches: true, destinationMatches: true, senderOrReferenceChecked: true, notPreviouslyUsed: true }
 const credits = async (userId: string) => (await prisma.wallet.findUnique({ where: { userId } }))?.availableCredits ?? 0
 
@@ -20,7 +23,7 @@ beforeEach(async () => {
   admin = { id: a.id, role: "ADMIN" }
 })
 
-async function pendingOrder(userId: string, item: object = { kind: "CREDITS", packageKey: "starter" }, png = makePng(64, 64, Math.floor(Math.random() * 1000)), ref?: string) {
+async function pendingOrder(userId: string, item: object = { kind: "CREDITS", packageKey: "basic" }, png = makePng(64, 64, Math.floor(Math.random() * 1000)), ref?: string) {
   const order = await createCheckout(userId, item, key())
   await submitPaymentProof(userId, order.id, png, { customerReference: ref })
   return getOwnedOrder(userId, order.id)
@@ -29,14 +32,14 @@ async function pendingOrder(userId: string, item: object = { kind: "CREDITS", pa
 describe("Vodafone Cash checkout", () => {
   it("is disabled until an admin configures a destination wallet", async () => {
     const u = await createUser()
-    await expect(createCheckout(u.id, { kind: "CREDITS", packageKey: "starter" }, key())).rejects.toMatchObject({ code: "CHECKOUT_DISABLED" })
+    await expect(createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, key())).rejects.toMatchObject({ code: "CHECKOUT_DISABLED" })
   })
 
   it("derives price server-side and snapshots settings so later edits don't mutate the order", async () => {
     await enableVodafoneCash(admin.id)
     const u = await createUser()
-    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "starter", amountMinor: 1, credits: 99999 }, key())
-    expect(order).toMatchObject({ amountMinor: 29900, creditsQuantity: 50, aiInsightsQuantity: 50, deepResearchQuantity: 0, destinationNumberSnapshot: "01000000000", status: "AWAITING_TRANSFER" })
+    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic", amountMinor: 1, credits: 99999 }, key())
+    expect(order).toMatchObject({ amountMinor: 39900, creditsQuantity: BASIC.credits, aiInsightsQuantity: BASIC.aiInsights, deepResearchQuantity: BASIC.deepResearch, destinationNumberSnapshot: "01000000000", status: "AWAITING_TRANSFER" })
     await setConfig("payments.vodafoneCash", { ...DEFAULT_VODAFONE_CASH_CONFIG, enabled: true, destinationNumber: "01111111111", recipientName: "Other" }, admin, "rotate wallet")
     expect((await getOwnedOrder(u.id, order.id)).destinationNumberSnapshot).toBe("01000000000")
   })
@@ -55,7 +58,7 @@ describe("Vodafone Cash checkout", () => {
   it("rejects non-image uploads regardless of claimed type", async () => {
     await enableVodafoneCash(admin.id)
     const u = await createUser()
-    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "starter" }, key())
+    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, key())
     await expect(submitPaymentProof(u.id, order.id, Buffer.from("<html><script>x</script>"), {})).rejects.toMatchObject({ code: "INVALID_FILE" })
     expect((await getOwnedOrder(u.id, order.id)).status).toBe("AWAITING_TRANSFER")
   })
@@ -66,8 +69,8 @@ describe("admin approval — exactly once", () => {
     await enableVodafoneCash(admin.id)
     const u = await createUser()
     const order = await pendingOrder(u.id)
-    await expect(approveOrder({ id: u.id, role: "OPERATOR" }, order.id, { verifiedAmountMinor: 29900, checklist: CHECK })).rejects.toMatchObject({ code: "FORBIDDEN" })
-    await expect(approveOrder(admin, order.id, { verifiedAmountMinor: 29900, checklist: { ...CHECK, checkedWalletHistory: false } })).rejects.toBeTruthy()
+    await expect(approveOrder({ id: u.id, role: "OPERATOR" }, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(approveOrder(admin, order.id, { verifiedAmountMinor: 39900, checklist: { ...CHECK, checkedWalletHistory: false } })).rejects.toBeTruthy()
     expect(await credits(u.id)).toBe(0)
   })
 
@@ -85,17 +88,17 @@ describe("admin approval — exactly once", () => {
     const order = await pendingOrder(u.id)
     const admin2 = await createUser({ role: "ADMIN" })
     const results = await Promise.allSettled([
-      approveOrder(admin, order.id, { verifiedAmountMinor: 29900, checklist: CHECK }),
-      approveOrder(admin, order.id, { verifiedAmountMinor: 29900, checklist: CHECK }),
-      approveOrder({ id: admin2.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 29900, checklist: CHECK }),
+      approveOrder(admin, order.id, { verifiedAmountMinor: 39900, checklist: CHECK }),
+      approveOrder(admin, order.id, { verifiedAmountMinor: 39900, checklist: CHECK }),
+      approveOrder({ id: admin2.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 39900, checklist: CHECK }),
     ])
     expect(results.filter((r) => r.status === "fulfilled").length).toBe(1)
-    expect(await credits(u.id)).toBe(50)
-    await expect(approveOrder(admin, order.id, { verifiedAmountMinor: 29900, checklist: CHECK })).rejects.toMatchObject({ code: "ALREADY_PROCESSED" })
+    expect(await credits(u.id)).toBe(BASIC.credits)
+    await expect(approveOrder(admin, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })).rejects.toMatchObject({ code: "ALREADY_PROCESSED" })
     expect(await prisma.creditTransaction.count({ where: { userId: u.id, type: "PURCHASE", ...unitWhere("LEAD") } })).toBe(1)
     // Package allowances are granted exactly once too (Scenario G).
     expect(await prisma.creditTransaction.count({ where: { userId: u.id, type: "PURCHASE", unit: "AI_INSIGHT" } })).toBe(1)
-    expect((await prisma.wallet.findUniqueOrThrow({ where: { userId: u.id } })).aiAvailable).toBe(50)
+    expect((await prisma.wallet.findUniqueOrThrow({ where: { userId: u.id } })).aiAvailable).toBe(BASIC.credits)
     expect((await reconcileWallet(u.id)).consistent).toBe(true)
     expect(await prisma.auditLog.count({ where: { action: "PAYMENT_APPROVED", entityId: order.id } })).toBe(1)
   })
@@ -126,8 +129,8 @@ describe("admin approval — exactly once", () => {
     expect(subs.map((s) => s.version)).toEqual([1, 2, 3])
     // v1 is superseded by the resubmission that answered the info request.
     expect(subs.map((s) => s.status)).toEqual(["SUPERSEDED", "REJECTED", "PENDING_REVIEW"])
-    await approveOrder(admin, order.id, { verifiedAmountMinor: 29900, checklist: CHECK })
-    expect(await credits(u.id)).toBe(50)
+    await approveOrder(admin, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })
+    expect(await credits(u.id)).toBe(BASIC.credits)
   })
 
   it("flags reused screenshots and blocks reuse of a verified wallet reference", async () => {
@@ -138,9 +141,9 @@ describe("admin approval — exactly once", () => {
     const o2 = await pendingOrder(u.id, { kind: "CREDITS", packageKey: "growth" }, png, "REF-1")
     expect(o2.flags).toEqual(expect.arrayContaining(["DUPLICATE_SCREENSHOT", "DUPLICATE_CUSTOMER_REFERENCE"]))
     expect(o2.status).toBe("PENDING_REVIEW") // flagged, not auto-rejected
-    await approveOrder(admin, o1.id, { verifiedAmountMinor: 29900, verifiedExternalReference: "WALLET-777", checklist: CHECK })
-    await expect(approveOrder(admin, o2.id, { verifiedAmountMinor: 59900, verifiedExternalReference: "WALLET-777", checklist: CHECK })).rejects.toMatchObject({ code: "DUPLICATE_REFERENCE" })
-    expect(await credits(u.id)).toBe(50)
+    await approveOrder(admin, o1.id, { verifiedAmountMinor: 39900, verifiedExternalReference: "WALLET-777", checklist: CHECK })
+    await expect(approveOrder(admin, o2.id, { verifiedAmountMinor: 79900, verifiedExternalReference: "WALLET-777", checklist: CHECK })).rejects.toMatchObject({ code: "DUPLICATE_REFERENCE" })
+    expect(await credits(u.id)).toBe(BASIC.credits)
     expect((await getOwnedOrder(u.id, o2.id)).status).toBe("PENDING_REVIEW")
   })
 
@@ -148,7 +151,7 @@ describe("admin approval — exactly once", () => {
     await enableVodafoneCash(admin.id)
     const u = await createUser()
     const other = await createUser()
-    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "starter" }, key())
+    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, key())
     await expect(getOwnedOrder(other.id, order.id)).rejects.toMatchObject({ code: "NOT_FOUND" })
     await expect(submitPaymentProof(other.id, order.id, makePng(), {})).rejects.toMatchObject({ code: "NOT_FOUND" })
     await prisma.paymentOrder.update({ where: { id: order.id }, data: { expiresAt: new Date(Date.now() - 1000) } })

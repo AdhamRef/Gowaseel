@@ -28,7 +28,7 @@ export function RelaxSuggestions({ items, locale = "ar" }: { items: RelaxSuggest
   const [busy, setBusy] = useState(false)
   const idem = useRef<string | null>(null)
   if (!items.length) return null
-  const num = (n: number) => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG")
+  const num = (n: number) => n.toLocaleString("en-US")
   const label = (k: string) => t.keys[k] ?? k
 
   async function start() {

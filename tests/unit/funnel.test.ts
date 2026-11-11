@@ -84,7 +84,8 @@ describe("illustrative campaign preview (templates)", () => {
       const p = buildCampaignPreview({ offer: i.example.offer, categoryKey: i.example.targetCategoryKey, keywords: i.example.targetKeywords, governorateKey: i.example.governorateKey, cityKey: null })
       expect(all(p)).not.toMatch(/[0-9]{2,}|[٠-٩]{2,}/)
     }
-    expect(all(buildCampaignPreview({ offer: "صيانة", categoryKey: "hotels", keywords: null, governorateKey: "red-sea", cityKey: null }))).not.toMatch(/[0-9]/)
+    // «مثال 1» is the example label, not a count.
+    expect(all(buildCampaignPreview({ offer: "صيانة", categoryKey: "hotels", keywords: null, governorateKey: "red-sea", cityKey: null })).replace(/مثال [0-9]+/g, "")).not.toMatch(/[0-9]/)
   })
   it("narrows to the city and falls back gracefully", () => {
     const p = buildCampaignPreview({ offer: "x", categoryKey: null, keywords: "محلات إلكترونيات", governorateKey: "giza", cityKey: "6th-october" })

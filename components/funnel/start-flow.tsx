@@ -1,30 +1,34 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, ArrowRight, Briefcase, Camera, Check, Code2, Megaphone, Package, Pencil, Search, Sparkles, type LucideIcon } from "lucide-react"
-import { INDUSTRIES, ONBOARDING, getIndustry, type Industry } from "@/content/copy"
-import { MAX_TYPES, defaultSearchTermsFor, hybridKeywords } from "@/server/taxonomy/categories"
-import { normalizeName } from "@/server/normalize/arabic"
+import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles, Target, TrendingUp, Users, Globe2, type LucideIcon } from "lucide-react"
+import { PLAN, getIndustry } from "@/content/copy"
+import { MAX_TYPES, getCategory } from "@/server/taxonomy/categories"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
-import { targetLabelOf } from "@/lib/public/illustration"
-import { MAX_TERMS, isDraftComplete, loadDraft, makeDraft, saveDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
+import { loadDraft, makeDraft, saveDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
 import { BusinessTypesPicker } from "@/components/inputs/business-type-picker"
-import { KeywordInput } from "@/components/inputs/keyword-input"
 import { SearchSelect } from "@/components/inputs/search-select"
 import { PRIMARY_CTA, SECONDARY_CTA } from "@/components/public/home/ui"
+import { api, ApiError } from "@/lib/client/api"
 import { cn } from "@/lib/utils"
 import { FunnelShell } from "./funnel-shell"
 import { track } from "@/lib/client/track"
 
-const ICONS: Record<Industry["icon"], LucideIcon> = { megaphone: Megaphone, camera: Camera, code: Code2, package: Package, sparkles: Sparkles, briefcase: Briefcase }
-const TOTAL = 5
-const STEP_NAMES = ["seller", "offer", "target", "area", "summary"]
+const TOTAL = 2
+const F = PLAN.flow
 const field =
   "w-full rounded-xl border border-gray-200 bg-white px-4 text-base text-zinc-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-mk-plum/50 focus:ring-4 focus:ring-mk-plum/10"
 
-/** Seed from the URL (industry pages, ?q, deep links) — validated on the server page. */
+type Objective = NonNullable<CampaignDraft["objective"]>
+const OBJECTIVES: { key: Objective; icon: LucideIcon }[] = [
+  { key: "best_fit", icon: Target },
+  { key: "digital_growth", icon: Globe2 },
+  { key: "established", icon: TrendingUp },
+  { key: "broad_reach", icon: Users },
+]
+
+/** Seed from the URL (industry pages, ?q, deep links, ?plan= to edit a saved plan) — validated on the server page. */
 export interface StartSeed {
   industry: string | null
   offer: string | null
@@ -32,20 +36,24 @@ export interface StartSeed {
   keywords: string | null
   governorateKey: string | null
   cityKey: string | null
+  planId?: string | null
 }
 
 type Draft = CampaignDraft
 
-function emptyDraft(): Draft {
-  return makeDraft({ industry: null, offer: "", categoryKey: null, keywords: null, governorateKey: null, cityKey: null, source: "start" })
+/** What the plan API answers with (presentation-only; see server/plans/presentation.ts). */
+interface PlanAnswers {
+  industry: string | null
+  offer: string
+  categoryKeys: string[]
+  customAudience: string | null
+  governorateKey: string
+  cityKey: string | null
+  objective: Objective
 }
 
-function firstUnanswered(d: Draft) {
-  if (!d.seller) return 0
-  if (d.offer.trim().length < 3) return 1
-  if (!d.categoryKey && (d.keywords?.trim().length ?? 0) < 2) return 2
-  if (!d.governorateKey) return 3
-  return 4
+function emptyDraft(): Draft {
+  return makeDraft({ industry: null, offer: "", categoryKey: null, keywords: null, governorateKey: null, cityKey: null, source: "start" })
 }
 
 function applySeed(d: Draft, seed: StartSeed): Draft {
@@ -58,7 +66,6 @@ function applySeed(d: Draft, seed: StartSeed): Draft {
     next.categoryKey = ind.example.targetCategoryKey
     next.categoryKeys = null
     next.keywords = ind.example.targetKeywords
-    next.terms = null
     next.governorateKey = ind.example.governorateKey
     next.cityKey = null
   }
@@ -67,12 +74,10 @@ function applySeed(d: Draft, seed: StartSeed): Draft {
     next.categoryKey = seed.categoryKey
     next.categoryKeys = null
     next.keywords = null
-    next.terms = null
   } else if (seed.keywords) {
     next.keywords = seed.keywords
     next.categoryKey = null
     next.categoryKeys = null
-    next.terms = null
   }
   if (seed.governorateKey) {
     next.governorateKey = seed.governorateKey
@@ -81,45 +86,75 @@ function applySeed(d: Draft, seed: StartSeed): Draft {
   return next
 }
 
-function Question({ eyebrow, title, hint, children }: { eyebrow: string; title: string; hint?: string; children: ReactNode }) {
+function fromAnswers(d: Draft, a: PlanAnswers, planId: string): Draft {
+  return {
+    ...d,
+    seller: a.industry,
+    industry: null,
+    offer: a.offer,
+    categoryKey: a.categoryKeys[0] ?? null,
+    categoryKeys: a.categoryKeys.length > 1 ? a.categoryKeys : null,
+    keywords: a.customAudience,
+    governorateKey: a.governorateKey,
+    cityKey: a.cityKey,
+    objective: a.objective,
+    planId,
+    step: 0,
+  }
+}
+
+function Block({ title, hint, htmlFor, children }: { title: string; hint?: string; htmlFor?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby="q-title" className="animate-fade-up">
-      <p className="text-sm font-bold text-mk-pink-ink">{eyebrow}</p>
-      <h1 id="q-title" className="mt-2 text-[1.75rem] font-extrabold leading-tight text-mk-ink sm:text-4xl">
+    <div className="mt-8 first:mt-0">
+      <label htmlFor={htmlFor} className="block text-lg font-bold text-mk-ink">
         {title}
-      </h1>
-      {hint ? <p className="mt-3 text-base leading-7 text-gray-600">{hint}</p> : null}
-      <div className="mt-8">{children}</div>
-    </section>
+      </label>
+      {hint ? <p className="mt-1 text-sm leading-6 text-gray-600">{hint}</p> : null}
+      <div className="mt-3">{children}</div>
+    </div>
   )
 }
 
 /**
- * Public campaign onboarding (spec §8) — a guided conversation, one question
- * per screen, BEFORE registration. Answers autosave to the draft (survives
- * refresh and signup); no provider or AI calls are made here.
+ * Public onboarding (AI audience plan): two short screens BEFORE registration.
+ * Answers autosave locally; no network call until «جهّز خطتي», which saves the
+ * plan (still no AI) and opens it — the plan page runs the single generation.
  */
-export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boolean }) {
+export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
   const router = useRouter()
   const [d, setD] = useState<Draft | null>(null)
-  const [customSeller, setCustomSeller] = useState("")
-  const headingRef = useRef<HTMLFormElement>(null)
+  const [otherIndustry, setOtherIndustry] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const topRef = useRef<HTMLFormElement>(null)
 
-  // Load draft once, apply URL seed on top, resume at the right screen.
   useEffect(() => {
-    const stored = loadDraft()
-    const hasSeed = !!(seed.industry || seed.offer || seed.categoryKey || seed.keywords || seed.governorateKey)
-    let next = stored ?? emptyDraft()
-    if (hasSeed) next = applySeed(next, seed)
-    next = { ...next, source: next.source === "home" || next.source === "landing" ? next.source : "start" }
-    next.step = hasSeed || !stored ? firstUnanswered(next) : Math.min(next.step, firstUnanswered(next))
-    if (next.seller && !INDUSTRIES.some((i) => i.seller === next.seller)) setCustomSeller(next.seller)
-    setD(next)
-    track("onboarding_started", { step: next.step, industry: next.industry ?? undefined, placement: next.source }, { once: "onboarding_started" })
+    let cancelled = false
+    ;(async () => {
+      const stored = loadDraft()
+      const hasSeed = !!(seed.industry || seed.offer || seed.categoryKey || seed.keywords || seed.governorateKey)
+      let next = stored ?? emptyDraft()
+      if (hasSeed) next = applySeed(next, seed)
+      // Editing a saved plan (e.g. from another device): load its answers.
+      if (seed.planId) {
+        try {
+          const r = await api<{ plan: { id: string; answers: PlanAnswers | null } }>(`/api/plans/${seed.planId}`)
+          if (r.plan.answers) next = fromAnswers(next, r.plan.answers, r.plan.id)
+        } catch {
+          /* not theirs / gone: start from the local draft */
+        }
+      }
+      next = { ...next, source: next.source === "home" || next.source === "landing" ? next.source : "start", step: Math.min(next.step, 1) }
+      if (next.seller && !F.business.industries.includes(next.seller as (typeof F.business.industries)[number])) setOtherIndustry(true)
+      if (!cancelled) setD(next)
+      track("onboarding_started", { step: next.step, placement: next.source }, { once: "onboarding_started" })
+    })()
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Autosave every change.
   useEffect(() => {
     if (d) saveDraft({ ...d, updatedAt: new Date().toISOString() })
   }, [d])
@@ -127,11 +162,8 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
   const update = (patch: Partial<Draft>) => setD((x) => (x ? { ...x, ...patch } : x))
   const go = (step: number) => {
     update({ step })
-    requestAnimationFrame(() => headingRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }))
+    requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }))
   }
-
-  const industry = getIndustry(d?.industry)
-  const suggestedTypes = useMemo(() => (industry?.example.targetCategoryKey ? [industry.example.targetCategoryKey] : []), [industry])
   const govOptions = useMemo(() => [{ key: "all", options: GOVERNORATES.map((g) => ({ value: g.key, label: g.ar, hint: g.en, keywords: g.aliases })) }], [])
 
   if (!d) {
@@ -143,160 +175,147 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
   }
 
   const step = d.step
-  const ready = [
-    !!d.seller && d.seller.trim().length >= 2,
-    d.offer.trim().length >= 3,
-    !!d.categoryKey || (d.keywords?.trim().length ?? 0) >= 2,
-    !!d.governorateKey,
-    isDraftComplete(d),
-  ]
+  const types = d.categoryKeys?.length ? d.categoryKeys : d.categoryKey ? [d.categoryKey] : []
+  const audienceOk = types.length > 0 || (d.keywords?.trim().length ?? 0) >= 2
+  const ready = [!!d.seller && d.seller.trim().length >= 2 && d.offer.trim().length >= 3 && audienceOk, !!d.governorateKey]
   const gov = GOVERNORATES.find((g) => g.key === d.governorateKey)
   const cityOptions = [{ key: "all", options: (gov?.cities ?? []).map((c) => ({ value: c.key, label: c.ar, hint: c.en, keywords: c.aliases })) }]
-  // null = never edited → the type's suggestions (what the campaign will search with).
-  const types = d.categoryKeys?.length ? d.categoryKeys : d.categoryKey ? [d.categoryKey] : []
-  // null = never edited → the chosen types' strongest keywords (what the campaign will search with).
-  const terms = d.terms ?? defaultSearchTermsFor(types, d.keywords)
-  const targetLabel = targetLabelOf(types, d.keywords)
-  /** Types changed: restart from the new mix, keeping keywords the visitor typed themselves. */
-  const pickTypes = (v: { categoryKeys: string[]; customText: string }) => {
-    const known = new Set([...hybridKeywords(types), d.keywords ?? ""].map(normalizeName))
-    const own = terms.filter((t) => !known.has(normalizeName(t)))
-    const seen = new Set<string>()
-    const next = [...defaultSearchTermsFor(v.categoryKeys, v.customText), ...own].filter((t) => !seen.has(normalizeName(t)) && !!seen.add(normalizeName(t))).slice(0, MAX_TERMS)
-    update({ categoryKey: v.categoryKeys[0] ?? null, categoryKeys: v.categoryKeys.length > 1 ? v.categoryKeys : null, keywords: v.customText || null, terms: next })
-  }
-  const cityLabel = gov?.cities.find((c) => c.key === d.cityKey)?.ar
-  const areaLabel = gov ? (cityLabel && cityLabel !== gov.ar ? `${cityLabel}، ${gov.ar}` : gov.ar) : ""
-  const S = ONBOARDING.steps
+  const objective: Objective = d.objective ?? "best_fit"
+  const setTypes = (keys: string[], customText: string) => update({ categoryKey: keys[0] ?? null, categoryKeys: keys.length > 1 ? keys : null, keywords: customText || null, terms: null })
+  const toggleQuick = (k: string) => setTypes(types.includes(k) ? types.filter((t) => t !== k) : [...types, k].slice(0, MAX_TYPES), d.keywords ?? "")
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!d || !ready[step]) return
-    track("onboarding_step_completed", { step: step + 1, stepName: STEP_NAMES[step] }, { once: `onboarding_step:${step}` })
-    if (step < TOTAL - 1) go(step + 1)
-    else {
-      track("campaign_configured", { industry: d.industry ?? undefined, category: d.categoryKey ?? undefined, governorate: d.governorateKey ?? undefined, placement: "start" })
-      saveDraft({ ...d, step: 4, updatedAt: new Date().toISOString() })
-      router.push("/start/preview")
+    if (!d || !ready[step] || busy) return
+    if (step === 0) {
+      track("business_details_completed", { industry: d.seller ?? undefined, category: d.categoryKey ?? undefined }, { once: "business_details_completed" })
+      go(1)
+      return
+    }
+    track("location_selected", { governorate: d.governorateKey ?? undefined }, { once: "location_selected" })
+    track("targeting_objective_selected", { objective })
+    setBusy(true)
+    setError(null)
+    const body = { industry: d.seller, offer: d.offer, categoryKeys: types, customAudience: d.keywords, governorateKey: d.governorateKey, cityKey: d.cityKey, objective }
+    try {
+      // Same browser, plan not purchased yet: update it instead of creating another.
+      let id: string | null = null
+      if (d.planId) {
+        try {
+          id = (await api<{ plan: { id: string } }>(`/api/plans/${d.planId}`, { method: "PUT", body })).plan.id
+        } catch (err) {
+          if (!(err instanceof ApiError) || (err.status !== 404 && err.status !== 409)) throw err
+        }
+      }
+      if (!id) id = (await api<{ plan: { id: string } }>("/api/plans", { body })).plan.id
+      saveDraft({ ...d, planId: id, step: 1, updatedAt: new Date().toISOString() })
+      track("campaign_configured", { category: d.categoryKey ?? undefined, governorate: d.governorateKey ?? undefined, placement: "start" })
+      router.push(`/start/plan/${id}`)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : PLAN.loading.failed)
+      setBusy(false)
     }
   }
 
   return (
-    <FunnelShell step={step} total={TOTAL} label={ONBOARDING.progressLabel(step + 1, TOTAL)}>
-      <form onSubmit={submit} noValidate className="w-full max-w-2xl" ref={headingRef}>
+    <FunnelShell step={step} total={TOTAL} label={F.progress(step + 1, TOTAL)}>
+      <form onSubmit={submit} noValidate className="w-full max-w-2xl" ref={topRef}>
         {step === 0 ? (
-          <Question eyebrow={S.seller.eyebrow} title={S.seller.question} hint={S.seller.hint}>
-            <div role="radiogroup" aria-labelledby="q-title" className="grid gap-3 sm:grid-cols-2">
-              {INDUSTRIES.map((i) => {
-                const Icon = ICONS[i.icon]
-                const on = d.industry === i.slug
-                return (
-                  <button
-                    key={i.slug}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => {
-                      setCustomSeller("")
-                      // A new seller type resets answers that belonged to the previous one.
-                      update({ industry: i.slug, seller: i.seller, ...(d.industry && d.industry !== i.slug ? { offer: "", categoryKey: null, categoryKeys: null, keywords: null, terms: null } : {}) })
-                    }}
-                    className={cn(
-                      "flex items-center gap-3 rounded-2xl border bg-white p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
-                      on ? "border-mk-plum shadow-[0_0_0_1px_var(--color-mk-plum),0_14px_30px_-18px_color-mix(in_srgb,var(--color-mk-plum)_60%,transparent)]" : "border-gray-200 hover:border-mk-plum/40",
-                    )}
-                  >
-                    <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", on ? "bg-mk-plum text-white" : "bg-mk-tint text-mk-pink-ink")}>
-                      <Icon className="h-5 w-5" aria-hidden />
-                    </span>
-                    <span className="flex-1 text-base font-bold text-zinc-800">{i.seller}</span>
-                    {on ? <Check className="h-5 w-5 text-mk-plum" strokeWidth={3} aria-hidden /> : null}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="mt-5">
-              <label htmlFor="seller-custom" className="mb-2 block text-sm font-semibold text-gray-700">
-                {S.seller.customLabel}
-              </label>
-              <input
-                id="seller-custom"
-                className={cn(field, "h-12")}
-                maxLength={80}
-                placeholder={S.seller.customPlaceholder}
-                value={customSeller}
-                onChange={(e) => {
-                  setCustomSeller(e.target.value)
-                  update({ industry: null, seller: e.target.value })
-                }}
-              />
-            </div>
-            <p className="mt-6 text-center text-sm">
-              <Link href={signedIn ? "/onboarding" : `/auth/signup?callbackUrl=${encodeURIComponent("/onboarding")}`} className="text-gray-500 underline-offset-2 hover:text-zinc-800 hover:underline">
-                {ONBOARDING.individualsLink}
-              </Link>
-            </p>
-          </Question>
-        ) : null}
+          <section aria-labelledby="q-title" className="animate-fade-up">
+            <p className="text-sm font-bold text-mk-pink-ink">{F.business.eyebrow}</p>
+            <h1 id="q-title" className="mt-2 text-[1.75rem] font-extrabold leading-tight text-mk-ink sm:text-4xl">
+              {F.business.title}
+            </h1>
 
-        {step === 1 ? (
-          <Question eyebrow={S.offer.eyebrow} title={S.offer.question} hint={S.offer.hint}>
-            <label htmlFor="offer" className="sr-only">
-              {S.offer.question}
-            </label>
-            <textarea id="offer" rows={3} maxLength={300} className={cn(field, "py-3 leading-7")} placeholder={S.offer.placeholder} value={d.offer} onChange={(e) => update({ offer: e.target.value })} autoFocus />
-            {industry && d.offer.trim() !== industry.example.offer ? (
-              <button type="button" onClick={() => update({ offer: industry.example.offer })} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-mk-plum/40 bg-mk-tint px-3 py-1.5 text-sm text-mk-pink-ink hover:bg-mk-tint">
-                <Sparkles className="h-4 w-4" aria-hidden /> {ONBOARDING.offerSuggestion} «{industry.example.offer}»
-              </button>
-            ) : null}
-          </Question>
-        ) : null}
+            <div className="mt-8">
+              <Block title={F.business.industryQ}>
+                <div role="radiogroup" aria-label={F.business.industryQ} className="flex flex-wrap gap-2">
+                  {[...F.business.industries, F.business.otherIndustry].map((label) => {
+                    const isOther = label === F.business.otherIndustry
+                    const on = isOther ? otherIndustry : !otherIndustry && d.seller === label
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => {
+                          setOtherIndustry(isOther)
+                          update({ industry: null, seller: isOther ? "" : label })
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
+                          on ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-gray-200 bg-white text-zinc-700 hover:border-mk-plum/40",
+                        )}
+                      >
+                        {on ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : null}
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+                {otherIndustry ? (
+                  <input
+                    aria-label={F.business.otherIndustry}
+                    className={cn(field, "mt-3 h-12")}
+                    maxLength={80}
+                    autoFocus
+                    placeholder={F.business.otherIndustryPlaceholder}
+                    value={d.seller ?? ""}
+                    onChange={(e) => update({ industry: null, seller: e.target.value })}
+                  />
+                ) : null}
+              </Block>
 
-        {step === 2 ? (
-          <Question eyebrow={S.target.eyebrow} title={S.target.question} hint={S.target.hint}>
-            <label htmlFor="biz-type" className="mb-2 block text-sm font-semibold text-gray-700">
-              {S.target.typeLabel}
-            </label>
-            <BusinessTypesPicker
-              id="biz-type"
-              categoryKeys={types}
-              customText={d.keywords ?? ""}
-              suggested={suggestedTypes}
-              max={MAX_TYPES}
-              onChange={pickTypes}
-              triggerClassName="h-16 rounded-2xl border-gray-200 text-base shadow-sm"
-            />
-            {suggestedTypes.length && !d.categoryKey && !d.keywords ? <p className="mt-2 text-sm text-gray-500">{S.target.suggestedHint}</p> : null}
-            <div className="mt-7 rounded-2xl border border-mk-plum/15 bg-mk-tint/40 p-4 sm:p-5">
-              <p className="flex items-center gap-2 text-sm font-semibold text-gray-800">
-                <Search className="h-4 w-4 text-mk-pink-ink" aria-hidden />
-                <label htmlFor="kw">{S.target.keywordsLabel}</label>
-              </p>
-              <p id="kw-hint" className="mb-3 mt-1 text-sm leading-6 text-gray-600">
-                {d.categoryKey || d.keywords ? S.target.keywordsHint : S.target.keywordsEmpty}
-              </p>
-              <KeywordInput
-                id="kw"
-                value={terms}
-                onChange={(v) => update({ terms: v })}
-                suggestions={hybridKeywords(types)}
-                defaults={types.length ? defaultSearchTermsFor(types, d.keywords) : undefined}
-                ordered
-                max={MAX_TERMS}
-                describedBy="kw-hint"
-                placeholder={S.target.keywordsPlaceholder}
-              />
+              <Block title={F.business.offerQ} hint={F.business.offerHint} htmlFor="offer">
+                <textarea id="offer" rows={3} maxLength={300} className={cn(field, "py-3 leading-7")} placeholder={F.business.offerPlaceholder} value={d.offer} onChange={(e) => update({ offer: e.target.value })} />
+              </Block>
+
+              <Block title={F.business.audienceQ} hint={F.business.audienceHint} htmlFor="biz-type">
+                <div className="mb-3 flex flex-wrap gap-2" aria-label="اقتراحات سريعة">
+                  {F.business.quickTypes.map((k) => {
+                    const c = getCategory(k)
+                    if (!c) return null
+                    const on = types.includes(k)
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleQuick(k)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors",
+                          on ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-dashed border-gray-300 bg-white text-zinc-700 hover:border-mk-plum/40",
+                        )}
+                      >
+                        {on ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : <Sparkles className="h-3.5 w-3.5 text-mk-pink-ink" aria-hidden />}
+                        {c.ar}
+                      </button>
+                    )
+                  })}
+                </div>
+                <BusinessTypesPicker
+                  id="biz-type"
+                  categoryKeys={types}
+                  customText={d.keywords ?? ""}
+                  suggested={[]}
+                  max={MAX_TYPES}
+                  onChange={(v) => setTypes(v.categoryKeys, v.customText)}
+                  triggerClassName="h-14 rounded-2xl border-gray-200 text-base shadow-sm"
+                />
+              </Block>
             </div>
-          </Question>
-        ) : null}
-
-        {step === 3 ? (
-          <Question eyebrow={S.area.eyebrow} title={S.area.question} hint={S.area.hint}>
-            <div className="grid gap-4 sm:grid-cols-2">
+          </section>
+        ) : (
+          <section aria-labelledby="q-title" className="animate-fade-up">
+            <p className="text-sm font-bold text-mk-pink-ink">{F.area.eyebrow}</p>
+            <h1 id="q-title" className="mt-2 text-[1.75rem] font-extrabold leading-tight text-mk-ink sm:text-4xl">
+              {F.area.title}
+            </h1>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="gov" className="mb-2 block text-sm font-semibold text-gray-700">
-                  {S.area.governorate}
+                  {F.area.governorate}
                 </label>
                 <SearchSelect
                   id="gov"
@@ -311,7 +330,7 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
               </div>
               <div>
                 <label htmlFor="city" className="mb-2 block text-sm font-semibold text-gray-700">
-                  {S.area.city}
+                  {F.area.city}
                 </label>
                 <SearchSelect
                   id="city"
@@ -319,66 +338,67 @@ export function StartFlow({ seed, signedIn }: { seed: StartSeed; signedIn: boole
                   onChange={(v) => update({ cityKey: v })}
                   groups={cityOptions}
                   disabled={!gov}
-                  anyLabel={S.area.anyCity}
-                  placeholder={S.area.anyCity}
+                  anyLabel={F.area.anyCity}
+                  placeholder={F.area.anyCity}
                   searchPlaceholder="دوّر في المدن…"
                   emptyText="مفيش مدينة بالاسم ده."
                   triggerClassName="h-14 rounded-xl border-gray-200 text-base shadow-sm"
                 />
               </div>
             </div>
-          </Question>
+
+            <fieldset className="mt-10">
+              <legend className="text-lg font-bold text-mk-ink">{F.area.objectiveQ}</legend>
+              <div role="radiogroup" aria-label={F.area.objectiveQ} className="mt-3 grid gap-3 sm:grid-cols-2">
+                {OBJECTIVES.map(({ key, icon: Icon }) => {
+                  const on = objective === key
+                  const o = PLAN.objectives[key]
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => update({ objective: key })}
+                      className={cn(
+                        "flex items-start gap-3 rounded-2xl border bg-white p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
+                        on ? "border-cta shadow-[0_0_0_1px_var(--cta)]" : "border-gray-200 hover:border-mk-plum/40",
+                      )}
+                    >
+                      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", on ? "bg-cta text-white" : "bg-[#EEF2FA] text-[#2B4FB5]")}>
+                        <Icon className="h-5 w-5" aria-hidden />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[0.9375rem] font-bold text-zinc-800">{o.label}</span>
+                        <span className="mt-0.5 block text-sm leading-6 text-gray-600">{o.hint}</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
+          </section>
+        )}
+
+        {error ? (
+          <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+          </p>
         ) : null}
 
-        {step === 4 ? (
-          <Question eyebrow={S.summary.eyebrow} title={S.summary.question}>
-            <p className="rounded-2xl border border-mk-plum/20 bg-gradient-to-l from-white to-mk-tint p-5 text-lg leading-9 text-zinc-800">
-              {S.summary.sentence(targetLabel, areaLabel, d.offer.trim())}
-            </p>
-            <ul className="mt-5 divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
-              {[
-                { k: S.seller.question, v: d.seller ?? "", step: 0 },
-                { k: S.offer.question, v: d.offer, step: 1 },
-                { k: S.target.question, v: targetLabel, step: 2 },
-                { k: S.area.question, v: areaLabel, step: 3 },
-              ].map((r) => (
-                <li key={r.k} className="flex items-start gap-3 px-4 py-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={3} aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <span className="block text-xs text-gray-600">{r.k}</span>
-                    <span className="block text-[0.9375rem] font-semibold text-zinc-800">{r.v}</span>
-                  </div>
-                  <button type="button" onClick={() => go(r.step)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-gray-500 hover:bg-gray-100 hover:text-zinc-800">
-                    <Pencil className="h-3.5 w-3.5" aria-hidden /> {S.summary.edit}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5">
-              <label htmlFor="biz" className="mb-2 block text-sm font-semibold text-gray-700">
-                {S.summary.businessNameLabel} <span className="font-normal text-gray-500">(اختياري)</span>
-              </label>
-              <input id="biz" className={cn(field, "h-12")} maxLength={120} placeholder={S.summary.businessNamePlaceholder} value={d.businessName ?? ""} onChange={(e) => update({ businessName: e.target.value })} />
-              <p className="mt-1.5 text-xs text-gray-500">{S.summary.businessNameHint}</p>
-            </div>
-          </Question>
-        ) : null}
-
-        {/* Navigation */}
         <div className="mt-10 flex items-center gap-3 border-t border-gray-100 pt-6">
           {step > 0 ? (
-            <button type="button" onClick={() => go(step - 1)} className={`${SECONDARY_CTA} shrink-0 px-4 py-3 text-base sm:px-5`}>
-              <ArrowRight className="h-4 w-4" aria-hidden /> {ONBOARDING.back}
+            <button type="button" onClick={() => go(0)} className={`${SECONDARY_CTA} shrink-0 px-4 py-3 text-base sm:px-5`}>
+              <ArrowRight className="h-4 w-4" aria-hidden /> {F.back}
             </button>
           ) : null}
-          <span className="hidden flex-1 text-xs text-gray-500 sm:block">{ONBOARDING.saved}</span>
-          {/* Phones (down to 320px): the main action takes the rest of the row and may wrap. */}
-          <button type="submit" disabled={!ready[step]} className={`${PRIMARY_CTA} min-w-0 flex-1 px-4 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:whitespace-nowrap sm:px-6`}>
-            {step < TOTAL - 1 ? ONBOARDING.next : S.summary.cta} <ArrowLeft className="h-4 w-4" aria-hidden />
+          <span className="hidden flex-1 text-xs text-gray-500 sm:block">{F.saved}</span>
+          <button type="submit" disabled={!ready[step] || busy} className={`${PRIMARY_CTA} min-w-0 flex-1 px-4 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:whitespace-nowrap sm:px-6`}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+            {step === 0 ? F.next : F.area.cta} {busy ? null : <ArrowLeft className="h-4 w-4" aria-hidden />}
           </button>
         </div>
-        {/* on phones the note sits under the buttons so they keep one line each */}
-        <p className="mt-3 text-center text-xs text-gray-500 sm:hidden">{ONBOARDING.saved}</p>
+        <p className="mt-3 text-center text-xs text-gray-500 sm:hidden">{F.saved}</p>
       </form>
     </FunnelShell>
   )

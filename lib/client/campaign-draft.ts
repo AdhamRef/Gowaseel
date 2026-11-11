@@ -34,6 +34,10 @@ export interface CampaignDraft {
   count: number | null
   /** Last /start screen (0–4) for resume after refresh. */
   step: number
+  /** Targeting priority (audience plan). Missing on older drafts = the default. */
+  objective?: "best_fit" | "digital_growth" | "established" | "broad_reach"
+  /** The saved audience plan these answers belong to (server id). */
+  planId?: string | null
   source: "home" | "landing" | "start"
   updatedAt: string
 }
@@ -77,11 +81,13 @@ export function normalizeDraft(raw: unknown, now = new Date()): CampaignDraft | 
     step,
     source,
     updatedAt,
+    objective: r.objective === "digital_growth" || r.objective === "established" || r.objective === "broad_reach" ? r.objective : "best_fit",
+    planId: typeof r.planId === "string" && /^[a-f0-9]{24}$/.test(r.planId) ? r.planId : null,
   }
 }
 
-type DraftInput = Omit<CampaignDraft, "v" | "updatedAt" | "seller" | "businessName" | "count" | "step" | "terms" | "categoryKeys"> &
-  Partial<Pick<CampaignDraft, "seller" | "businessName" | "count" | "step" | "terms" | "categoryKeys">>
+type DraftInput = Omit<CampaignDraft, "v" | "updatedAt" | "seller" | "businessName" | "count" | "step" | "terms" | "categoryKeys" | "objective" | "planId"> &
+  Partial<Pick<CampaignDraft, "seller" | "businessName" | "count" | "step" | "terms" | "categoryKeys" | "objective" | "planId">>
 
 export function makeDraft(input: DraftInput, now = new Date()): CampaignDraft {
   return normalizeDraft({ seller: null, businessName: null, count: null, step: 0, terms: null, categoryKeys: null, ...input, v: DRAFT_VERSION, updatedAt: now.toISOString() }, now)!

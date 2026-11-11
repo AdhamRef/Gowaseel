@@ -85,10 +85,10 @@ function RateCell({ r, label }: { r: Rate; label?: ReactNode }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {label}
-      <span className="font-semibold tabular-nums">{r.rate === null ? "—" : `${formatNumber(Math.round(r.rate * 1000) / 10)}٪`}</span>
+      <span className="font-semibold tabular-nums">{r.rate === null ? "—" : `${formatNumber(Math.round(r.rate * 1000) / 10)}%`}</span>
       <span className="text-xs text-muted-foreground tabular-nums">
         n={formatNumber(r.n)}
-        {r.ci95 ? ` · ٩٥٪: ${formatNumber(Math.round(r.ci95[0] * 100))}–${formatNumber(Math.round(r.ci95[1] * 100))}٪` : ""}
+        {r.ci95 ? ` · 95%: ${formatNumber(Math.round(r.ci95[0] * 100))}–${formatNumber(Math.round(r.ci95[1] * 100))}%` : ""}
       </span>
       {r.n > 0 && r.smallSample ? <StatusPill label="عينة صغيرة" tone="warning" /> : null}
     </span>
@@ -289,7 +289,7 @@ export function QualityConsole() {
               <div><dt className="text-xs text-muted-foreground">وسيلة تواصل شغالة</dt><dd><RateCell r={c.judged.usableContact} /></dd></div>
               <div><dt className="text-xs text-muted-foreground">نسبة التكرار في المسار</dt><dd><RateCell r={c.pipeline.duplicateRate} /></dd></div>
               <div>
-                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">شركات مقبولة لكل ١٠٠ ج.م <EstimateTag /></dt>
+                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">شركات مقبولة لكل 100 ج.م <EstimateTag /></dt>
                 <dd className="font-semibold tabular-nums">{c.pipeline.acceptedPer100EgpEstimate ?? "—"} <span className="text-xs font-normal text-muted-foreground">({formatNumber(c.pipeline.accepted)} شركة · {egp(c.pipeline.costEgpEstimate)})</span></dd>
               </div>
             </dl>

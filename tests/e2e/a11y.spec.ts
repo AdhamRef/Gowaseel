@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test"
 const AXE = path.resolve("node_modules/axe-core/axe.min.js")
 const WIDTHS = [320, 375, 768, 1024, 1440]
 const DRAFT = { v: 1, industry: "marketing-agencies", seller: "شركة تسويق", offer: "إدارة صفحات السوشيال ميديا", businessName: null, categoryKey: "restaurants", keywords: null, governorateKey: "giza", cityKey: null, count: 50, step: 4, source: "start", updatedAt: new Date().toISOString() }
-const PAGES = ["/", "/for/marketing-agencies", "/start", "/start/preview", "/pricing", "/auth/signup", "/auth/signin"]
+const PAGES = ["/", "/for/marketing-agencies", "/start", "/pricing", "/auth/signup", "/auth/signin"]
 
 async function prepare(page: Page, base: string) {
   await page.context().addCookies([{ name: "gw_consent", value: "a0m0", url: base }])
@@ -80,15 +80,19 @@ test("keyboard: Tab reaches the primary CTA with a visible focus ring; the /star
   })
   expect(ring, "focused CTA shows a focus indicator").toBeTruthy()
 
-  // /start: choose a seller and continue using the keyboard only.
+  // /start: answer step 1 and continue using the keyboard only.
   await page.goto("/start")
-  const chip = page.getByRole("radio", { name: /شركة تسويق/ })
+  const chip = page.getByRole("radio", { name: "وكالة تسويق" })
   await chip.focus()
   await page.keyboard.press("Enter")
   await expect(chip).toHaveAttribute("aria-checked", "true")
-  await page.getByRole("button", { name: /كمّل للخطوة اللي بعدها/ }).focus()
+  await page.locator("#offer").fill("إدارة سوشيال ميديا للمطاعم")
+  const type = page.getByRole("button", { name: /مطاعم/ }).first()
+  await type.focus()
   await page.keyboard.press("Enter")
-  await expect(page.getByRole("heading", { name: /إيه أهم خدمة/ })).toBeVisible()
+  await page.getByRole("button", { name: /الخطوة اللي بعدها/ }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("heading", { name: "عايز توصل لعملاء فين؟" })).toBeVisible()
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2")
 })
 

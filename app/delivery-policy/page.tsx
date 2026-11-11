@@ -13,15 +13,15 @@ const link = `font-medium text-foreground underline decoration-[#CBD5E1] underli
 
 export default function DeliveryPolicyPage() {
   return (
-    <LegalPage title="سياسة تقديم الخدمة" updated="أكتوبر ٢٠٢٦">
-      <LegalSection id="digital" title="١. خدمة رقمية — مفيش شحن">
+    <LegalPage title="سياسة تقديم الخدمة" updated="أكتوبر 2026">
+      <LegalSection id="digital" title="1. خدمة رقمية — مفيش شحن">
         <p>
           {BUSINESS.tradeName} خدمة أونلاين بالكامل. مفيش منتجات مادية بتتشحن، ومفيش مصاريف شحن. كل اللي بتشتريه بيظهر في حسابك على
           الموقع.
         </p>
       </LegalSection>
 
-      <LegalSection id="activation" title="٢. إمتى الرصيد بيتضاف لحسابك؟">
+      <LegalSection id="activation" title="2. إمتى الرصيد بيتضاف لحسابك؟">
         <ul>
           <li>
             <strong>الدفع الإلكتروني (كروت ومحافظ عن طريق بوابة الدفع):</strong> الرصيد بيتضاف تلقائيًا أول ما بوابة الدفع تأكّد العملية،
@@ -35,7 +35,7 @@ export default function DeliveryPolicyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="results" title="٣. إزاي بتستلم الخدمة؟">
+      <LegalSection id="results" title="3. إزاي بتستلم الخدمة؟">
         <ul>
           <li>بتعمل حملة وتختار نوع الشركات والمنطقة والعدد، والحملة بتشتغل على السيرفر وإنت بتتابع التقدّم.</li>
           <li>
@@ -47,7 +47,7 @@ export default function DeliveryPolicyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="problems" title="٤. لو حاجة ما وصلتش">
+      <LegalSection id="problems" title="4. لو حاجة ما وصلتش">
         <p>
           لو دفعت والرصيد ما اتضافش، أو حملة وقفت ومارجعلكش الرصيد، كلّمنا من{" "}
           <Link href="/contact?topic=PAYMENT_DISPUTE" className={link}>

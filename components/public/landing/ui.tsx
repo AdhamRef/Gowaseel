@@ -94,7 +94,7 @@ export function MkHeading({ id, eyebrow, title, lead, align = "center" }: { id: 
 export function StepNumber({ n, className }: { n: number; className?: string }) {
   return (
     <span aria-hidden className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mk-plum text-sm font-bold text-white tabular-nums", className)}>
-      {n.toLocaleString("ar-EG")}
+      {n.toLocaleString("en-US")}
     </span>
   )
 }

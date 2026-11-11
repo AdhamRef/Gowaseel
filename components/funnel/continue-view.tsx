@@ -8,7 +8,7 @@ import { AlertCircle, ArrowLeft, Info, Loader2, ShieldCheck } from "lucide-react
 import { ONBOARDING } from "@/content/copy"
 import { api, ApiError } from "@/lib/client/api"
 import { defaultSearchTermsFor } from "@/server/taxonomy/categories"
-import { clearDraft, isDraftComplete, loadDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
+import { clearDraft, isDraftComplete, loadDraft, makeDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
 import { BTN_PRIMARY as PRIMARY_CTA, BTN_SECONDARY as SECONDARY_CTA } from "@/components/public/landing/ui"
 import { FunnelShell } from "./funnel-shell"
 
@@ -27,7 +27,7 @@ const C = ONBOARDING.continue
  * preview) and opens the preview's results. If no preview could start, the
  * reason is shown before the builder. The visitor is never asked again.
  */
-export function ContinueView() {
+export function ContinueView({ planId = null, packageKey = null }: { planId?: string | null; packageKey?: string | null } = {}) {
   const router = useRouter()
   // next-auth v4 ignores update() while the session is still loading, so the draft is applied
   // only once the session is known — otherwise the token keeps hasCompletedOnboarding=false
@@ -57,6 +57,7 @@ export function ContinueView() {
             governorateKey: d.governorateKey,
             cityKey: d.cityKey,
             count: d.count,
+            ...(planId ? { planId, preview: !packageKey } : {}),
             ...(acceptTerms ? { acceptTerms: true } : {}),
           },
         })
@@ -67,7 +68,10 @@ export function ContinueView() {
           await update().catch(() => null)
         }
         clearDraft()
-        if (res.resultsUrl) router.replace(res.resultsUrl)
+        // From a saved plan: straight to checkout for the chosen package, else the free preview, else the plan.
+        if (planId && packageKey) router.replace(`/dashboard/credits?package=${encodeURIComponent(packageKey)}&plan=${planId}#buy`)
+        else if (planId && !res.resultsUrl) router.replace(`/dashboard/plans/${planId}`)
+        else if (res.resultsUrl) router.replace(res.resultsUrl)
         else if (res.trialNotice) setState({ kind: "notice", message: res.trialNotice, builderUrl: res.builderUrl })
         else router.replace(res.builderUrl)
       } catch (e) {
@@ -75,21 +79,35 @@ export function ContinueView() {
         else setState({ kind: "error", message: e instanceof ApiError ? e.message : "حصل خطأ غير متوقع. جرّب تاني." })
       }
     },
-    [router, update],
+    [router, update, planId, packageKey],
   )
 
   useEffect(() => {
     if (status !== "authenticated" || started.current) return
     started.current = true
-    const d = loadDraft()
-    if (!d || !isDraftComplete(d)) {
-      clearDraft()
-      setState({ kind: "noDraft" })
-      return
-    }
-    draftRef.current = d
-    void apply()
-  }, [apply, status])
+    ;(async () => {
+      let d = loadDraft()
+      if (planId) {
+        // Plans made before signing in move to the account (by this browser's plan cookie).
+        await api("/api/plans/claim", { body: {} }).catch(() => null)
+        // No local draft (other device): rebuild one from the plan's own answers.
+        if (!d || !isDraftComplete(d)) {
+          const r = await api<{ plan: { answers: { industry: string | null; offer: string; categoryKeys: string[]; customAudience: string | null; governorateKey: string; cityKey: string | null } | null } }>(`/api/plans/${planId}`).catch(() => null)
+          const a = r?.plan.answers
+          if (a) {
+            d = makeDraft({ industry: null, seller: a.industry, offer: a.offer, categoryKey: a.categoryKeys[0] ?? null, categoryKeys: a.categoryKeys.length > 1 ? a.categoryKeys : null, keywords: a.customAudience, governorateKey: a.governorateKey, cityKey: a.cityKey, source: "start", planId })
+          }
+        }
+      }
+      if (!d || !isDraftComplete(d)) {
+        clearDraft()
+        setState({ kind: "noDraft" })
+        return
+      }
+      draftRef.current = d
+      void apply()
+    })()
+  }, [apply, status, planId])
 
   return (
     <FunnelShell>

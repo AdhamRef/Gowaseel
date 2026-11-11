@@ -85,30 +85,14 @@ export const PROVIDER_SEEDS: Prisma.SourceProviderCreateInput[] = [
   },
 ]
 
-// Oct 2026 plans (owner-approved). AI insights = one per lead, deep research = 10%
-// (same ratio as the previous production catalog). Editable in /admin/packages;
-// scripts/pricing-oct-2026.ts applies them to an existing database.
-export const PACKAGE_SEEDS = [
-  {
-    key: "basic-500", name: "الباقة الأساسية", tagline: "الانطلاقة المثالية لتجربة جوميكسو.", priceMinor: 39900, credits: 500, aiInsights: 500, deepResearch: 50,
-    exportAllowed: true, libraryAccess: "NONE", replacementGuarantee: false, prioritySupport: false, featured: false, sortOrder: 1,
-  },
-  {
-    key: "growth-1000", name: "باقة النمو", tagline: "الباقة اللي بننصح بيها لأفضل عائد من حملتك.", priceMinor: 79900, credits: 1000, compareAtCredits: 500, aiInsights: 1000, deepResearch: 100,
-    exportAllowed: true, libraryAccess: "BASIC", replacementGuarantee: true, prioritySupport: false, featured: true, sortOrder: 2,
-  },
-  {
-    key: "scale-2000", name: "باقة التوسع", tagline: "معمولة للشركات وفرق المبيعات اللي عايزة تتوسع بسرعة.", priceMinor: 149900, credits: 2000, compareAtCredits: 1000, aiInsights: 2000, deepResearch: 200,
-    exportAllowed: true, libraryAccess: "FULL", replacementGuarantee: true, prioritySupport: true, featured: false, sortOrder: 3,
-  },
-]
+// Plans and prices live in code: content/plans.ts (no CreditPackage rows are seeded).
 
 const SAMPLE_LESSON_BODY = `## ليه نبدأ بالمهارة مش بالقائمة؟
 
 أغلب الناس بتبدأ بإنها تجمع أكبر عدد من الأرقام والإيميلات وبعدين تفكر هتقول إيه. النتيجة غالبًا رسايل عامة محدش بيرد عليها. الترتيب الصح:
 **مهارة واضحة ← تموضع ← جهات مناسبة ← بحث ← تواصل.**
 
-## ١. اكتب مهارتك في جملة واحدة
+## 1. اكتب مهارتك في جملة واحدة
 
 الصيغة: **"أنا بساعد [نوع الجهة] إنها [نتيجة ملموسة] عن طريق [مهارتك]."**
 
@@ -118,7 +102,7 @@ const SAMPLE_LESSON_BODY = `## ليه نبدأ بالمهارة مش بالقا�
 
 لو مش قادر تكمل الجملة، يبقى محتاج تحدد مهارتك أكتر قبل ما تدوّر على أي جهة.
 
-## ٢. حدد هدفك: وظيفة ولا عميل؟
+## 2. حدد هدفك: وظيفة ولا عميل؟
 
 ده فرق مهم ولازم يكون واضح من الأول:
 - **مسار التوظيف/التدريب:** إنت بتدوّر على جهة ممكن تحتاج حد بمهارتك. اكتشاف شركة مش معناه إن عندها وظيفة فاضية — أي فرصة لازم تتأكد منها بنفسك من الجهة.
@@ -126,16 +110,16 @@ const SAMPLE_LESSON_BODY = `## ليه نبدأ بالمهارة مش بالقا�
 
 نفس قائمة الجهات ممكن تخدم المسارين، بس طريقة البحث والرسالة مختلفة تمامًا.
 
-## ٣. اختار "مين" قبل "كام"
+## 3. اختار "مين" قبل "كام"
 
-بدل "عايز ١٠٠٠ شركة"، اسأل:
+بدل "عايز 1000 شركة"، اسأل:
 - أنهي نوع جهة بيستفيد فعلًا من مهارتي؟
 - في أنهي منطقة أقدر أخدمهم أو أشتغل معاهم؟
 - إيه العلامة اللي تخليني أعرف إن الجهة دي مناسبة؟ (مثلًا: عندها موقع قديم، أو بتعلن عن خدمة جديدة)
 
-قائمة صغيرة ومناسبة (٢٠–٣٠ جهة) غالبًا أحسن من قائمة ضخمة عشوائية.
+قائمة صغيرة ومناسبة (20–30 جهة) غالبًا أحسن من قائمة ضخمة عشوائية.
 
-## ٤. احترم الناس وخصوصيتهم
+## 4. احترم الناس وخصوصيتهم
 
 - اتواصل بس على قنوات التواصل التجارية المعلنة للجهة.
 - رسالة واحدة مخصصة أحسن من عشر رسايل منسوخة.
@@ -158,38 +142,38 @@ export const COURSE_SEED = {
 
 export const MODULE_SEEDS: { title: string; description: string; track: string; lessons: { slug: string; title: string; summary: string; published?: boolean; isFreePreview?: boolean; body?: string; exercise?: string; checklist?: string[]; durationMin?: number }[] }[] = [
   {
-    title: "١. المهارة والتموضع", description: "تحدد بتعرف تعمل إيه، لمين، وليه ده يهمهم.", track: "COMMON",
+    title: "1. المهارة والتموضع", description: "تحدد بتعرف تعمل إيه، لمين، وليه ده يهمهم.", track: "COMMON",
     lessons: [
       {
         slug: "skill-positioning", title: "حدد مهارتك وقيمتك قبل ما تدوّر", summary: "جملة التموضع، الفرق بين مسار التوظيف ومسار العملاء، واختيار الجهات المناسبة.",
         published: true, isFreePreview: true, durationMin: 15, body: SAMPLE_LESSON_BODY,
-        exercise: "اكتب جملة التموضع بتاعتك بالصيغة: \"أنا بساعد [نوع الجهة] إنها [نتيجة] عن طريق [مهارتك]\"، وبعدين اكتب ٣ علامات تخليك تعرف إن الجهة مناسبة ليك.",
-        checklist: ["كتبت جملة التموضع", "حددت المسار: توظيف ولا عملاء", "حددت نوع الجهة والمنطقة", "كتبت ٣ علامات للجهة المناسبة"],
+        exercise: "اكتب جملة التموضع بتاعتك بالصيغة: \"أنا بساعد [نوع الجهة] إنها [نتيجة] عن طريق [مهارتك]\"، وبعدين اكتب 3 علامات تخليك تعرف إن الجهة مناسبة ليك.",
+        checklist: ["كتبت جملة التموضع", "حددت المسار: توظيف ولا عملاء", "حددت نوع الجهة والمنطقة", "كتبت 3 علامات للجهة المناسبة"],
       },
       { slug: "portfolio-proof", title: "تجهيز دليل على شغلك (بورتفوليو/أمثلة)", summary: "إزاي تعرض شغلك بشكل يقنع من غير مبالغة." },
     ],
   },
-  { title: "٢. اكتشاف الجهات المناسبة", description: "استخدام البحث بالتصنيف والمنطقة لبناء قائمة صغيرة ومناسبة.", track: "COMMON", lessons: [
+  { title: "2. اكتشاف الجهات المناسبة", description: "استخدام البحث بالتصنيف والمنطقة لبناء قائمة صغيرة ومناسبة.", track: "COMMON", lessons: [
     { slug: "find-organizations", title: "بناء قائمة جهات مناسبة", summary: "التصنيف، المنطقة، وحجم القائمة المعقول." },
     { slug: "use-gowasel-search", title: "استخدام جوميكسو للبحث (اختياري)", summary: "إزاي تستخدم الكريدت بذكاء وتقرأ اكتمال البيانات." },
   ] },
-  { title: "٣. البحث عن الجهة قبل التواصل", description: "تعرف الجهة كويس قبل ما تبعت أي رسالة.", track: "COMMON", lessons: [
-    { slug: "research-organization", title: "البحث عن الجهة في ١٠ دقايق", summary: "الموقع، الخدمات، الأخبار، ونقاط ممكن تساعد فيها." },
+  { title: "3. البحث عن الجهة قبل التواصل", description: "تعرف الجهة كويس قبل ما تبعت أي رسالة.", track: "COMMON", lessons: [
+    { slug: "research-organization", title: "البحث عن الجهة في 10 دقايق", summary: "الموقع، الخدمات، الأخبار، ونقاط ممكن تساعد فيها." },
   ] },
-  { title: "٤. التواصل المهني — مسار التوظيف والتدريب", description: "رسائل وطلبات تدريب/وظيفة بدون افتراض وجود وظيفة شاغرة.", track: "EMPLOYMENT", lessons: [
+  { title: "4. التواصل المهني — مسار التوظيف والتدريب", description: "رسائل وطلبات تدريب/وظيفة بدون افتراض وجود وظيفة شاغرة.", track: "EMPLOYMENT", lessons: [
     { slug: "employment-outreach", title: "رسالة الاستفسار عن فرص العمل", summary: "تسأل باحترام من غير ما تفترض إن في وظيفة." },
   ] },
-  { title: "٥. التواصل مع العملاء — مسار الفريلانس والبيزنس", description: "عرض الخدمة على جهات ممكن تستفيد منها.", track: "FREELANCE_BUSINESS", lessons: [
+  { title: "5. التواصل مع العملاء — مسار الفريلانس والبيزنس", description: "عرض الخدمة على جهات ممكن تستفيد منها.", track: "FREELANCE_BUSINESS", lessons: [
     { slug: "client-outreach", title: "أول رسالة لعميل محتمل", summary: "تخصيص الرسالة وربطها بنتيجة ملموسة." },
   ] },
-  { title: "٦. المحادثة والرد", description: "التعامل مع الردود والأسئلة والاعتراضات.", track: "COMMON", lessons: [
+  { title: "6. المحادثة والرد", description: "التعامل مع الردود والأسئلة والاعتراضات.", track: "COMMON", lessons: [
     { slug: "handling-responses", title: "الرد على الأسئلة والاعتراضات", summary: "إزاي تكمل المحادثة باحترافية." },
   ] },
-  { title: "٧. العرض والمتابعة", description: "عرض واضح ومتابعة من غير إزعاج.", track: "COMMON", lessons: [
+  { title: "7. العرض والمتابعة", description: "عرض واضح ومتابعة من غير إزعاج.", track: "COMMON", lessons: [
     { slug: "offer", title: "كتابة عرض واضح", summary: "النطاق، السعر، والمدة." },
     { slug: "follow-up", title: "المتابعة المحترمة", summary: "إمتى تتابع وإمتى توقف." },
   ] },
-  { title: "٨. التتبع والخصوصية ومكافحة السبام", description: "تنظيم شغلك واحترام خصوصية الناس.", track: "COMMON", lessons: [
+  { title: "8. التتبع والخصوصية ومكافحة السبام", description: "تنظيم شغلك واحترام خصوصية الناس.", track: "COMMON", lessons: [
     { slug: "tracking", title: "تتبع التواصل والفرص", summary: "جدول بسيط لمتابعة كل جهة." },
     { slug: "privacy-anti-spam", title: "الخصوصية ومكافحة السبام", summary: "القواعد اللي لازم تلتزم بيها." },
   ] },
@@ -208,13 +192,6 @@ export async function seedCatalog(prisma: PrismaClient) {
   if (!policy) {
     await prisma.providerRoutingPolicy.create({ data: { key: DEFAULT_POLICY_KEY, mode: "MANUAL_PRIMARY", primaryProviderKey: process.env.SOURCE_PROVIDER || "demo", fallbackChain: [], useCacheFirst: true } })
     out.policy = true
-  }
-  for (const pkg of PACKAGE_SEEDS) {
-    const exists = await prisma.creditPackage.findUnique({ where: { key: pkg.key } })
-    if (!exists) {
-      await prisma.creditPackage.create({ data: { ...pkg, currency: "EGP", enabled: true } })
-      out.packages++
-    }
   }
   let course = await prisma.course.findUnique({ where: { slug: COURSE_SEED.slug } })
   if (!course) {

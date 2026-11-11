@@ -42,6 +42,7 @@ interface Tx {
 }
 interface PackagesResponse {
   checkoutEnabled: boolean
+  cardEnabled?: boolean
   aiAvailable?: boolean
   creditsPerRecord: number
   packages: { key: string; name: string; description: string | null; priceMinor: number; currency: string; credits: number; aiInsights: number; deepResearch: number; exportAllowed: boolean }[]
@@ -182,7 +183,10 @@ function useBuyContext() {
   const need = { leads: num("leads"), ai: num("ai"), research: num("research") }
   const hasNeed = need.leads + need.ai + need.research > 0
   const returnTo = sanitizeReturnTo({ path: params.get("returnTo"), label: params.get("campaign") })
-  return { need: hasNeed ? need : null, returnTo, packageKey: params.get("package") }
+  const plan = params.get("plan")
+  // A saved audience plan: the paid campaign runs that plan right after the payment is confirmed.
+  const audiencePlanId = plan && /^[a-f0-9]{24}$/.test(plan) ? plan : null
+  return { need: hasNeed ? need : null, returnTo, packageKey: params.get("package"), audiencePlanId }
 }
 
 function BuyCredits() {
@@ -200,17 +204,24 @@ function BuyCredits() {
     track("package_viewed", { placement: "credits", packageKeys: list.map((p) => p.key), recommended: rec }, { once: `package_viewed:credits:${rec}` })
   }, [pkgs.data, ctx.need])
 
-  async function buy(packageKey: string) {
+  async function buy(packageKey: string, gateway: "VODAFONE_CASH" | "PAYMOB" = "VODAFONE_CASH") {
     if (buying) return
-    keys.current[packageKey] ??= newIdempotencyKey()
+    const k = `${packageKey}:${gateway}`
+    keys.current[k] ??= newIdempotencyKey()
     setBuying(packageKey)
     track("package_selected", { packageKey, placement: ctx.returnTo ? "credits-campaign" : "credits" })
     try {
       const res = await api<{ order: { id: string; amountMinor: number; currency: string } }>("/api/checkout", {
-        body: { kind: "CREDITS", packageKey, ...(ctx.returnTo ? { returnTo: ctx.returnTo } : {}) },
-        idempotencyKey: keys.current[packageKey],
+        body: { kind: "CREDITS", packageKey, gateway, ...(ctx.returnTo ? { returnTo: ctx.returnTo } : {}), ...(ctx.audiencePlanId ? { audiencePlanId: ctx.audiencePlanId } : {}) },
+        idempotencyKey: keys.current[k],
       })
       pixel("InitiateCheckout", { value: res.order.amountMinor / 100, currency: res.order.currency }, checkoutEventId(res.order.id))
+      if (gateway === "PAYMOB") {
+        // Hosted checkout; the order becomes paid only from the gateway's verified callback.
+        const s = await api<{ redirectUrl: string }>("/api/checkout/paymob", { body: { orderId: res.order.id } })
+        window.location.assign(s.redirectUrl)
+        return
+      }
       router.push(`/dashboard/billing/${res.order.id}`)
     } catch (e) {
       toast.error(errorMessage(e))
@@ -340,8 +351,14 @@ function BuyCredits() {
                 ]}
               />
             </div>
-            <Button className="mt-4 w-full" size="lg" onClick={() => buy(chosen.key)} disabled={!!buying}>
-              {buying === chosen.key ? "بنجهز الطلب..." : ctx.returnTo ? "اشتري الباقة دي وكمّل حملتك" : "اشتري الباقة دي"}
+            {pkgs.data?.cardEnabled ? (
+              <Button className="mt-4 w-full" size="lg" onClick={() => buy(chosen.key, "PAYMOB")} disabled={!!buying}>
+                {buying === chosen.key ? "بنجهز الطلب..." : "ادفع بالكارت أو المحفظة"}
+                {buying !== chosen.key ? <ArrowLeft aria-hidden /> : null}
+              </Button>
+            ) : null}
+            <Button className="mt-4 w-full" size="lg" variant={pkgs.data?.cardEnabled ? "outline" : "default"} onClick={() => buy(chosen.key)} disabled={!!buying}>
+              {buying === chosen.key ? "بنجهز الطلب..." : pkgs.data?.cardEnabled ? "ادفع بفودافون كاش" : ctx.returnTo ? "اشتري الباقة دي وكمّل حملتك" : "اشتري الباقة دي"}
               {buying !== chosen.key ? <ArrowLeft aria-hidden /> : null}
             </Button>
             <p className="mt-2 text-center text-xs leading-5 text-muted-foreground">

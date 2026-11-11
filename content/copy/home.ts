@@ -1,7 +1,7 @@
 import { POLICY } from "./glossary"
 
-/** «١٠ شركات» / «٥٠ شركة»: Arabic-Indic digits; 3–10 take the plural. */
-const companies = (n: number) => `${n.toLocaleString("ar-EG")} ${n >= 3 && n <= 10 ? "شركات" : "شركة"}`
+/** «10 شركات» / «50 شركة»: Arabic-Indic digits; 3–10 take the plural. */
+const companies = (n: number) => `${n.toLocaleString("en-US")} ${n >= 3 && n <= 10 ? "شركات" : "شركة"}`
 
 /**
  * Homepage + industry landing copy (Gomexo V2). Sections: hero → how it works

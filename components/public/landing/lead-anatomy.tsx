@@ -80,14 +80,14 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-mk-body">
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               <span className="font-semibold text-mk-ink">{r.source}</span>
-              <span className="text-mk-muted">· اتجاب ١ أكتوبر</span>
+              <span className="text-mk-muted">· اتجاب 1 أكتوبر</span>
             </p>
             <p className="mt-2.5 flex items-center gap-2 text-xs text-mk-muted">
               اكتمال البيانات
               <span aria-hidden className="h-1.5 w-24 overflow-hidden rounded-full bg-mk-canvas">
                 <span className="block h-full rounded-full bg-mk-ink/70" style={{ width: `${r.coverageScore}%` }} />
               </span>
-              <span className="tabular-nums">{r.coverageScore.toLocaleString("ar-EG")}٪</span>
+              <span className="tabular-nums">{r.coverageScore.toLocaleString("en-US")}%</span>
             </p>
           </Part>
           <Part n={num("status")}>

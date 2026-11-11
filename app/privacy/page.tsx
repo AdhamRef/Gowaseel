@@ -18,17 +18,17 @@ export default function PrivacyPage() {
   const evidenceDays = formatNumber(DEFAULT_SEARCH_CONFIG.evidenceRetentionDays)
 
   return (
-    <LegalPage title="سياسة الخصوصية" updated="أكتوبر ٢٠٢٦">
-      <LegalSection id="intro" title="١. مقدمة">
+    <LegalPage title="سياسة الخصوصية" updated="أكتوبر 2026">
+      <LegalSection id="intro" title="1. مقدمة">
         <p>
           السياسة دي بتشرح إزاي «جوميكسو» بيتعامل مع بيانات أصحاب الحسابات، وبيانات الأنشطة التجارية اللي بتظهر في نتائج البحث.
           إحنا منصة لاكتشاف الشركات والبحث المهني، ومش بنبيع بيانات شخصية. المسؤول عن البيانات هو مقدّم الخدمة
           {BUSINESS.ownerName ? <> <strong>{BUSINESS.ownerName}</strong></> : null} ({BUSINESS.legalForm})، والسياسة دي ماشية على قانون حماية
-          البيانات الشخصية المصري رقم ١٥١ لسنة ٢٠٢٠.
+          البيانات الشخصية المصري رقم 151 لسنة 2020.
         </p>
       </LegalSection>
 
-      <LegalSection id="account" title="٢. بيانات حسابك">
+      <LegalSection id="account" title="2. بيانات حسابك">
         <ul>
           <li>بيانات التسجيل: الاسم، الإيميل، وكلمة سر مشفّرة (أو بيانات تسجيل الدخول من مزود خارجي لو استخدمته).</li>
           <li>بيانات الاستخدام: عمليات البحث، القوائم المحفوظة، التصديرات، وسجل الكريدت — علشان نشغّل الخدمة ونحاسبك صح.</li>
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="payments" title="٣. بيانات الدفع">
+      <LegalSection id="payments" title="3. بيانات الدفع">
         <ul>
           <li>
             الدفع بالكروت البنكية والمحافظ الإلكترونية بيتم عن طريق <strong>بوابة دفع مرخّصة</strong>. بيانات الكارت بتتكتب على صفحة بوابة
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="business-data" title="٤. بيانات الأنشطة التجارية">
+      <LegalSection id="business-data" title="4. بيانات الأنشطة التجارية">
         <ul>
           <li>
             بيانات الأنشطة اللي بتظهر في النتائج بتيجي من <strong>مصادر عامة أو مرخّصة</strong> (زي أدلة الأعمال أو مزودي بيانات
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="optout" title="٥. حقوق الأنشطة التجارية — طلب الإزالة (Opt-out)">
+      <LegalSection id="optout" title="5. حقوق الأنشطة التجارية — طلب الإزالة (Opt-out)">
         <p>
           لو إنت صاحب نشاط تجاري ومش عايز بياناته تظهر على جوميكسو، ابعتلنا من{" "}
           <Link href="/contact" className={link}>
@@ -88,7 +88,7 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="use" title="٦. بنستخدم البيانات في إيه؟">
+      <LegalSection id="use" title="6. بنستخدم البيانات في إيه؟">
         <ul>
           <li>تشغيل الخدمة: البحث، عرض النتائج، التصدير، وحساب الكريدت.</li>
           <li>مراجعة المدفوعات وتفعيل الباقات، والاسترجاع لما يتطلب.</li>
@@ -108,7 +108,7 @@ export default function PrivacyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="rights" title="٧. حقوقك على بياناتك">
+      <LegalSection id="rights" title="7. حقوقك على بياناتك">
         <ul>
           <li>
             <strong>تصدير بياناتك:</strong> تقدر تطلب نسخة من بيانات حسابك من إعدادات الحساب في لوحة التحكم.
@@ -121,25 +121,25 @@ export default function PrivacyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="cookies" title="٨. الكوكيز">
+      <LegalSection id="cookies" title="8. الكوكيز">
         <ul>
           <li>كوكيز أساسية: لتسجيل الدخول والأمان وحفظ إعداداتك. دي ضرورية علشان الموقع يشتغل.</li>
           <li>كوكيز قياس وإعلانات: بتتفعل بس بعد موافقتك، وتقدر تغيّر اختيارك في أي وقت من «إعدادات الكوكيز» في آخر الصفحة.</li>
         </ul>
       </LegalSection>
 
-      <LegalSection id="security" title="٩. الحماية">
+      <LegalSection id="security" title="9. الحماية">
         <p>
           بنستخدم إجراءات معقولة لحماية البيانات: تشفير كلمات السر، صلاحيات محددة لفريق العمل، تخزين خاص لصور الدفع بروابط مؤقتة،
-          وسجل تدقيق للعمليات الحساسة. مفيش نظام آمن ١٠٠٪، ولو حصل اختراق يأثر عليك هنبلغك حسب القانون.
+          وسجل تدقيق للعمليات الحساسة. مفيش نظام آمن 100%، ولو حصل اختراق يأثر عليك هنبلغك حسب القانون.
         </p>
       </LegalSection>
 
-      <LegalSection id="changes" title="١٠. تعديل السياسة">
+      <LegalSection id="changes" title="10. تعديل السياسة">
         <p>ممكن نعدّل السياسة دي. أي تغيير مهم هنوضحه في المنصة قبل ما يبدأ تطبيقه.</p>
       </LegalSection>
 
-      <LegalSection id="contact" title="١١. للتواصل بخصوص الخصوصية">
+      <LegalSection id="contact" title="11. للتواصل بخصوص الخصوصية">
         <p>
           لأي سؤال أو طلب يخص بياناتك، ابعتلنا من{" "}
           <Link href="/contact?topic=PRIVACY" className={link}>

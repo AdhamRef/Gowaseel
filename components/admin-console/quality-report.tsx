@@ -35,7 +35,7 @@ const REJECTION_AR: Record<string, string> = {
 }
 
 const reasonLabel = (k: string) => EXCLUSION_LABEL[k] ?? REJECTION_AR[k] ?? k
-const pct = (p: number | null) => (p === null ? "—" : `${formatNumber(p)}٪`)
+const pct = (p: number | null) => (p === null ? "—" : `${formatNumber(p)}%`)
 
 function Rows({ items }: { items: [ReactNode, ReactNode][] }) {
   return (

@@ -154,7 +154,7 @@ describe("onboarding filter panel", () => {
     expect(tagOf("f-website-check")).not.toMatch(/\sdisabled=""/)
     // Rating is a star control with a readable value, not a dropdown.
     expect(tagOf("f-rating-input")).toMatch(/role="slider"/)
-    expect(tagOf("f-rating-input")).toContain('aria-valuetext="٤ نجوم أو أكتر"')
+    expect(tagOf("f-rating-input")).toContain('aria-valuetext="4 نجوم أو أكتر"')
   })
 
   it("is collapsed by default", () => {

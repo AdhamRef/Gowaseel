@@ -2,7 +2,7 @@ import { z } from "zod"
 import { json, requireAdminUser, route } from "@/server/http"
 import { getConfig, listConfigVersions, setConfig } from "@/server/config/adminConfig"
 
-const keySchema = z.enum(["search", "payments.vodafoneCash", "ai"])
+const keySchema = z.enum(["search", "payments.vodafoneCash", "ai", "audience", "payments.paymob"])
 
 /** Admin-configurable settings (search/credits rules, Vodafone Cash). Versioned + audited. */
 export const GET = route(async (req) => {

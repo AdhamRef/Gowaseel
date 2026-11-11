@@ -11,7 +11,7 @@ interface Pkg {
   credits: number
 }
 
-const egp = (minor: number) => new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(minor / 100)
+const egp = (minor: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(minor / 100)
 
 async function seedDraft(page: Page, count: number | null) {
   // A page that never touches the draft (/start would overwrite it while hydrating).

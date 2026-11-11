@@ -1,4 +1,5 @@
 import type { Prisma, SourceProvider } from "@prisma/client"
+import { listEnabledPackages } from "../payments/orders"
 import { z } from "zod"
 import { prisma, withTransaction } from "../db"
 import { AppError } from "../errors"
@@ -257,7 +258,7 @@ export async function simulateProviders(input: unknown) {
   const [providers, policy, packages, cfg] = await Promise.all([
     prisma.sourceProvider.findMany({ orderBy: { priority: "asc" } }),
     getActivePolicy(),
-    prisma.creditPackage.findMany({ where: { enabled: true } }),
+    listEnabledPackages(),
     getConfig("search"),
   ])
   const avgPricePerCredit = packages.length ? packages.reduce((s2, p) => s2 + p.priceMinor / 100 / p.credits, 0) / packages.length : null
@@ -384,7 +385,7 @@ export async function costSummary(days = 30) {
   const since = new Date(Date.now() - days * 86400_000)
   const [policy, packages, cfg, byProvider, delivered, invoices, ordersAgg] = await Promise.all([
     getActivePolicy(),
-    prisma.creditPackage.findMany({ orderBy: { sortOrder: "asc" } }),
+    listEnabledPackages(),
     getConfig("search"),
     prisma.providerCostEvent.groupBy({ by: ["providerKey", "kind"], where: { createdAt: { gte: since } }, _sum: { costEgp: true, rawCount: true, uniqueQualifiedCount: true, retries: true, detailCalls: true, enrichmentCalls: true } }),
     prisma.searchResult.count({ where: { deliveredAt: { gte: since }, isDemo: false } }),

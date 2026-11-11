@@ -19,17 +19,17 @@ export function egp(n: number | null | undefined) {
   if (n === null || n === undefined || Number.isNaN(n)) return "N/A"
   const abs = Math.abs(n)
   const digits = abs > 0 && abs < 1 ? 4 : 2
-  return `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: digits }).format(n)} ج.م`
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)} ج.م`
 }
 
 export function pct(n: number | null | undefined, digits = 1) {
   if (n === null || n === undefined || Number.isNaN(n)) return "N/A"
-  return `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: digits }).format(n)}٪`
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)}%`
 }
 
 export function num(n: number | null | undefined, digits = 2) {
   if (n === null || n === undefined || Number.isNaN(n)) return "—"
-  return new Intl.NumberFormat("ar-EG", { maximumFractionDigits: digits }).format(n)
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)
 }
 
 export function errMsg(e: unknown) {
@@ -62,7 +62,7 @@ export const RISK_LABELS: Record<string, string> = {
   RAISE_monthlySpendCapEgp: "رفع سقف الصرف الشهري (أول مرة أو لأكتر من الضعف)",
   RAISE_maxSpendPerJobEgp: "رفع أقصى صرف لكل عملية بحث (أول مرة أو لأكتر من الضعف)",
   COST_MODEL_CHANGE: "تغيير معادلة التكلفة — بتأثر على التقديرات والميزانيات بس، مش على فواتير المورد الفعلية",
-  FX_CHANGE_GT_20PCT: "تغيير سعر الصرف بأكتر من 20٪",
+  FX_CHANGE_GT_20PCT: "تغيير سعر الصرف بأكتر من 20%",
   POLICY_CHANGE: "تغيير المصدر الأساسي أو وضع التوجيه أو رفع السقف اليومي العام لأكتر من الضعف",
 }
 
@@ -269,7 +269,7 @@ export function useRiskConfirm() {
             سبب التغيير (إجباري)
           </Label>
           <Textarea id="risk-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} placeholder="مثلًا: راجعت شروط المورد بتاريخ ... / اختبار تكلفة ..." />
-          <p className="text-xs text-muted-foreground">٣ حروف على الأقل — هيتسجل في سجل التدقيق.</p>
+          <p className="text-xs text-muted-foreground">3 حروف على الأقل — هيتسجل في سجل التدقيق.</p>
         </div>
         <DialogFooter className="gap-2 sm:justify-start">
           <Button variant={state?.danger ? "destructive" : "default"} disabled={reason.trim().length < 3} onClick={() => close(reason.trim())}>

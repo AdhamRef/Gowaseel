@@ -2,16 +2,16 @@
 import { ERRORS } from "@/content/copy/errors"
 
 export function formatEgp(minor: number) {
-  return `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(minor / 100)} ج.م`
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(minor / 100)} ج.م`
 }
 
 export function formatNumber(n: number) {
-  return new Intl.NumberFormat("ar-EG").format(n)
+  return new Intl.NumberFormat("en-US").format(n)
 }
 
 export function formatDate(d: string | Date | null | undefined, withTime = true) {
   if (!d) return "—"
-  return new Intl.DateTimeFormat("ar-EG", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(new Date(d))
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(new Date(d))
 }
 
 export const JOB_STATUS: Record<string, { label: string; tone: Tone }> = {

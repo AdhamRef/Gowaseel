@@ -26,7 +26,7 @@ export const BUSINESS = {
   /** Mailing address: at least governorate + city; a full street address is better for review. */
   address: "",
   /** Support hours. */
-  hours: "من الأحد للخميس، ١٠ الصبح لـ ٦ المسا (بتوقيت القاهرة)",
+  hours: "من الأحد للخميس، 10 الصبح لـ 6 المسا (بتوقيت القاهرة)",
   /** Tax registration number, if you have one (optional for an individual — add it once you register). */
   taxNumber: "",
   /** Published website domain (shown in the policies). */
@@ -39,11 +39,11 @@ export const BUSINESS = {
  */
 export const REFUND_TERMS = {
   /** A package with NO credits used can be refunded in full within this many days of activation. */
-  unusedRefundDays: 14,
+  unusedRefundDays: 30,
   /** How long we take to review a refund request. */
   reviewBusinessDays: 3,
   /** After approval: time for the money to reach the original payment method (cards depend on the issuing bank). */
-  payoutBusinessDays: "٧ لـ ١٤ يوم عمل",
+  payoutBusinessDays: "7 لـ 14 يوم عمل",
 } as const
 
 /** "+20 10 0000 0000" → "201000000000" for wa.me / tel: links. */

@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { ArrowLeft, CheckCircle2, ImageUp, LifeBuoy, Receipt, Target } from "lucide-react"
+import { ArrowLeft, CheckCircle2, ImageUp, LifeBuoy, Loader2, Receipt, Target } from "lucide-react"
 import { PAYMENT } from "@/content/copy"
 import { readReturnTo } from "@/server/campaigns/resume"
 import { claimOnce, pixel } from "@/lib/client/track"
@@ -21,6 +21,7 @@ interface Order {
   id: string
   reference: string
   kind: "CREDITS" | "COURSE"
+  gateway?: "PAYMOB" | "VODAFONE_CASH"
   item: { name?: string; title?: string; credits?: number; includedCredits?: number; returnTo?: unknown } | null
   amountMinor: number
   currency?: string
@@ -55,7 +56,8 @@ const ACCEPT = "image/jpeg,image/png,image/webp"
 
 export function OrderDetail({ orderId }: { orderId: string }) {
   const { data, error, mutate } = useSWR<{ order: Order }>(`/api/payments/${orderId}`, fetcher, {
-    refreshInterval: (d) => (d?.order.status === "PENDING_REVIEW" ? 15000 : 0),
+    // Card orders: the gateway's callback flips the status — poll while we wait for it.
+    refreshInterval: (d) => (d?.order.status === "PENDING_REVIEW" ? 15000 : d?.order.gateway === "PAYMOB" && d.order.status === "AWAITING_TRANSFER" ? 4000 : 0),
   })
   const [justSubmitted, setJustSubmitted] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -133,7 +135,27 @@ export function OrderDetail({ orderId }: { orderId: string }) {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-5">
-          {o.status === "AWAITING_TRANSFER" ? (
+          {o.gateway === "PAYMOB" && o.status === "AWAITING_TRANSFER" ? (
+            <div role="status" aria-live="polite" className="rounded-xl border border-border bg-white p-5">
+              <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
+                <Loader2 className="h-5 w-5 animate-spin text-cta motion-reduce:animate-none" aria-hidden /> {PAYMENT.card.waitingTitle}
+              </h2>
+              <p className="mt-1 text-sm leading-7 text-muted-foreground">{PAYMENT.card.waitingBody}</p>
+              <Button
+                className="mt-4"
+                onClick={async () => {
+                  try {
+                    const r = await api<{ redirectUrl: string }>("/api/checkout/paymob", { body: { orderId: o.id } })
+                    window.location.assign(r.redirectUrl)
+                  } catch (e) {
+                    toast.error(errorMessage(e))
+                  }
+                }}
+              >
+                {PAYMENT.card.resume}
+              </Button>
+            </div>
+          ) : o.status === "AWAITING_TRANSFER" ? (
             <div className="rounded-xl border border-border bg-white p-5">
               <h2 className="text-xl font-bold text-foreground">{PAYMENT.headline}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{S.AWAITING_TRANSFER.body}</p>
@@ -201,7 +223,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             </Callout>
           ) : null}
 
-          {SHOW_TRANSFER.includes(o.status) ? (
+          {o.gateway !== "PAYMOB" && SHOW_TRANSFER.includes(o.status) ? (
             <Panel title="حوّل بفودافون كاش" description="حوّل المبلغ بالظبط من تطبيق فودافون كاش، وبعدين ارفع صورة التحويل.">
               <div className="grid gap-3 sm:grid-cols-2">
                 <CopyTile label={PAYMENT.toNumber} value={o.destinationNumber} copyLabel="نسخ رقم فودافون كاش" big />

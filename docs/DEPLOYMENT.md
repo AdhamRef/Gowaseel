@@ -34,7 +34,7 @@ npm run admin:promote -- owner@example.com
 
 1. `/admin/settings` → Vodafone Cash: number, recipient, instructions, enable.
 2. `/admin/settings` → search & credits rules (creditsPerRecord, trial previews, limits).
-3. `/admin/packages` → review hypothetical prices.
+3. Plans and prices live in `content/plans.ts` (edit the file and redeploy).
 4. `/admin/course` → instructor bio (real only), publish lessons as content is supplied (video hosting you have rights to).
 5. `/admin/providers` → keep demo for beta *or* approve a provider (rights checklist, pricing, FX, caps, benchmark) and switch primary.
 6. Legal: have `/privacy`, `/terms`, `/acceptable-use` reviewed by Egyptian counsel.

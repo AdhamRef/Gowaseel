@@ -137,7 +137,7 @@ test("§19 journey: marketing agency → restaurants in Giza → paid campaign �
     await expect(page.getByText("فاضل خطوة وتبدأ حملتك.")).toBeVisible({ timeout: 120_000 })
     await expect(page.getByText(/الطلب ده لحملة: مطاعم في الجيزة/).first()).toBeVisible()
     await expect(page.getByText("01000000000").first()).toBeVisible()
-    await expect(page.getByText(/٢٩٩/).first()).toBeVisible()
+    await expect(page.getByText(/299/).first()).toBeVisible()
     await page.locator("#proof-file").setInputFiles({ name: "transfer.png", mimeType: "image/png", buffer: makePng(80, 80, 7) })
     await page.getByRole("button", { name: "ابعت إثبات التحويل" }).click()
     await expect(page.getByText(/وصلنا طلب تأكيد الدفع/)).toBeVisible({ timeout: 60_000 })

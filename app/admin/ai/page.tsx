@@ -56,7 +56,7 @@ interface Usage {
   outputTokens: number
 }
 
-const egp = (n: number) => `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(n)} ج.م`
+const egp = (n: number) => `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n)} ج.م`
 
 type IntKey = "maxOutputTokensPerLead" | "batchSize" | "timeoutMs" | "retryCount" | "maxLeadsPerCampaign" | "maxDeepResearchPerCampaign"
 const INTS: IntFieldDef<IntKey>[] = [
@@ -162,6 +162,94 @@ function AiForm({ initial, builder }: { initial: AiConfig; builder: RefObject<((
   )
 }
 
+type AudienceConfig = {
+  aiEnabled: boolean
+  model: string
+  inputPricePer1MUsd: number
+  outputPricePer1MUsd: number
+  maxOutputTokens: number
+  timeoutMs: number
+  retryCount: number
+  maxGenerationsPerUserPerDay: number
+  maxGenerationsPerIpPerDay: number
+  maxRegenerationsPerPlan: number
+  cacheTtlDays: number
+  maxPlansPerUser: number
+}
+type AudInt = "maxOutputTokens" | "timeoutMs" | "retryCount" | "maxGenerationsPerUserPerDay" | "maxGenerationsPerIpPerDay" | "maxRegenerationsPerPlan" | "cacheTtlDays" | "maxPlansPerUser"
+const AUD_INTS: IntFieldDef<AudInt>[] = [
+  { key: "maxOutputTokens", label: "أقصى Output tokens للخطة", min: 200, max: 2000 },
+  { key: "timeoutMs", label: "مهلة الطلب (ملي ثانية)", min: 3000, max: 60000 },
+  { key: "retryCount", label: "إعادة المحاولة", min: 0, max: 2 },
+  { key: "maxGenerationsPerUserPerDay", label: "خطط بالذكاء الاصطناعي لكل مستخدم في اليوم", min: 1, max: 100, hint: "بعدها الخطة بتتجهز بالقواعد الثابتة مجانًا." },
+  { key: "maxGenerationsPerIpPerDay", label: "خطط لكل زائر (IP) في اليوم", min: 1, max: 100 },
+  { key: "maxRegenerationsPerPlan", label: "مرات إعادة التجهيز لكل خطة", min: 0, max: 20 },
+  { key: "cacheTtlDays", label: "مدة الكاش المشترك (أيام)", min: 1, max: 365 },
+  { key: "maxPlansPerUser", label: "أقصى خطط محفوظة للمستخدم", min: 1, max: 200 },
+]
+type AudDec = "inputPricePer1MUsd" | "outputPricePer1MUsd"
+const AUD_DECS: { key: AudDec; label: string; min: number; max: number; hint?: string }[] = [
+  { key: "inputPricePer1MUsd", label: "سعر Input لكل مليون token (USD)", min: 0, max: 1000, hint: "راجع سعر الموديل عند المزوّد." },
+  { key: "outputPricePer1MUsd", label: "سعر Output لكل مليون token (USD)", min: 0, max: 1000 },
+]
+
+function AudienceForm({ initial, builder }: { initial: AudienceConfig; builder: RefObject<(() => AudienceConfig | null) | null> }) {
+  const [enabled, setEnabled] = useState(initial.aiEnabled)
+  const [model, setModel] = useState(initial.model)
+  const [ints, setInts] = useState<Record<AudInt, string>>(() => Object.fromEntries(AUD_INTS.map((d) => [d.key, String(initial[d.key])])) as Record<AudInt, string>)
+  const [decs, setDecs] = useState<Record<AudDec, string>>(() => Object.fromEntries(AUD_DECS.map((d) => [d.key, String(initial[d.key])])) as Record<AudDec, string>)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  builder.current = () => {
+    const errs: Record<string, string> = {}
+    const out: Record<string, number> = {}
+    for (const d of AUD_INTS) {
+      const r = validateInt(ints[d.key], d)
+      if (r.error) errs[d.key] = r.error
+      else out[d.key] = r.value as number
+    }
+    for (const d of AUD_DECS) {
+      const r = validateDecimal(decs[d.key], d)
+      if (r.error) errs[d.key] = r.error
+      else out[d.key] = r.value as number
+    }
+    if (!/^[A-Za-z0-9._:-]{1,80}$/.test(model.trim())) errs.model = "اسم الموديل مش صحيح."
+    setErrors(errs)
+    if (Object.keys(errs).length) return null
+    return { ...initial, ...out, aiEnabled: enabled, model: model.trim() } as AudienceConfig
+  }
+  return (
+    <>
+      <FormSection title="التشغيل" description="طلب واحد صغير لكل خطة جديدة فعلًا. فتح الخطة تاني أو اختيار باقة مش بيعمل أي طلب. لو الذكاء الاصطناعي متوقف، الخطة بتتجهز بالقواعد الثابتة.">
+        <div className="flex h-9 items-center gap-3">
+          <Switch id="aud-enabled" checked={enabled} onCheckedChange={setEnabled} />
+          <Label htmlFor="aud-enabled" className="text-[0.8125rem]">
+            خطط الاستهداف بالذكاء الاصطناعي {enabled ? "شغالة" : "متوقفة"}
+          </Label>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="الموديل" required error={errors.model} hint="موديل صغير ورخيص بيدعم JSON منظم.">
+            {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={model} onChange={(e) => setModel(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="font-mono" />}
+          </Field>
+          {AUD_DECS.map((d) => (
+            <Field key={d.key} label={d.label} required error={errors[d.key]} hint={d.hint}>
+              {({ id, describedBy, invalid }) => (
+                <Input id={id} dir="ltr" inputMode="decimal" value={decs[d.key]} onChange={(e) => setDecs((x) => ({ ...x, [d.key]: e.target.value }))} aria-invalid={invalid} aria-describedby={describedBy} className="tabular-nums" />
+              )}
+            </Field>
+          ))}
+        </div>
+      </FormSection>
+      <FormSection title="الحدود والكاش" description="الحدود بتحمي التكلفة من الزوار اللي مش بيكملوا. الكاش المشترك مفيهوش أي بيانات عن صاحب الخطة.">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {AUD_INTS.map((d) => (
+            <IntInput key={d.key} def={d} value={ints[d.key]} error={errors[d.key]} onChange={(v) => setInts((x) => ({ ...x, [d.key]: v }))} />
+          ))}
+        </div>
+      </FormSection>
+    </>
+  )
+}
+
 function StatusPanel() {
   const { data, error, isLoading, mutate } = useSWR<AiStatus>("/api/admin/ai", fetcher)
   if (error) return <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
@@ -228,6 +316,9 @@ export default function AdminAiPage() {
       <StatusPanel />
       <ConfigEditor<AiConfig> configKey="ai" title="إعدادات الذكاء الاصطناعي" description="كل حفظ بيعمل نسخة جديدة مع سببه.">
         {({ value, builder }) => <AiForm initial={value} builder={builder} />}
+      </ConfigEditor>
+      <ConfigEditor<AudienceConfig> configKey="audience" title="خطط الاستهداف (الـ Onboarding)" description="خطة واحدة = طلب واحد صغير بحد أقصى للتوكنز. الحدود دي بتتطبق قبل أي طلب.">
+        {({ value, builder }) => <AudienceForm initial={value} builder={builder} />}
       </ConfigEditor>
     </Page>
   )

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { CalendarClock, CheckCircle2, Database, Download, Lock, SearchX, Sparkles } from "lucide-react"
+import { CalendarClock, CheckCircle2, Database, Download, Lock, SearchX, Sparkles, Users } from "lucide-react"
 import { api, fetcher, newIdempotencyKey } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { getGovernorate } from "@/server/taxonomy/geo"
@@ -51,10 +51,9 @@ const PAGE_SIZE = 50
 const MAX_TAKE = 500
 
 /**
- * Customer view of the data center — «مكتبة جوميكسو». Opened by a plan
- * (باقة النمو = BASIC, باقة التوسع = FULL) or by an admin grant. Browsing shows
- * what each company is (FULL adds rating and channels); taking leads moves
- * them into the account as a campaign with the full contact details.
+ * Customer view of the data center (admin-granted). Browsing shows what each
+ * company is and which channels it has; taking leads moves them into the
+ * account as a campaign with the full contact details.
  */
 export function DataCenterView() {
   const router = useRouter()
@@ -136,6 +135,10 @@ export function DataCenterView() {
             : "شركات جاهزة من مكتبة جوميكسو. شوف الأنواع والمناطق والتقييم ووسايل التواصل المتاحة، وخد اللي يناسبك — بتتضاف لحسابك كحملة ببيانات التواصل المتاحة."
         }
       />
+      <p className="flex items-start gap-2 rounded-xl bg-[#F1F5F9] px-4 py-3 text-sm leading-6 text-[#334155]">
+        <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#2B4FB5]" aria-hidden />
+        المكتبة مشتركة بين عملاء جوميكسو — مش حصرية لحساب واحد. بيانات الحملات والخطط الخاصة بكل عميل مش بتظهر لحد تاني.
+      </p>
 
       <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3 [&>*]:bg-white" aria-label="صلاحيتك">
         <div className="p-5">

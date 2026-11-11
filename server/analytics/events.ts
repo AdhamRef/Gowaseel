@@ -19,6 +19,15 @@ export const FUNNEL_EVENTS = [
   "first_campaign_completed",
   "first_export_completed",
   "repeat_purchase_completed",
+  // AI audience-plan onboarding.
+  "business_details_completed",
+  "location_selected",
+  "targeting_objective_selected",
+  "ai_configuration_started",
+  "ai_configuration_completed",
+  "ai_configuration_failed",
+  "strategy_viewed",
+  "campaign_generation_started",
 ] as const
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number]
 
@@ -35,6 +44,13 @@ export const CLIENT_EVENTS: ReadonlySet<FunnelEvent> = new Set<FunnelEvent>([
   "preview_viewed",
   "package_viewed",
   "package_selected",
+  "business_details_completed",
+  "location_selected",
+  "targeting_objective_selected",
+  "ai_configuration_started",
+  "ai_configuration_completed",
+  "ai_configuration_failed",
+  "strategy_viewed",
 ])
 
 export const SERVER_EVENTS: ReadonlySet<FunnelEvent> = new Set(FUNNEL_EVENTS.filter((e) => !CLIENT_EVENTS.has(e)))
@@ -70,6 +86,8 @@ const ALLOWED_KEYS = new Set([
   "step", "stepName", "industry", "category", "governorate", "count", "mode", "placement", "label",
   "packageKey", "packageKeys", "recommended", "orderId", "amountMinor", "currency", "jobId", "delivered",
   "format", "rows", "method", "previous", "submission",
+  // Plan funnel: the priority chosen and whether the plan came from AI, cache or the deterministic fallback.
+  "objective", "planSource",
 ])
 
 const SAFE_STRING = /^[\p{L}\p{N} _\-:./]{1,80}$/u

@@ -173,7 +173,7 @@ export async function buildProviderSnapshot(query: CanonicalQuery): Promise<Prov
   // Exactly the provider the policy names — never a fallback, never an auto-picked (e.g. free demo) source.
   const primary = selectPrimary(eligible, policy)
   if (!primary) {
-    throw new AppError("PROVIDER_UNAVAILABLE", "مصدر البيانات (Outscraper) مش متاح دلوقتي — جرّب بعد شوية، ولو المشكلة استمرت كلّمنا.")
+    throw new AppError("PROVIDER_UNAVAILABLE", "مصدر البيانات مش متاح دلوقتي — جرّب بعد شوية، ولو المشكلة استمرت كلّمنا.")
   }
   const isDemo = primary.isDemo
   const chainProviders = [primary]

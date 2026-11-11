@@ -221,8 +221,8 @@ describe("onboarding inputs", () => {
   it("keyword chips are numbered in search order, removable, with one-tap suggestions", () => {
     const html = renderToStaticMarkup(<KeywordInput value={["مطعم", "restaurant"]} onChange={() => {}} suggestions={["مطعم", "restaurant", "مشويات"]} defaults={["مطعم"]} ordered ariaLabel="كلمات" />)
     const t = text(html)
-    expect(t).toMatch(/١ مطعم/)
-    expect(t).toMatch(/٢ restaurant/)
+    expect(t).toMatch(/1 مطعم/)
+    expect(t).toMatch(/2 restaurant/)
     expect(html).toContain('aria-label="شيل «مطعم»"')
     expect(t).toContain("اقتراحات:")
     expect(t).toContain("مشويات")
@@ -239,7 +239,7 @@ describe("onboarding inputs", () => {
     const t = text(renderToStaticMarkup(<KeywordInput value={[]} onChange={() => {}} suggestions={many} />))
     expect(t).toContain("كلمة 9")
     expect(t).not.toContain("كلمة 10")
-    expect(t).toContain("عرض الكل (١٤)")
+    expect(t).toContain("عرض الكل (14)")
     expect(t).toContain("ضيف الكل")
   })
 
@@ -260,14 +260,14 @@ describe("onboarding inputs", () => {
     const stars = renderToStaticMarkup(<StarRatingInput id="r" value={4.5} onChange={() => {}} label="أقل تقييم" anyLabel="أي تقييم" clearLabel="امسح" valueText={(n) => `${n} نجوم أو أكتر`} />)
     expect(stars).toMatch(/role="slider"/)
     expect(stars).toContain('aria-valuenow="4.5"')
-    expect(stars).toContain('aria-valuetext="٤٫٥ نجوم أو أكتر"')
+    expect(stars).toContain('aria-valuetext="4.5 نجوم أو أكتر"')
     expect((stars.match(/<svg/g) ?? []).length).toBeGreaterThanOrEqual(10)
     const none = renderToStaticMarkup(<StarRatingInput value={null} onChange={() => {}} label="Minimum rating" anyLabel="Any rating" clearLabel="Clear" valueText={(n) => `${n}+ stars`} locale="en" />)
     expect(none).toContain('aria-valuetext="Any rating"')
     expect(none).toContain('dir="ltr"')
     const reviews = text(renderToStaticMarkup(<ReviewCountInput value={60} onChange={() => {}} label="أقل عدد تقييمات" anyLabel="أي عدد" valueText={(n) => `${n} تقييم أو أكتر`} />))
     // 60 sits between stops: the slider shows the nearest stop below it.
-    expect(reviews).toContain("٥٠ تقييم أو أكتر")
+    expect(reviews).toContain("50 تقييم أو أكتر")
   })
 })
 

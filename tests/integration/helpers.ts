@@ -16,21 +16,8 @@ export async function resetDb() {
   }
 }
 
-/**
- * Fixed test packages for payment mechanics, independent of the live catalog
- * in PACKAGE_SEEDS (which the owner changes over time).
- */
-const TEST_PACKAGES = [
-  { key: "starter", name: "Starter", priceMinor: 29900, credits: 50, aiInsights: 50, deepResearch: 0, exportAllowed: true, sortOrder: 11 },
-  { key: "growth", name: "Growth", priceMinor: 59900, credits: 150, aiInsights: 150, deepResearch: 10, exportAllowed: true, sortOrder: 12 },
-  { key: "pro", name: "Pro", priceMinor: 99900, credits: 300, aiInsights: 300, deepResearch: 30, exportAllowed: true, sortOrder: 13 },
-]
-
 export async function seed() {
   await seedCatalog(prisma)
-  for (const p of TEST_PACKAGES) {
-    if (!(await prisma.creditPackage.findUnique({ where: { key: p.key } }))) await prisma.creditPackage.create({ data: { ...p, currency: "EGP", enabled: true } })
-  }
 }
 
 export async function createUser(opts: { role?: Role; credits?: number; email?: string } = {}) {

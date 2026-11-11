@@ -8,7 +8,7 @@ import { StartFlow, type StartSeed } from "@/components/funnel/start-flow"
 
 export const metadata: Metadata = {
   title: ONBOARDING.title,
-  description: `جهّز أول حملة على ${BRAND.ar} في دقيقة: قولنا بتبيع إيه ولمين وفين، وشوف شكل النتايج قبل ما تعمل حساب.`,
+  description: `جهّز خطة استهداف مخصصة على ${BRAND.ar}: قولنا بتقدم إيه ولمين وفين، وشوف خطتك قبل ما تعمل حساب.`,
   alternates: { canonical: "/start" },
 }
 
@@ -29,7 +29,8 @@ function parseSeed(sp: SP): StartSeed {
   const governorateKey = gov && getGovernorate(gov) ? gov : null
   const city = one(sp.city, 64)
   const cityKey = governorateKey && city && getCity(governorateKey, city) ? city : null
-  return { industry, offer: offer && offer.length >= 3 ? offer : null, categoryKey, keywords: keywords && keywords.length >= 2 ? keywords : null, governorateKey, cityKey }
+  const plan = one(sp.plan, 24)
+  return { industry, offer: offer && offer.length >= 3 ? offer : null, categoryKey, keywords: keywords && keywords.length >= 2 ? keywords : null, governorateKey, cityKey, planId: plan && /^[a-f0-9]{24}$/.test(plan) ? plan : null }
 }
 
 export default async function StartPage({ searchParams }: { searchParams: Promise<SP> }) {

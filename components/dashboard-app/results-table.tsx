@@ -404,7 +404,6 @@ export function RecordSheet({
                 ) : null}
                 <FieldRow col={col("source")}>
                   <span className="block">{row.source}</span>
-                  {row.attribution ? <span className="block text-xs text-muted-foreground">المصدر: {row.attribution}</span> : null}
                   <span className={cn("block text-xs", FRESHNESS[row.freshness].text)}>اتجاب من المصدر {formatDate(row.lastCheckedAt)}</span>
                 </FieldRow>
                 <FieldRow col={col("coverage")}>

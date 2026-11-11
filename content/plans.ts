@@ -1,0 +1,190 @@
+/**
+ * ============================================================
+ *  GomeXo pricing — THE ONLY PLACE TO CHANGE PLANS AND PRICES
+ * ============================================================
+ * Edit this file and redeploy. Checkout, the pricing page, the homepage,
+ * the dashboard and payment approval all read these plans.
+ * Orders already created keep the price and quantities they were created with.
+ *
+ * Honesty rules (Egyptian Consumer Protection Law 181/2018 + payment reviewers):
+ *  - `regularCompanies` is what the plan gives AFTER the offer. «1000 بدل 500»
+ *    is only true if the plan really goes back to 500 when the offer ends.
+ *  - After OFFER.endsAt the offer disappears on its own and every plan shows
+ *    its regular quantity.
+ *  - Numbers like "+15,000 شركة" are shown from the LIVE database
+ *    (see TRUST below), never typed in.
+ */
+
+export type LibraryAccess = "NONE" | "BASIC" | "FULL"
+
+export interface Plan {
+  /** Stable id stored on orders. Change it only for a genuinely new plan. */
+  key: string
+  name: string
+  tagline: string
+  priceEgp: number
+  /** Companies after the offer ends. */
+  regularCompanies: number
+  /** Companies while OFFER is live (null = no offer on this plan). */
+  offerCompanies: number | null
+  /** One AI analysis + opener per company is included. */
+  aiPerCompany: boolean
+  /** Deep-research allowance as a share of companies (0.1 = 10%). */
+  deepResearchShare: number
+  exportAllowed: boolean
+  library: LibraryAccess
+  replacementGuarantee: boolean
+  prioritySupport: boolean
+  /** The elevated middle card. */
+  highlighted: boolean
+  /** Small pill on the highlighted card. */
+  badge?: string
+  /** The first feature line is built from the quantities; these follow it. */
+  /** Header above the feature list, e.g. «كل مميزات الباقة الأساسية، وكمان:». */
+  includes?: string
+  features: string[]
+  /** Button text: short and action-first (2–3 words). {n} is replaced with the plan's current quantity if you use it. */
+  cta: { label: string; style: "primary" | "secondary" }
+}
+
+/** Launch offer. Set `active: false` (or let `endsAt` pass) to end it. */
+/** Reassurance line under every button ({days} = refund window from REFUND_TERMS). */
+export const CTA_NOTE = (days: string) => `دفعة واحدة · من غير اشتراك · استرجاع كامل خلال ${days} يوم`
+
+export const OFFER = {
+  active: true,
+  /** End of the offer (Cairo time is UTC+2/+3): after it, plans show their regular quantities. */
+  endsAt: "2027-01-07T21:59:00Z",
+  /** After «1000 عميل محتمل بدل 500» on the first feature line. True only because endsAt is a real date. */
+  samePrice: "بنفس السعر لفترة محدودة",
+}
+
+export const PLANS: Plan[] = [
+  {
+    key: "basic",
+    name: "الباقة الأساسية",
+    tagline: "الانطلاقة المثالية لتجربة GomeXo.",
+    priceEgp: 399,
+    regularCompanies: 200,
+    offerCompanies: 500,
+    aiPerCompany: true,
+    deepResearchShare: 0.1,
+    exportAllowed: true,
+    library: "NONE",
+    replacementGuarantee: false,
+    prioritySupport: false,
+    highlighted: false,
+    features: ["الاسم، العنوان الدقيق، ورابط الموقع على الخريطة", "ملف Excel / CSV جاهز للشغل على طول", "لوحة تحكم GomeXo لإدارة وتنظيم العملاء"],
+    cta: { label: "ابدأ دلوقتي", style: "secondary" },
+  },
+  {
+    key: "growth",
+    name: "باقة النمو",
+    tagline: "الباقة اللي بننصح بيها لأفضل عائد من حملتك.",
+    priceEgp: 799,
+    regularCompanies: 500,
+    offerCompanies: 1000,
+    aiPerCompany: true,
+    deepResearchShare: 0.1,
+    exportAllowed: true,
+    library: "BASIC",
+    replacementGuarantee: true,
+    prioritySupport: false,
+    highlighted: true,
+    badge: "الأكثر مبيعاً",
+    includes: "كل مميزات الباقة الأساسية، وكمان:",
+    features: [
+      "وصول لمكتبة GomeXo الحية: مكتبة بتكبر كل يوم بعملاء جدد، تدوّر وتفلتر فيها في أي وقت",
+      "ضمان استبدال لأي رقم مش شغال",
+    ],
+    cta: { label: "احجز العرض", style: "primary" },
+  },
+  {
+    key: "scale",
+    name: "باقة التوسع",
+    tagline: "مصممة للشركات اللي محتاجة تتوسع بسرعة.",
+    priceEgp: 1499,
+    regularCompanies: 1000,
+    offerCompanies: 2000,
+    aiPerCompany: true,
+    deepResearchShare: 0.1,
+    exportAllowed: true,
+    library: "FULL",
+    replacementGuarantee: true,
+    prioritySupport: true,
+    highlighted: false,
+    includes: "كل مميزات الباقات السابقة، وكمان:",
+    features: [
+      "وصول كامل ومفتوح لمكتبة GomeXo الحية: بحث من غير حد وفلترة متقدمة",
+      "رصيد يكفي تستهدف مناطق و مجالات مختلفة",
+      "دعم فني بأولوية",
+    ],
+    cta: { label: "ابدأ التوسع", style: "secondary" },
+  },
+]
+
+/** «ماذا تحصل في مكتبة GomeXo الحية؟» strip under the cards. */
+export const LIBRARY_STRIP = {
+  title: "إيه اللي بتاخده في مكتبة GomeXo الحية؟",
+  items: [
+    { icon: "search", title: "بحث وفلترة في أي وقت", body: "دوّر بنوع النشاط والمحافظة والمدينة، ولاقي فرص جديدة غير قايمتك الأساسية." },
+    { icon: "growth", title: "مكتبة بتكبر كل يوم", body: "كل حملة على GomeXo بتضيف شركات جديدة للمكتبة، فاختياراتك بتزيد مع الوقت." },
+    { icon: "contacts", title: "خد الشركة ببيانات التواصل", body: "اختار الشركات اللي تناسبك، وتتضاف لحسابك ببيانات التواصل المتاحة وتصدّرها Excel." },
+  ],
+}
+
+/**
+ * Trust bar. Every number here is LIVE (computed on the server) and shown only
+ * once it passes its threshold — no invented counts.
+ * `logos`: add REAL customer logos only, with their permission (path under /public).
+ */
+export const TRUST = {
+  minDatabaseShown: 1000,
+  minCustomersShown: 20,
+  customersLine: (n: string) => `بيثق فينا +${n} عميل`,
+  databaseLine: (n: string) => `+${n} شركة في قاعدة البيانات`,
+  logos: [] as { src: string; alt: string }[],
+  points: ["دفع آمن بمراجعة يدوية لكل تحويل", "بياناتك محمية حسب قانون حماية البيانات 151 لسنة 2020", "دعم بالعربي من فريق مصري"],
+}
+
+/** Money-back badge. The number of days comes from REFUND_TERMS (content/business.ts) so the badge always matches the refund policy. */
+export const GUARANTEE = {
+  title: (days: string) => `ضمان استرجاع كامل خلال ${days} يوم`,
+  body: "لو ما استخدمتش أي رصيد من باقتك، فلوسك بترجعلك كاملة. التفاصيل في سياسة الاسترجاع.",
+}
+
+/** Extra questions on /pricing (above the general FAQ). */
+export const PLAN_FAQ = [
+  {
+    id: "library",
+    q: "إيه هي مكتبة GomeXo الحية؟",
+    a: "مكتبة شركات بتتجمع وبتكبر مع كل حملة على GomeXo. مع باقة النمو بتدوّر فيها بالاسم والنوع والمحافظة، ومع باقة التوسع بتاخد كل الفلاتر. أي شركة تاخدها من المكتبة بتتضاف لحسابك ببيانات التواصل المتاحة.",
+  },
+  {
+    id: "replacement",
+    q: "إزاي ضمان استبدال الأرقام بيشتغل؟",
+    a: "لو رقم شركة اتسلمتلك طلع مش شغال، ابعتلنا من صفحة التواصل (موضوع «استبدال رقم مش شغال») اسم الحملة والشركة. بنراجعه، ولو طلع فعلًا مش شغال بنرجّعلك شركة في رصيدك.",
+  },
+  {
+    id: "offer",
+    q: "إيه اللي بيحصل لما العرض يخلص؟",
+    a: "اللي اشترى قبل نهاية العرض بياخد الكمية المضاعفة كاملة، والرصيد مالوش تاريخ انتهاء. بعد نهاية العرض الباقات بترجع لكميتها العادية بنفس السعر.",
+  },
+]
+
+// ------------------------------------------------------------------
+// Derived values (no need to edit below this line)
+// ------------------------------------------------------------------
+
+export function offerLive(now = new Date()): boolean {
+  return OFFER.active && new Date(OFFER.endsAt).getTime() > now.getTime()
+}
+
+/** Companies the plan gives right now. */
+export function planCompanies(p: Plan, now = new Date()): number {
+  return p.offerCompanies != null && offerLive(now) ? p.offerCompanies : p.regularCompanies
+}
+
+export function getPlan(key: string): Plan | undefined {
+  return PLANS.find((p) => p.key === key)
+}

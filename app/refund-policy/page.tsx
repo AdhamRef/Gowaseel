@@ -16,8 +16,8 @@ export default function RefundPolicyPage() {
   const days = formatNumber(REFUND_TERMS.unusedRefundDays)
   const review = formatNumber(REFUND_TERMS.reviewBusinessDays)
   return (
-    <LegalPage title="سياسة الاسترجاع والإلغاء" updated="أكتوبر ٢٠٢٦">
-      <LegalSection id="what" title="١. إنت بتشتري إيه؟">
+    <LegalPage title="سياسة الاسترجاع والإلغاء" updated="أكتوبر 2026">
+      <LegalSection id="what" title="1. إنت بتشتري إيه؟">
         <p>
           {BUSINESS.tradeName} خدمة رقمية. الباقات بتضيف <strong>رصيد مدفوع مقدمًا</strong> لحسابك (شركات وتحليلات بالذكاء الاصطناعي حسب
           الباقة)، وبتستخدمه وقت ما تحب في حملاتك. مفيش منتجات بتتشحن، ومفيش اشتراك بيتجدد تلقائي — كل باقة دفعة واحدة، والرصيد مالوش
@@ -25,14 +25,14 @@ export default function RefundPolicyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="full" title="٢. استرجاع كامل للباقة اللي مااتستخدمتش">
+      <LegalSection id="full" title="2. استرجاع كامل للباقة اللي مااتستخدمتش">
         <p>
           لو اشتريت باقة و<strong>ما استخدمتش منها أي رصيد</strong>، تقدر تطلب استرجاع المبلغ كامل خلال <strong>{days} يوم</strong> من
           تفعيل الباقة. بعد الاسترجاع الرصيد بتاع الباقة بيتشال من حسابك.
         </p>
       </LegalSection>
 
-      <LegalSection id="used" title="٣. الرصيد اللي اتستخدم">
+      <LegalSection id="used" title="3. الرصيد اللي اتستخدم">
         <ul>
           <li>
             الشركات اللي اتسلّمتلك في حملة، والتحليلات اللي اتعملت، <strong>مش بتترد</strong>، لأن الخدمة اتقدمت فعلًا وبتكلّفنا مصادر
@@ -49,7 +49,7 @@ export default function RefundPolicyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="errors" title="٤. أخطاء من ناحيتنا — بنرجّعها دايمًا">
+      <LegalSection id="errors" title="4. أخطاء من ناحيتنا — بنرجّعها دايمًا">
         <p>بغض النظر عن المدة أو الاستخدام، بنرجّعلك حقك كامل في الحالات دي:</p>
         <ul>
           <li>اتخصم منك المبلغ أكتر من مرة لنفس الطلب.</li>
@@ -59,8 +59,8 @@ export default function RefundPolicyPage() {
         <p>حسب الحالة، بنرجّع الفلوس لوسيلة الدفع، أو بنرجّع الرصيد لحسابك لو إنت فضّلت كده.</p>
       </LegalSection>
 
-      <LegalSection id="replacement" title="٥. استبدال الأرقام اللي مش شغالة (في الباقات اللي فيها الاستبدال)">
-        <p>لو باقتك فيها «استبدال مجاني لأي رقم مش شغال» (زي ما هو مكتوب في صفحة الأسعار وقت شرائك)، وطلع رقم تليفون شركة اتسلمتلك مش شغال:</p>
+      <LegalSection id="replacement" title="5. ضمان استبدال الأرقام (باقة النمو وباقة التوسع)">
+        <p>لو باقتك فيها «ضمان استبدال لأي رقم مش شغال»، وطلع رقم تليفون شركة اتسلمتلك مش شغال:</p>
         <ul>
           <li>
             ابعتلنا من{" "}
@@ -70,11 +70,11 @@ export default function RefundPolicyPage() {
             واختار «استبدال رقم مش شغال»، واكتب اسم الحملة واسم الشركة والرقم.
           </li>
           <li>بنراجع الطلب خلال <strong>{review} أيام عمل</strong>، ولو الرقم فعلًا مش شغال بنرجّعلك شركة في رصيدك تاخد بيها شركة تانية.</li>
-          <li>الاستبدال على رقم التليفون بس، ومش بيشمل شركة ردت ومش مهتمة أو رقم شغال بس محدش رد عليه.</li>
+          <li>الضمان على رقم التليفون بس، ومش بيشمل شركة ردت ومش مهتمة أو رقم شغال محدش رد عليه.</li>
         </ul>
       </LegalSection>
 
-      <LegalSection id="how" title="٦. إزاي تطلب الاسترجاع؟">
+      <LegalSection id="how" title="6. إزاي تطلب الاسترجاع؟">
         <ol>
           <li>
             ابعتلنا من{" "}
@@ -92,7 +92,7 @@ export default function RefundPolicyPage() {
         </ol>
       </LegalSection>
 
-      <LegalSection id="cancel" title="٧. الإلغاء">
+      <LegalSection id="cancel" title="7. الإلغاء">
         <ul>
           <li>تقدر تلغي أي طلب شراء قبل ما تدفع؛ الطلب اللي مااتدفعش بيتلغي تلقائيًا بعد مدته.</li>
           <li>مفيش اشتراكات شهرية ولا تجديد تلقائي، فمفيش حاجة محتاج تلغيها علشان ماتتخصمش تاني.</li>
@@ -104,14 +104,14 @@ export default function RefundPolicyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="disputes" title="٨. الاعتراض على عملية دفع">
+      <LegalSection id="disputes" title="8. الاعتراض على عملية دفع">
         <p>
           لو عندك أي مشكلة في عملية دفع، كلّمنا الأول — غالبًا بنحلها أسرع من الاعتراض عن طريق البنك. لو فتحت اعتراض (Chargeback) على
           عملية، ممكن نوقف الرصيد المرتبط بيها لحد ما الاعتراض يخلص.
         </p>
       </LegalSection>
 
-      <LegalSection id="contact" title="٩. للتواصل">
+      <LegalSection id="contact" title="9. للتواصل">
         <BusinessIdentity compact />
         <p>
           السياسة دي جزء من{" "}

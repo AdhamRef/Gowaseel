@@ -40,7 +40,7 @@ const KPI_AR: Record<string, string> = {
   approvedToFirstCampaign: "دفع اتوافق عليه ← أول حملة ناجحة",
 }
 
-const pct = (r: number | null | undefined) => (r === null || r === undefined ? "—" : `${formatNumber(Math.round(r * 1000) / 10)}٪`)
+const pct = (r: number | null | undefined) => (r === null || r === undefined ? "—" : `${formatNumber(Math.round(r * 1000) / 10)}%`)
 const isoDay = (d: Date) => d.toISOString().slice(0, 10)
 
 /**

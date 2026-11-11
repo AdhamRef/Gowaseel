@@ -3,7 +3,7 @@ import { prisma } from "../db"
 import { env } from "../env"
 import { getConfig } from "../config/adminConfig"
 import { aiAvailability } from "../ai/engine"
-import { getAdapter } from "../providers/registry"
+import { PUBLIC_BUSINESS_DATA_LABEL } from "./confidential"
 import { DEFAULT_POLICY_KEY, checkEligibility, selectPrimary, type ProviderStats } from "../providers/routing"
 
 /**
@@ -42,9 +42,9 @@ export interface CapabilityInputs {
   aiAvailable: boolean
 }
 
+/** Public description of a source: what kind of data, never which vendor. */
 function attributionOf(p: SourceProvider) {
-  const caps = getAdapter(p.adapterKey)?.capabilities
-  return caps?.defaultRights.attribution ?? caps?.displayName ?? p.name
+  return p.isDemo ? "بيانات تجريبية" : PUBLIC_BUSINESS_DATA_LABEL
 }
 
 /** Pure: mirrors buildProviderSnapshot's choice — the policy's named primary only (no fallbacks). */

@@ -214,7 +214,7 @@ export function LeadFilters({
         <span className="min-w-0 flex-1">
           <span id="lead-filters-title" className="block text-sm font-bold text-foreground">
             {t.advanced.title}{" "}
-            {active ? <span className="font-medium text-muted-foreground">· {fill(t.advanced.active, { n: Object.keys(active).length.toLocaleString(locale === "en" ? "en-US" : "ar-EG") })}</span> : null}
+            {active ? <span className="font-medium text-muted-foreground">· {fill(t.advanced.active, { n: Object.keys(active).length.toLocaleString("en-US") })}</span> : null}
           </span>
           <span className="block text-xs leading-5 text-muted-foreground">{t.advanced.summary}</span>
         </span>
@@ -321,7 +321,7 @@ export function LeadFilters({
                   disabled={!reviewOk}
                   onChange={(v) => set({ checkReviewRecency: v || undefined })}
                   label={t.depth.review}
-                  hint={reviewOk ? fill(t.depth.reviewHint, { max: (enrichment?.reviewRecency.maxChecksPerCampaign ?? 0).toLocaleString(locale === "en" ? "en-US" : "ar-EG") }) : t.depth.unavailable}
+                  hint={reviewOk ? fill(t.depth.reviewHint, { max: (enrichment?.reviewRecency.maxChecksPerCampaign ?? 0).toLocaleString("en-US") }) : t.depth.unavailable}
                 />
                 <SupportBadge support={support.reviewRecency} t={t} />
               </div>

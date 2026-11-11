@@ -100,10 +100,10 @@ export const DEFAULT_VODAFONE_CASH_CONFIG: VodafoneCashConfig = {
   destinationNumber: "",
   recipientName: "",
   instructionsAr:
-    "١. افتح تطبيق فودافون كاش أو اطلب ‎*9*7#‎.\n" +
-    "٢. اختار «تحويل أموال» وحوّل المبلغ المطلوب بالظبط للرقم الظاهر.\n" +
-    "٣. خد سكرين شوت لرسالة أو شاشة التأكيد.\n" +
-    "٤. ارجع لصفحة الطلب وارفع الصورة واكتب رقم العملية لو موجود.\n" +
+    "1. افتح تطبيق فودافون كاش أو اطلب ‎*9*7#‎.\n" +
+    "2. اختار «تحويل أموال» وحوّل المبلغ المطلوب بالظبط للرقم الظاهر.\n" +
+    "3. خد سكرين شوت لرسالة أو شاشة التأكيد.\n" +
+    "4. ارجع لصفحة الطلب وارفع الصورة واكتب رقم العملية لو موجود.\n" +
     "التفعيل بيتم بعد مراجعة يدوية من فريقنا، مش أوتوماتيك.",
   supportTextAr: "لو عندك مشكلة في الدفع، ابعتلنا من صفحة «تواصل معانا» واكتب رقم الطلب.",
   orderExpiryHours: 72,
@@ -162,16 +162,77 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   mockForDemo: true,
 }
 
+/**
+ * AI audience plans (onboarding). One small structured call per genuinely
+ * new plan; everything else (reopening, pricing, checkout) is free. When AI
+ * is off, over quota or failing, plans use the deterministic fallback.
+ */
+export const audienceConfigSchema = z.object({
+  /** Use the model at all (the "ai" config must also be enabled and the key set). */
+  aiEnabled: z.boolean(),
+  /** Small, cheap structured-output model. Prices below are per 1M tokens (USD). */
+  model: z.string().min(1).max(80),
+  inputPricePer1MUsd: z.number().min(0).max(1000),
+  outputPricePer1MUsd: z.number().min(0).max(1000),
+  maxOutputTokens: z.number().int().min(200).max(2000),
+  timeoutMs: z.number().int().min(3_000).max(60_000),
+  retryCount: z.number().int().min(0).max(2),
+  /** Free generations (AI or not) per signed-in user per day / per anonymous IP per day. */
+  maxGenerationsPerUserPerDay: z.number().int().min(1).max(100),
+  maxGenerationsPerIpPerDay: z.number().int().min(1).max(100),
+  /** Deliberate regenerations allowed per plan. */
+  maxRegenerationsPerPlan: z.number().int().min(0).max(20),
+  /** Shared, identity-free cache of generated targeting. */
+  cacheTtlDays: z.number().int().min(1).max(365),
+  maxPlansPerUser: z.number().int().min(1).max(200),
+})
+export type AudienceConfig = z.infer<typeof audienceConfigSchema>
+
+export const DEFAULT_AUDIENCE_CONFIG: AudienceConfig = {
+  aiEnabled: true,
+  model: "gpt-5-nano",
+  inputPricePer1MUsd: 0.05,
+  outputPricePer1MUsd: 0.4,
+  maxOutputTokens: 900,
+  timeoutMs: 20_000,
+  retryCount: 1,
+  maxGenerationsPerUserPerDay: 5,
+  maxGenerationsPerIpPerDay: 5,
+  maxRegenerationsPerPlan: 2,
+  cacheTtlDays: 30,
+  maxPlansPerUser: 30,
+}
+
+/**
+ * Paymob card/wallet checkout. Credentials are NEVER stored here — they come
+ * from env (PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY, PAYMOB_HMAC_SECRET,
+ * PAYMOB_INTEGRATION_IDS). Both this flag AND the env must be set.
+ */
+export const paymobConfigSchema = z.object({
+  enabled: z.boolean(),
+  apiBaseUrl: z.string().url().max(200),
+})
+export type PaymobConfig = z.infer<typeof paymobConfigSchema>
+
+export const DEFAULT_PAYMOB_CONFIG: PaymobConfig = {
+  enabled: false,
+  apiBaseUrl: "https://accept.paymob.com",
+}
+
 export const CONFIG_KEYS = {
   search: "search",
   vodafoneCash: "payments.vodafoneCash",
   ai: "ai",
+  audience: "audience",
+  paymob: "payments.paymob",
 } as const
 
 export const CONFIG_REGISTRY = {
   [CONFIG_KEYS.search]: { schema: searchConfigSchema, defaults: DEFAULT_SEARCH_CONFIG },
   [CONFIG_KEYS.vodafoneCash]: { schema: vodafoneCashConfigSchema, defaults: DEFAULT_VODAFONE_CASH_CONFIG },
   [CONFIG_KEYS.ai]: { schema: aiConfigSchema, defaults: DEFAULT_AI_CONFIG },
+  [CONFIG_KEYS.audience]: { schema: audienceConfigSchema, defaults: DEFAULT_AUDIENCE_CONFIG },
+  [CONFIG_KEYS.paymob]: { schema: paymobConfigSchema, defaults: DEFAULT_PAYMOB_CONFIG },
 } as const
 
 export type ConfigKey = keyof typeof CONFIG_REGISTRY

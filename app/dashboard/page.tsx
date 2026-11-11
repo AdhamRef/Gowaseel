@@ -59,7 +59,7 @@ interface Summary {
 const CHECKLIST_KEY = "gw:getting-started-dismissed"
 const EXAMPLES = ["مطاعم في القاهرة الجديدة", "عيادات أسنان في الجيزة", "شركات عقارات في القاهرة", "مصانع في العاشر من رمضان"]
 
-const monthFmt = new Intl.DateTimeFormat("ar-EG", { month: "short", timeZone: "UTC" })
+const monthFmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { month: "short", timeZone: "UTC" })
 const monthLabel = (key: string) => {
   const [y, m] = key.split("-").map(Number)
   return monthFmt.format(new Date(Date.UTC(y, m - 1, 1)))

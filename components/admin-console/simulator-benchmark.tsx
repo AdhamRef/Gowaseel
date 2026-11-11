@@ -163,7 +163,7 @@ export function ProviderSimulator() {
                     {RIGHTS_STATUS[r.rightsStatus]?.label ?? r.rightsStatus} · {r.exportable ? "تصدير مسموح" : "تصدير ممنوع"}
                   </td>
                   <td className="whitespace-normal text-xs text-muted-foreground">
-                    نسبة تأهيل {pct(r.assumptions.qualifiedYield * 100, 0)} ({r.assumptions.yieldSource === "OBSERVED_30D" ? "ملاحظة 30 يوم" : "افتراض 50٪"}) · {num(r.assumptions.pages, 0)} صفحة × {num(r.assumptions.rawPerPage, 0)}
+                    نسبة تأهيل {pct(r.assumptions.qualifiedYield * 100, 0)} ({r.assumptions.yieldSource === "OBSERVED_30D" ? "ملاحظة 30 يوم" : "افتراض 50%"}) · {num(r.assumptions.pages, 0)} صفحة × {num(r.assumptions.rawPerPage, 0)}
                   </td>
                   <td className="text-end tabular-nums">{egp(r.estimatedCostEgp)}</td>
                   <td className="text-end tabular-nums">

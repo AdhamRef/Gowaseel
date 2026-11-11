@@ -8,7 +8,6 @@ import { getCategory } from "../taxonomy/categories"
 import { getGovernorate } from "../taxonomy/geo"
 import { getConfig } from "../config/adminConfig"
 import { applyCreditChange } from "../credits/wallet"
-import { snapshotPerks } from "../payments/perks"
 import {
   clampToScope,
   clampToTier,
@@ -219,7 +218,7 @@ export const grantInputSchema = z.object({
 export async function listGrants(now = new Date()) {
   const grants = await prisma.dataCenterGrant.findMany({ orderBy: { updatedAt: "desc" }, take: 500 })
   const users = await prisma.user.findMany({
-    where: { id: { in: [...new Set(grants.flatMap((g) => [g.userId, g.grantedById]))] } },
+    where: { id: { in: [...new Set(grants.flatMap((g) => [g.userId, g.grantedById]).filter((x): x is string => !!x))] } },
     select: { id: true, name: true, email: true },
   })
   const byId = new Map(users.map((u) => [u.id, u]))
@@ -228,7 +227,7 @@ export async function listGrants(now = new Date()) {
     state: grantState(g, now),
     remaining: grantRemaining(g),
     user: byId.get(g.userId) ?? null,
-    grantedBy: byId.get(g.grantedById) ?? null,
+    grantedBy: g.grantedById ? byId.get(g.grantedById) ?? null : null,
   }))
 }
 
@@ -352,8 +351,8 @@ export const takeSchema = z.object({
 
 /**
  * Take leads: they become a normal completed campaign in the customer's
- * account (results table, saved leads, lists and export all work). An admin
- * grant is a free allowance (leadLimit); plan access charges the lead balance. Leads the customer
+ * account (results table, saved leads, lists and export all work), with no
+ * credit charge — the admin grant is the allowance. Leads the customer
  * already has (from any campaign) are skipped and never counted.
  */
 export async function takeLeads(userId: string, raw: unknown, clientKey: string) {
@@ -453,17 +452,19 @@ export async function takeLeads(userId: string, raw: unknown, clientKey: string)
 // ----------------------------- Plans -----------------------------
 
 /**
- * Runs inside the payment-approval transaction. A plan with library access
- * opens the customer's data center (no expiry) or raises BASIC → FULL. A
- * purchase never overrides an admin revocation, and a still-active admin
- * allowance keeps its free leads (only the tier is raised).
+ * Runs inside the payment-settlement transaction. A plan with library access
+ * (Growth = BASIC, Scale = FULL — the perk snapshotted on the order) opens the
+ * customer's library with no expiry, or raises BASIC → FULL. A purchase never
+ * overrides an admin revocation, and a still-active admin allowance keeps its
+ * free leads (only the tier is raised).
  */
-export async function grantLibraryForOrder(tx: Tx, order: { id: string; userId: string; itemSnapshot: unknown }, actorId: string) {
-  const tier = snapshotPerks(order.itemSnapshot).libraryAccess
-  if (tier === "NONE") return null
+export async function grantLibraryForOrder(tx: Tx, order: { id: string; userId: string; itemSnapshot: unknown }, actorId: string | null) {
+  const level = (order.itemSnapshot as { library?: unknown } | null)?.library
+  const tier = level === "BASIC" || level === "FULL" ? level : null
+  if (!tier) return null
   const existing = await tx.dataCenterGrant.findUnique({ where: { userId: order.userId } })
   const audit = (grantId: string, action: string) =>
-    writeAudit({ actorId, actorRole: "ADMIN", entity: "DataCenterGrant", entityId: grantId, action, meta: { userId: order.userId, orderId: order.id, tier } }, tx)
+    writeAudit({ actorId, actorRole: actorId ? "ADMIN" : "SYSTEM", entity: "DataCenterGrant", entityId: grantId, action, meta: { userId: order.userId, orderId: order.id, tier } }, tx)
   if (!existing) {
     const g = await tx.dataCenterGrant.create({
       data: { userId: order.userId, categoryKeys: [], governorateKeys: [], leadLimit: null, source: "PACKAGE", tier, orderId: order.id, grantedById: actorId, note: "من الباقة" },

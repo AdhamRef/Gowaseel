@@ -11,15 +11,15 @@ const link = `font-medium text-foreground underline decoration-[#CBD5E1] underli
 
 export default function AcceptableUsePage() {
   return (
-    <LegalPage title="سياسة الاستخدام المقبول" updated="أكتوبر ٢٠٢٦">
-      <LegalSection id="purpose" title="١. الغرض من المنصة">
+    <LegalPage title="سياسة الاستخدام المقبول" updated="أكتوبر 2026">
+      <LegalSection id="purpose" title="1. الغرض من المنصة">
         <p>
           جوميكسو معمول للبحث عن الشركات والأنشطة التجارية والتواصل المهني المحدد معاها — سواء بتدوّر على فرصة شغل أو تدريب أو عميل.
           مش أداة للإرسال الجماعي أو الإزعاج.
         </p>
       </LegalSection>
 
-      <LegalSection id="forbidden" title="٢. ممنوع">
+      <LegalSection id="forbidden" title="2. ممنوع">
         <ul>
           <li>
             <strong>الإرسال الجماعي لرسايل غير مرغوبة (سبام)</strong> بأي وسيلة: واتساب، SMS، مكالمات آلية، أو إيميل — سواء يدوي أو
@@ -36,15 +36,14 @@ export default function AcceptableUsePage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="providers" title="٣. شروط مصادر البيانات">
+      <LegalSection id="providers" title="3. شروط مصادر البيانات">
         <p>
-          بعض البيانات جاية من مزودين ليهم شروطهم. مثلًا، بعض المصادر (زي محتوى خرائط جوجل) بتشترط إظهار نسب المحتوى (Attribution)
-          وبتمنع التخزين أو التصدير الدائم لبعض الحقول — الحقول دي ممكن تظهر لك للعرض بس وماتتصدّرش. إنت ملتزم بالشروط دي في
-          استخدامك.
+          بعض البيانات جاية من مصادر ليها شروط استخدام، وبعضها بيمنع التخزين أو التصدير الدائم لبعض الحقول — الحقول دي ممكن
+          تظهر لك للعرض بس وماتتصدّرش. إنت ملتزم بالشروط دي في استخدامك.
         </p>
       </LegalSection>
 
-      <LegalSection id="good" title="٤. الاستخدام اللي بننصح بيه">
+      <LegalSection id="good" title="4. الاستخدام اللي بننصح بيه">
         <ul>
           <li>ابحث عن الجهة كويس قبل ما تتواصل، وابعت رسالة مخصصة وواضحة.</li>
           <li>عرّف نفسك بصدق، وقول إزاي وصلت لبياناتهم لو اتسألت.</li>
@@ -52,7 +51,7 @@ export default function AcceptableUsePage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="enforcement" title="٥. التطبيق">
+      <LegalSection id="enforcement" title="5. التطبيق">
         <p>
           لو وصلنا بلاغ أو لاحظنا مخالفة، من حقنا نوقف الحساب أو نقيّده أو نلغي التصدير، من غير استرداد للكريدت المستخدم في المخالفة.
           تقدر تبلّغ عن إساءة استخدام من{" "}

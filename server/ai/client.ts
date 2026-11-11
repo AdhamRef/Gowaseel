@@ -42,23 +42,41 @@ export async function callOpportunityModel(args: {
   maxOutputTokens: number
   fetchImpl?: typeof fetch
 }): Promise<AiCallResult> {
+  return callStructuredModel({ ...args, jsonSchema: OPPORTUNITY_JSON_SCHEMA })
+}
+
+/**
+ * One structured-output call. `model`/`timeoutMs` override the config for
+ * features with their own settings (e.g. audience plans use a small, fast model).
+ */
+export async function callStructuredModel(args: {
+  cfg: AiConfig
+  system: string
+  user: string
+  maxOutputTokens: number
+  jsonSchema: { name: string; strict?: boolean; schema: unknown }
+  model?: string
+  timeoutMs?: number
+  fetchImpl?: typeof fetch
+}): Promise<AiCallResult> {
+  const model = args.model ?? args.cfg.model
   const key = process.env.OPENAI_API_KEY?.trim()
   if (!key) throw new AiError("NOT_CONFIGURED", "OPENAI_API_KEY is not set")
   const started = Date.now()
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), args.cfg.timeoutMs)
+  const timer = setTimeout(() => controller.abort(), args.timeoutMs ?? args.cfg.timeoutMs)
   let res: Response
   try {
     res = await (args.fetchImpl ?? fetch)(`${args.cfg.apiBaseUrl.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: args.cfg.model,
+        model,
         messages: [
           { role: "system", content: args.system },
           { role: "user", content: args.user },
         ],
-        response_format: { type: "json_schema", json_schema: OPPORTUNITY_JSON_SCHEMA },
+        response_format: { type: "json_schema", json_schema: args.jsonSchema },
         max_completion_tokens: args.maxOutputTokens,
       }),
       signal: controller.signal,
@@ -89,7 +107,7 @@ export async function callOpportunityModel(args: {
   } catch {
     throw Object.assign(new AiError("BAD_OUTPUT", "response was not valid JSON"), usage)
   }
-  return { json, ...usage, model: body?.model ?? args.cfg.model, latencyMs: Date.now() - started }
+  return { json, ...usage, model: body?.model ?? model, latencyMs: Date.now() - started }
 }
 
 export function aiCost(cfg: AiConfig, inputTokens: number, outputTokens: number) {

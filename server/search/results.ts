@@ -1,4 +1,5 @@
 import type { Business, OpportunityInsight, Prisma, SearchResult } from "@prisma/client"
+import { PUBLIC_BUSINESS_DATA_LABEL } from "../public/confidential"
 import { z } from "zod"
 import { prisma, withTransaction } from "../db"
 import { AppError } from "../errors"
@@ -138,7 +139,6 @@ export interface ResultRow {
   fields: { phone: FieldState; website: FieldState; email: FieldState; address: FieldState }
   visibility: "PREVIEW" | "UNLOCKED"
   source: string
-  attribution: string | null
   fromCache: boolean
   isDemo: boolean
   lastCheckedAt: string
@@ -152,26 +152,20 @@ export interface ResultRow {
   jobId: string
 }
 
-/** Google-Maps-derived sources: rows carry Google Maps attribution. */
-const GOOGLE_MAPS_SOURCES = new Set(["outscraper", "google_places", "serpapi_maps", "apify"])
-
-/** Customer-facing source names (retired sources stay labelled for purchase history). */
-const SOURCE_LABELS: Record<string, string> = {
+/**
+ * Customer-facing data labels. The data engine behind a record is internal:
+ * customers see only what KIND of data it is, never a vendor name or key.
+ * (Admin screens use their own labels in components/admin-console.)
+ */
+const CUSTOMER_SOURCE_LABELS: Record<string, string> = {
   demo: "بيانات تجريبية",
   local_cache: "قاعدة جوميكسو",
   owner_import: "قاعدة جوميكسو (مرخّصة)",
-  outscraper: "Google Maps (عبر Outscraper)",
-  yellowpages_eg: "Yellow Pages Egypt",
-  osm_overpass: "OpenStreetMap",
-  geoapify: "Geoapify",
-  serpapi_maps: "Google Maps (SerpApi)",
-  apify: "Apify",
-  google_places: "Google Maps",
   website: "الموقع الرسمي للنشاط",
 }
 
 export function sourceLabel(key: string): string {
-  return SOURCE_LABELS[key] ?? key
+  return CUSTOMER_SOURCE_LABELS[key] ?? PUBLIC_BUSINESS_DATA_LABEL
 }
 
 function maskUrl(url: string) {
@@ -203,7 +197,6 @@ export function presentResult(r: SearchResult & { business: Business }, now = ne
     fields: { phone: state(b.phones.length > 0), website: state(!!b.website), email: state(b.emails.length > 0), address: state(!!b.address) },
     visibility: r.visibility,
     source: sourceLabel(b.primarySource),
-    attribution: b.displayRestricted || GOOGLE_MAPS_SOURCES.has(b.primarySource) ? "Google Maps" : null,
     fromCache: r.fromCache,
     isDemo: b.isDemo,
     lastCheckedAt: b.lastCheckedAt.toISOString(),

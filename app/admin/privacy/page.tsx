@@ -33,13 +33,12 @@ interface ContactMessage {
   topic: string
   message: string
   status: string
-  priority?: boolean | null
   createdAt: string
 }
 
 function validateValue(kind: SuppressionKind, v: string): string | null {
   const s = v.trim()
-  if (s.length < 3 || s.length > 200) return "القيمة لازم تكون من ٣ لـ ٢٠٠ حرف."
+  if (s.length < 3 || s.length > 200) return "القيمة لازم تكون من 3 لـ 200 حرف."
   if (kind === "EMAIL" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return "اكتب إيميل صحيح."
   if (kind === "PHONE" && !/^[+\d][\d\s-]{5,}$/.test(s)) return "اكتب رقم تليفون صحيح (أرقام بس)."
   if (kind === "DOMAIN" && !/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(s)) return "اكتب دومين صحيح زي example.com."
@@ -198,7 +197,6 @@ export default function AdminPrivacyPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
                         <StatusPill label={CONTACT_TOPIC_LABELS[m.topic] ?? m.topic} tone={m.topic === "OPT_OUT" || m.topic === "PRIVACY" ? "warning" : m.topic === "PAYMENT_DISPUTE" ? "danger" : "neutral"} />
-                        {m.priority ? <StatusPill label="دعم بأولوية" tone="brand" /> : null}
                         <span className="font-medium text-foreground">{m.name}</span>
                         <span className="text-xs text-muted-foreground" dir="ltr">
                           {m.email}
@@ -216,7 +214,7 @@ export default function AdminPrivacyPage() {
             )}
           </Panel>
 
-          <Panel title="القائمة السوداء الحالية" description="آخر ٢٠٠ قيمة." padded={!supp.data || supp.data.entries.length > 0}>
+          <Panel title="القائمة السوداء الحالية" description="آخر 200 قيمة." padded={!supp.data || supp.data.entries.length > 0}>
             {supp.error ? null : !supp.data ? (
               <LoadingRows rows={3} />
             ) : supp.data.entries.length === 0 ? (

@@ -54,9 +54,9 @@ interface AdminOverview {
   }
 }
 
-const egpFloat = (n: number) => `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(n)} ج.م`
+const egpFloat = (n: number) => `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n)} ج.م`
 
-const monthFmt = new Intl.DateTimeFormat("ar-EG", { month: "short", timeZone: "UTC" })
+const monthFmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { month: "short", timeZone: "UTC" })
 const monthLabel = (key: string) => {
   const [y, m] = key.split("-").map(Number)
   return monthFmt.format(new Date(Date.UTC(y, m - 1, 1)))

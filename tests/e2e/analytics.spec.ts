@@ -58,9 +58,12 @@ test("analytics consent → landing view, CTA click and onboarding events (sanit
   await page.evaluate(() => localStorage.clear())
   await page.goto("/start")
   await expect.poll(() => sent.filter((e) => e.name === "onboarding_started").length).toBe(1)
-  await page.getByRole("radio", { name: /شركة تسويق/ }).click()
-  await page.getByRole("button", { name: /كمّل للخطوة اللي بعدها/ }).click()
-  await expect.poll(() => sent.find((e) => e.name === "onboarding_step_completed")?.props).toEqual({ step: 1, stepName: "seller" })
+  await page.getByRole("radio", { name: "وكالة تسويق" }).click()
+  await page.locator("#offer").fill("إدارة سوشيال ميديا للمطاعم")
+  await page.getByRole("button", { name: /مطاعم/ }).first().click()
+  await page.getByRole("button", { name: /الخطوة اللي بعدها/ }).click()
+  // No brief text in analytics: only the industry label and the category key.
+  await expect.poll(() => sent.find((e) => e.name === "business_details_completed")?.props).toEqual({ industry: "وكالة تسويق", category: "restaurants" })
   expect(JSON.stringify(sent)).not.toMatch(/@|\d{7,}/)
   // Analytics only — Meta stays off (marketing not allowed, and no pixel id configured).
   expect(meta).toEqual([])

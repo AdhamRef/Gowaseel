@@ -22,18 +22,6 @@ export function filtersToQuery(f: DcFilters, extra: Record<string, string | numb
   return qs.toString()
 }
 
-export const SOURCE_LABELS: Record<string, string> = {
-  outscraper: "خرائط جوجل (Outscraper)",
-  owner_import: "استيراد مرخّص",
-  yellowpages_eg: "الصفحات الصفراء (متوقف)",
-  google_places: "Google Places (متوقف)",
-  apify: "Apify (متوقف)",
-  serpapi_maps: "SerpApi (متوقف)",
-  geoapify: "Geoapify (متوقف)",
-  osm_overpass: "OpenStreetMap (متوقف)",
-  local_cache: "قاعدة البيانات",
-}
-
 export const STATUS_LABELS: Record<string, { label: string; tone: "success" | "neutral" | "danger" }> = {
   ACTIVE: { label: "متاحة", tone: "success" },
   CLOSED: { label: "مقفولة", tone: "neutral" },

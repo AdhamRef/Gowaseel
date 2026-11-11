@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
+import { catalogPackage } from "@/server/payments/plans"
 import { prisma } from "@/server/db"
 import { createCheckout, getOwnedOrder, presentOrderForUser, submitPaymentProof } from "@/server/payments/orders"
 import { approveOrder } from "@/server/payments/review"
@@ -39,7 +40,8 @@ describe("checkout remembers the campaign (returnTo in itemSnapshot)", () => {
     const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "growth", returnTo: target }, key())
     expect((order.itemSnapshot as unknown as { returnTo: ReturnTo }).returnTo).toEqual(target)
     // Price and quantities still come from the catalog only.
-    expect(order).toMatchObject({ amountMinor: 59900, creditsQuantity: 150, aiInsightsQuantity: 150, deepResearchQuantity: 10, status: "AWAITING_TRANSFER" })
+    const growth = catalogPackage("growth")!
+    expect(order).toMatchObject({ amountMinor: 79900, creditsQuantity: growth.credits, aiInsightsQuantity: growth.aiInsights, deepResearchQuantity: growth.deepResearch, status: "AWAITING_TRANSFER" })
 
     // Same package again from another campaign → same open order, new target.
     const other = { label: "عيادات في القاهرة", path: "/dashboard/campaigns/new?category=clinics&gov=cairo&step=review&from=order" }
@@ -55,7 +57,7 @@ describe("checkout remembers the campaign (returnTo in itemSnapshot)", () => {
       { label: "x y", path: "javascript:alert(1)" },
     ]) {
       const v = await createUser()
-      const o = await createCheckout(v.id, { kind: "CREDITS", packageKey: "starter", returnTo: bad }, key())
+      const o = await createCheckout(v.id, { kind: "CREDITS", packageKey: "basic", returnTo: bad }, key())
       expect((o.itemSnapshot as unknown as { returnTo?: unknown }).returnTo).toBeUndefined()
     }
     // The customer view exposes it for the order page.
@@ -81,11 +83,11 @@ describe("approval brings the customer back to the campaign", () => {
     expect(await prisma.notification.count({ where: { userId: u.id, type: "PAYMENT_APPROVED" } })).toBe(0)
     expect((await prisma.wallet.findUnique({ where: { userId: u.id } }))?.availableCredits ?? 0).toBe(0)
 
-    await approveOrder(admin, order.id, { verifiedAmountMinor: 59900, checklist: CHECK })
+    await approveOrder(admin, order.id, { verifiedAmountMinor: 79900, checklist: CHECK })
     const n = await prisma.notification.findFirstOrThrow({ where: { userId: u.id, type: "PAYMENT_APPROVED" } })
     expect(n.title).toBe("باقتك اتفعلت — كمّل حملة مطاعم في الجيزة")
     expect(n.link).toBe(target.path)
-    expect(n.body).toContain("150 كريدت")
+    expect(n.body).toContain(`${catalogPackage("growth")!.credits} كريدت`)
     expect(n.body).not.toMatch(/ساعة|دقيقة|يوم/)
 
     // One click from the notification: the builder reopens at review with every answer.
@@ -109,11 +111,11 @@ describe("approval brings the customer back to the campaign", () => {
 
   it("orders bought without a campaign link to the order page", async () => {
     const u = await createUser()
-    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "starter" }, key())
+    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, key())
     await submitPaymentProof(u.id, order.id, makePng(64, 64, 9), {})
-    await approveOrder(admin, order.id, { verifiedAmountMinor: 29900, checklist: CHECK })
+    await approveOrder(admin, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })
     const n = await prisma.notification.findFirstOrThrow({ where: { userId: u.id, type: "PAYMENT_APPROVED" } })
-    expect(n).toMatchObject({ title: "باقة Starter اتفعلت", link: `/dashboard/billing/${order.id}` })
+    expect(n).toMatchObject({ title: "الباقة الأساسية اتفعلت", link: `/dashboard/billing/${order.id}` })
     expect((await getPaymentNextSteps(u.id)).resume).toBeNull()
   })
 })

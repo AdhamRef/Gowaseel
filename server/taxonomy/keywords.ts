@@ -24,7 +24,7 @@ export const EXTRA_KEYWORDS: Record<string, string[]> = {
   roasteries: ["بن", "محمصة مكسرات", "عطارة", "ياميش", "عطار", "coffee roastery", "nuts shop", "spice shop"],
 
   // Shopping & retail
-  supermarkets: ["سوبر ماركت ٢٤ ساعة", "هايبر", "ماركت", "grocery store", "hypermarket", "mini market", "convenience store"],
+  supermarkets: ["سوبر ماركت 24 ساعة", "هايبر", "ماركت", "grocery store", "hypermarket", "mini market", "convenience store"],
   groceries: ["بقالة تموين", "منتجات ألبان", "جبن وألبان", "grocery", "dairy shop"],
   "clothing-stores": ["ملابس محجبات", "ملابس رجالي", "ملابس أطفال", "ملابس حريمي", "جينز", "ملابس داخلية", "ملابس كاجوال", "fashion store", "men's clothing", "women's clothing", "children's clothing"],
   "shoe-stores": ["جزم", "كوتشي", "شنط", "أحذية رجالي", "أحذية حريمي", "أحذية أطفال", "shoe shop", "sneakers store", "bags store"],
@@ -60,7 +60,7 @@ export const EXTRA_KEYWORDS: Record<string, string[]> = {
   hospitals: ["مستشفى خاص", "مستشفى تخصصي", "طوارئ", "مستشفى عام", "hospital", "private hospital"],
   labs: ["تحاليل طبية", "معمل", "medical lab", "laboratory", "blood test lab"],
   radiology: ["رنين", "أشعة مقطعية", "سونار", "أشعة سينية", "radiology center", "mri center", "x-ray"],
-  pharmacies: ["صيدلية ٢٤ ساعة", "drugstore", "chemist"],
+  pharmacies: ["صيدلية 24 ساعة", "drugstore", "chemist"],
   "medical-supplies": ["أجهزة طبية", "مستلزمات طبية", "medical supplies", "medical equipment store"],
   "home-care": ["دار مسنين", "رعاية كبار السن", "home nursing", "elderly care", "nursing home"],
 
@@ -165,7 +165,7 @@ export const EXTRA_KEYWORDS: Record<string, string[]> = {
   moving: ["نقل أثاث", "ونش", "moving company", "movers"],
 
   // Travel & hospitality
-  hotels: ["أوتيل", "فندق ٤ نجوم", "فندق ٥ نجوم", "hotel", "boutique hotel"],
+  hotels: ["أوتيل", "فندق 4 نجوم", "فندق 5 نجوم", "hotel", "boutique hotel"],
   "serviced-apartments": ["شقق مفروشة", "هوستل", "serviced apartments", "hostel", "apartment hotel"],
   resorts: ["منتجع", "شاليهات", "resort", "beach resort"],
   "travel-agencies": ["حج وعمرة", "رحلات", "تذاكر طيران", "شركة سياحة وسفر", "travel agency", "tour operator", "tourism company"],

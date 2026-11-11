@@ -6,13 +6,13 @@ import { buildPurchasePayload, hashEmail, sendMetaPurchase } from "@/server/anal
 import { parseFunnelQuery } from "@/server/analytics/query"
 
 describe("event vocabulary", () => {
-  it("has the 15 spec events; money/account events are server-only", () => {
-    expect(FUNNEL_EVENTS).toHaveLength(15)
-    for (const e of ["registration_completed", "payment_started", "payment_proof_submitted", "payment_approved", "first_campaign_completed", "first_export_completed", "repeat_purchase_completed"] as const) {
+  it("has the 15 spec events + 8 audience-plan events; money/account/campaign events are server-only", () => {
+    expect(FUNNEL_EVENTS).toHaveLength(23)
+    for (const e of ["registration_completed", "payment_started", "payment_proof_submitted", "payment_approved", "first_campaign_completed", "first_export_completed", "repeat_purchase_completed", "campaign_generation_started"] as const) {
       expect(SERVER_EVENTS.has(e), e).toBe(true)
       expect(CLIENT_EVENTS.has(e), e).toBe(false)
     }
-    expect(CLIENT_EVENTS.size + SERVER_EVENTS.size).toBe(15)
+    expect(CLIENT_EVENTS.size + SERVER_EVENTS.size).toBe(23)
   })
 })
 

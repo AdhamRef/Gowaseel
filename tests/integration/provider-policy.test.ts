@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { PUBLIC_BUSINESS_DATA_LABEL } from "@/server/public/confidential"
 import { randomUUID } from "crypto"
 import { prisma } from "@/server/db"
 import { createSearchJob, retrySearchJob } from "@/server/search/service"
@@ -96,7 +97,8 @@ describe("Outscraper-only routing", () => {
     await prisma.business.update({ where: { id: r.businessId }, data: { primarySource: "yellowpages_eg" } }) // as bought before the switch
     const page = await listJobResults(u.id, job.id, {})
     expect(page.items).toHaveLength(1)
-    expect(page.items[0]).toMatchObject({ source: "Yellow Pages Egypt", visibility: "UNLOCKED" })
+    // Still delivered and unlocked; customers see the kind of data, never the vendor.
+    expect(page.items[0]).toMatchObject({ source: PUBLIC_BUSINESS_DATA_LABEL, visibility: "UNLOCKED" })
     expect(page.items[0].phones[0]).not.toContain("•")
   })
 })

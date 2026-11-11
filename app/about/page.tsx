@@ -14,7 +14,7 @@ const link = `font-medium text-foreground underline decoration-[#CBD5E1] underli
 
 export default function AboutPage() {
   return (
-    <LegalPage title={`مين إحنا`} updated="أكتوبر ٢٠٢٦" eyebrow={BUSINESS.tradeName}>
+    <LegalPage title={`مين إحنا`} updated="أكتوبر 2026" eyebrow={BUSINESS.tradeName}>
       <LegalSection id="what" title="بنعمل إيه؟">
         <p>
           {BUSINESS.tradeName} ({BUSINESS.tradeNameEn}) خدمة أونلاين مصرية بتساعدك تلاقي شركات مناسبة تبيعلها خدمتك: بتختار نوع الشركات

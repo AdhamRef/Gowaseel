@@ -233,7 +233,7 @@ export function ProfileWizard({
               <Textarea id="mainOffer" rows={2} maxLength={300} placeholder="مثال: تركيب كاميرات مراقبة للمحلات والمخازن" value={d.mainOffer} onChange={(e) => set("mainOffer", e.target.value)} aria-invalid={!!errors.mainOffer} />
               {errors.mainOffer ? <p className="text-xs font-medium text-rose-600">{errors.mainOffer}</p> : null}
             </Q>
-            <Q label="خدمات أو منتجات تانية" htmlFor="services" hint="لحد ١٠. بنستخدمها نختار الخدمة الأنسب لكل شركة.">
+            <Q label="خدمات أو منتجات تانية" htmlFor="services" hint="لحد 10. بنستخدمها نختار الخدمة الأنسب لكل شركة.">
               <ServicesInput value={d.services} onChange={(v) => set("services", v)} />
             </Q>
           </>
@@ -244,7 +244,7 @@ export function ProfileWizard({
             <Q label="مين الشركات اللي تحب تشتغل معاها؟" htmlFor="idealCustomers" hint="اوصف عميلك المثالي بكلامك.">
               <Textarea id="idealCustomers" rows={3} maxLength={800} placeholder="مثال: محلات الإلكترونيات والموبايلات اللي عندها مخزن" value={d.idealCustomers} onChange={(e) => set("idealCustomers", e.target.value)} />
             </Q>
-            <Q label="أنواع الأنشطة اللي بتستهدفها" htmlFor="target-types" hint="دوّر واختار لحد ١٠ أنواع — بتظهرلك في أول القايمة لما تعمل حملة.">
+            <Q label="أنواع الأنشطة اللي بتستهدفها" htmlFor="target-types" hint="دوّر واختار لحد 10 أنواع — بتظهرلك في أول القايمة لما تعمل حملة.">
               <BusinessTypeMultiPicker id="target-types" value={d.targetCategories} onChange={(v) => set("targetCategories", v)} max={10} />
             </Q>
           </>

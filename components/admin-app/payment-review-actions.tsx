@@ -237,7 +237,7 @@ export function PaymentReviewActions({
             onSubmit={(e) => {
               e.preventDefault()
               if (reason.trim().length < 3) {
-                setTextError("اكتب سبب واضح (٣ حروف على الأقل).")
+                setTextError("اكتب سبب واضح (3 حروف على الأقل).")
                 return
               }
               void submit("REJECT", { reason: reason.trim(), note: rejectNote.trim() || undefined }, "الطلب اترفض")
@@ -275,7 +275,7 @@ export function PaymentReviewActions({
             onSubmit={(e) => {
               e.preventDefault()
               if (infoMsg.trim().length < 3) {
-                setTextError("اكتب الرسالة (٣ حروف على الأقل).")
+                setTextError("اكتب الرسالة (3 حروف على الأقل).")
                 return
               }
               void submit("REQUEST_INFO", { message: infoMsg.trim() }, "اتبعت طلب المعلومات للعميل")

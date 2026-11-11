@@ -60,7 +60,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
   description,
   children,
 }: {
-  configKey: "search" | "payments.vodafoneCash" | "ai"
+  configKey: "search" | "payments.vodafoneCash" | "ai" | "audience" | "payments.paymob"
   title: string
   description?: ReactNode
   /** Renders the form fields. The form must set `builder.current` to a function returning the full value, or null when invalid. */
@@ -89,7 +89,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
       return
     }
     if (reason.trim().length < 3) {
-      setReasonError("سبب التغيير مطلوب (٣ حروف على الأقل).")
+      setReasonError("سبب التغيير مطلوب (3 حروف على الأقل).")
       return
     }
     setReasonError(null)
@@ -144,7 +144,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
         </form>
       </Panel>
 
-      <Panel title="سجل الإصدارات" description="آخر ٢٠ نسخة محفوظة. القيم القديمة محفوظة ومش بتتمسح." padded={data.versions.length === 0}>
+      <Panel title="سجل الإصدارات" description="آخر 20 نسخة محفوظة. القيم القديمة محفوظة ومش بتتمسح." padded={data.versions.length === 0}>
         {data.versions.length === 0 ? (
           <p className="text-[0.8125rem] text-muted-foreground">لسه مفيش تعديلات — الإعدادات الافتراضية هي اللي شغالة.</p>
         ) : (

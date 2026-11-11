@@ -11,6 +11,13 @@ function qualitySummary(metrics: unknown) {
   return { exclusions: m.exclusions ?? {}, lowerConfidence: m.lowerConfidence ?? 0 }
 }
 
+/** A plan campaign's search phrases are internal configuration (the customer chose types + area, not phrases). */
+function publicFilters(filters: unknown, fromPlan: boolean) {
+  if (!fromPlan || !filters || typeof filters !== "object") return filters
+  const { searchTerms: _t, keywordsNormalized: _k, ...rest } = filters as Record<string, unknown>
+  return rest
+}
+
 /** Job status for polling. Never exposes provider costs/snapshot to the customer. */
 export const GET = route<{ id: string }>(async (_req, { id }) => {
   const user = await requireUser()
@@ -23,7 +30,7 @@ export const GET = route<{ id: string }>(async (_req, { id }) => {
   })
   return json({
     job: {
-      id: job.id, intent: job.intent, mode: job.mode, filters: job.filters, status: job.status, progress: job.progress,
+      id: job.id, intent: job.intent, mode: job.mode, filters: publicFilters(job.filters, !!job.audiencePlanId), status: job.status, progress: job.progress,
       requestedCount: job.requestedCount, fulfilledCount: job.fulfilledCount, estimatedCost: job.estimatedCost,
       reservedCredits: job.reservedCredits, actualCharged: job.actualCharged, releasedCredits: job.releasedCredits,
       duplicateCount: job.duplicateCount, rejectedCount: job.rejectedCount, isDemo: job.isDemo, cancelRequested: job.cancelRequested,

@@ -10,6 +10,7 @@ import { readReturnTo } from "../campaigns/resume"
 import { PAYMENT } from "@/content/copy/payment"
 import { recordEvent, userContext } from "../analytics/ingest"
 import { sendMetaPurchase } from "../analytics/meta"
+import { launchPaidPlan } from "../plans/launch"
 import { grantLibraryForOrder } from "../datacenter/service"
 
 /**
@@ -45,11 +46,11 @@ function assertAdmin(actor: Actor) {
   if (actor.role !== "ADMIN") throw new AppError("FORBIDDEN", "مراجعة المدفوعات للأدمن فقط")
 }
 
-async function fulfill(tx: Tx, order: PaymentOrder, actor: Actor) {
+async function fulfill(tx: Tx, order: PaymentOrder, actor: { id: string | null; role: string }) {
   const base = order.fulfillmentIdempotencyKey
   if (order.kind === "CREDITS") {
     await grantCredits(
-      { userId: order.userId, amount: order.creditsQuantity, type: "PURCHASE", idempotencyKey: `${base}:credits`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id },
+      { userId: order.userId, amount: order.creditsQuantity, type: "PURCHASE", idempotencyKey: `${base}:credits`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id ?? undefined },
       tx,
     )
     await tx.entitlementGrant.create({
@@ -63,14 +64,14 @@ async function fulfill(tx: Tx, order: PaymentOrder, actor: Actor) {
     for (const a of allowances) {
       if (a.amount <= 0) continue
       await grantCredits(
-        { userId: order.userId, unit: a.unit, amount: a.amount, type: "PURCHASE", idempotencyKey: `${base}:${a.key}`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id },
+        { userId: order.userId, unit: a.unit, amount: a.amount, type: "PURCHASE", idempotencyKey: `${base}:${a.key}`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id ?? undefined },
         tx,
       )
       await tx.entitlementGrant.create({
         data: { userId: order.userId, kind: a.kind, orderId: order.id, credits: a.amount, idempotencyKey: `${base}:${a.key}-grant`, grantedById: actor.id },
       })
     }
-    // Plans with GomeXo library access open (or upgrade) the customer's data-center access.
+    // Growth/Scale: open (or upgrade) the customer's library access in the same transaction.
     await grantLibraryForOrder(tx, order, actor.id)
     return
   }
@@ -86,7 +87,7 @@ async function fulfill(tx: Tx, order: PaymentOrder, actor: Actor) {
   })
   if (order.includedCourseCredits > 0) {
     await grantCredits(
-      { userId: order.userId, amount: order.includedCourseCredits, type: "COURSE_GRANT", idempotencyKey: `${base}:course-credits`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id },
+      { userId: order.userId, amount: order.includedCourseCredits, type: "COURSE_GRANT", idempotencyKey: `${base}:course-credits`, referenceType: "PaymentOrder", referenceId: order.id, createdById: actor.id ?? undefined },
       tx,
     )
     await tx.entitlementGrant.create({
@@ -108,64 +109,8 @@ export async function approveOrder(actor: Actor, orderId: string, input: unknown
     })
   }
   const reference = data.verifiedExternalReference?.replace(/\s+/g, "") || null
-
   try {
-    const approved = await withTransaction(async (tx) => {
-      const now = new Date()
-      const moved = await tx.paymentOrder.updateMany({
-        where: { id: orderId, status: "PENDING_REVIEW" },
-        data: {
-          status: "APPROVED", reviewedById: actor.id, reviewedAt: now, approvedAt: now, fulfilledAt: now,
-          verifiedAmountMinor: data.verifiedAmountMinor, verifiedExternalReference: reference,
-        },
-      })
-      if (moved.count !== 1) throw new AppError("ALREADY_PROCESSED", "الطلب اتراجع بالفعل من أدمن تاني")
-      if (reference) await tx.verifiedTransferReference.create({ data: { reference, orderId, createdById: actor.id } })
-      const latest = await tx.manualPaymentSubmission.findFirst({ where: { orderId, status: "PENDING_REVIEW" }, orderBy: { version: "desc" } })
-      if (latest) {
-        await tx.manualPaymentSubmission.update({ where: { id: latest.id }, data: { status: "APPROVED", reviewedById: actor.id, reviewedAt: now, adminNotes: data.note } })
-      }
-      const fresh = await tx.paymentOrder.findUniqueOrThrow({ where: { id: orderId } })
-      await fulfill(tx, fresh, actor)
-      // Funnel (Phase 6): the purchase conversion exists only here, inside the approval transaction.
-      const snap = (fresh.attribution ?? null) as { utm?: never; variants?: never } | null
-      const ctx = snap?.utm || snap?.variants ? { utm: snap.utm ?? null, variants: snap.variants ?? null } : await userContext(fresh.userId, tx)
-      const packageKey = (fresh.itemSnapshot as { packageKey?: string } | null)?.packageKey ?? "course"
-      const money = { orderId, amountMinor: fresh.amountMinor, currency: fresh.currency, packageKey }
-      await recordEvent({ name: "payment_approved", source: "server", dedupeKey: `payment_approved:${orderId}`, userId: fresh.userId, props: money, ...ctx }, tx)
-      if (fresh.kind === "CREDITS") {
-        const previous = await tx.paymentOrder.count({ where: { userId: fresh.userId, kind: "CREDITS", status: "APPROVED", id: { not: orderId } } })
-        if (previous > 0) {
-          await recordEvent({ name: "repeat_purchase_completed", source: "server", dedupeKey: `repeat_purchase_completed:${orderId}`, userId: fresh.userId, props: { ...money, previous }, ...ctx }, tx)
-        }
-      }
-      await writeAudit(
-        {
-          actorId: actor.id, actorRole: actor.role, entity: "PaymentOrder", entityId: orderId, action: "PAYMENT_APPROVED",
-          meta: { kind: fresh.kind, amountMinor: fresh.amountMinor, credits: fresh.creditsQuantity, courseCredits: fresh.includedCourseCredits, reference, checklist: data.checklist, note: data.note ?? null },
-        },
-        tx,
-      )
-      return fresh
-    })
-    // Notification only (outside the transaction): link straight back to the
-    // campaign the customer was building when they bought, when there is one.
-    const resume = approved.kind === "CREDITS" ? readReturnTo(approved.itemSnapshot) : null
-    const pkgName = (approved.itemSnapshot as { name?: string } | null)?.name ?? "الباقة"
-    await notifyUser({
-      userId: approved.userId,
-      type: "PAYMENT_APPROVED",
-      title: resume ? PAYMENT.approvedNotification(resume.label) : PAYMENT.approvedTitle(pkgName),
-      body: approved.kind === "COURSE"
-        ? `اتفعّل اشتراكك في الكورس${approved.includedCourseCredits ? ` واتضاف ${approved.includedCourseCredits} كريدت لرصيدك` : ""}.`
-        : PAYMENT.approvedBody(approved.creditsQuantity, approved.aiInsightsQuantity ?? 0, approved.deepResearchQuantity ?? 0, !!resume),
-      link: resume ? resume.path : `/dashboard/billing/${approved.id}`,
-      email: true,
-    }).catch((e) => logger.warn({ err: e }, "notify failed"))
-    // Meta Purchase (CAPI) — only after approval, only with marketing consent; never throws.
-    const buyer = await prisma.user.findUnique({ where: { id: approved.userId }, select: { email: true } })
-    await sendMetaPurchase(approved, buyer?.email ?? null)
-    return approved
+    return await settleOrder(orderId, actor, { from: ["PENDING_REVIEW"], verifiedAmountMinor: data.verifiedAmountMinor, reference, manualReference: true, note: data.note ?? null, checklist: data.checklist })
   } catch (e) {
     if (isUniqueViolation(e)) {
       const current = await prisma.paymentOrder.findUnique({ where: { id: orderId } })
@@ -176,6 +121,97 @@ export async function approveOrder(actor: Actor, orderId: string, input: unknown
     }
     throw e
   }
+}
+
+/**
+ * A card/wallet payment the gateway confirmed (signature-verified webhook, amount
+ * checked by the caller). Same exactly-once settlement as a manual approval:
+ * the conditional status move means a duplicate callback can never credit twice.
+ */
+export async function approveGatewayPayment(orderId: string, info: { amountMinor: number; transactionId: string; provider: string }) {
+  try {
+    return await settleOrder(orderId, { id: null, role: "SYSTEM" }, {
+      from: ["AWAITING_TRANSFER", "PENDING_REVIEW", "NEEDS_INFO", "EXPIRED"],
+      verifiedAmountMinor: info.amountMinor,
+      reference: `${info.provider}:${info.transactionId}`,
+      manualReference: false,
+      note: null,
+      checklist: { verifiedBy: info.provider },
+    })
+  } catch (e) {
+    const current = await prisma.paymentOrder.findUnique({ where: { id: orderId } })
+    if (current?.status === "APPROVED") return current
+    throw e
+  }
+}
+
+async function settleOrder(
+  orderId: string,
+  actor: { id: string | null; role: string },
+  opts: { from: PaymentOrder["status"][]; verifiedAmountMinor: number; reference: string | null; manualReference: boolean; note: string | null; checklist: unknown },
+) {
+  const { reference } = opts
+  const approved = await withTransaction(async (tx) => {
+    const now = new Date()
+    const moved = await tx.paymentOrder.updateMany({
+      where: { id: orderId, status: { in: opts.from } },
+      data: {
+        status: "APPROVED", reviewedById: actor.id, reviewedAt: now, approvedAt: now, fulfilledAt: now,
+        verifiedAmountMinor: opts.verifiedAmountMinor, verifiedExternalReference: reference,
+      },
+    })
+    if (moved.count !== 1) throw new AppError("ALREADY_PROCESSED", "الطلب اتراجع بالفعل من أدمن تاني")
+    // Manual transfers: a wallet reference can back only one order (gateway ids are deduped by PaymentEvent).
+    if (reference && opts.manualReference && actor.id) await tx.verifiedTransferReference.create({ data: { reference, orderId, createdById: actor.id ?? undefined } })
+    const latest = await tx.manualPaymentSubmission.findFirst({ where: { orderId, status: "PENDING_REVIEW" }, orderBy: { version: "desc" } })
+    if (latest) {
+      await tx.manualPaymentSubmission.update({ where: { id: latest.id }, data: { status: "APPROVED", reviewedById: actor.id, reviewedAt: now, adminNotes: opts.note } })
+    }
+    const fresh = await tx.paymentOrder.findUniqueOrThrow({ where: { id: orderId } })
+    await fulfill(tx, fresh, actor)
+    // Funnel (Phase 6): the purchase conversion exists only here, inside the approval transaction.
+    const snap = (fresh.attribution ?? null) as { utm?: never; variants?: never } | null
+    const ctx = snap?.utm || snap?.variants ? { utm: snap.utm ?? null, variants: snap.variants ?? null } : await userContext(fresh.userId, tx)
+    const packageKey = (fresh.itemSnapshot as { packageKey?: string } | null)?.packageKey ?? "course"
+    const money = { orderId, amountMinor: fresh.amountMinor, currency: fresh.currency, packageKey }
+    await recordEvent({ name: "payment_approved", source: "server", dedupeKey: `payment_approved:${orderId}`, userId: fresh.userId, props: money, ...ctx }, tx)
+    if (fresh.kind === "CREDITS") {
+      const previous = await tx.paymentOrder.count({ where: { userId: fresh.userId, kind: "CREDITS", status: "APPROVED", id: { not: orderId } } })
+      if (previous > 0) {
+        await recordEvent({ name: "repeat_purchase_completed", source: "server", dedupeKey: `repeat_purchase_completed:${orderId}`, userId: fresh.userId, props: { ...money, previous }, ...ctx }, tx)
+      }
+    }
+    await writeAudit(
+      {
+        actorId: actor.id, actorRole: actor.role, entity: "PaymentOrder", entityId: orderId, action: "PAYMENT_APPROVED",
+        meta: { kind: fresh.kind, amountMinor: fresh.amountMinor, credits: fresh.creditsQuantity, courseCredits: fresh.includedCourseCredits, reference, checklist: opts.checklist, note: opts.note },
+      },
+      tx,
+    )
+    return fresh
+  })
+  // Notification only (outside the transaction): link straight back to the
+  // campaign the customer was building when they bought, when there is one.
+  const resume = approved.kind === "CREDITS" ? readReturnTo(approved.itemSnapshot) : null
+  const pkgName = (approved.itemSnapshot as { name?: string } | null)?.name ?? "الباقة"
+  await notifyUser({
+    userId: approved.userId,
+    type: "PAYMENT_APPROVED",
+    title: resume ? PAYMENT.approvedNotification(resume.label) : PAYMENT.approvedTitle(pkgName),
+    body: approved.kind === "COURSE"
+      ? `اتفعّل اشتراكك في الكورس${approved.includedCourseCredits ? ` واتضاف ${approved.includedCourseCredits} كريدت لرصيدك` : ""}.`
+      : PAYMENT.approvedBody(approved.creditsQuantity, approved.aiInsightsQuantity ?? 0, approved.deepResearchQuantity ?? 0, !!resume),
+    link: resume ? resume.path : `/dashboard/billing/${approved.id}`,
+    email: true,
+  }).catch((e) => logger.warn({ err: e }, "notify failed"))
+  // A saved audience plan bought with this order starts now — exactly once, never blocking the approval.
+  if (approved.kind === "CREDITS") {
+    await launchPaidPlan(approved.id).catch((e) => logger.warn({ err: e instanceof Error ? e.message : e, orderId: approved.id }, "plan launch after approval failed"))
+  }
+  // Meta Purchase (CAPI) — only after approval, only with marketing consent; never throws.
+  const buyer = await prisma.user.findUnique({ where: { id: approved.userId }, select: { email: true } })
+  await sendMetaPurchase(approved, buyer?.email ?? null)
+  return approved
 }
 
 export async function rejectOrder(actor: Actor, orderId: string, input: unknown) {

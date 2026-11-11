@@ -282,7 +282,7 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
           }
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="p-margin" label="الهامش الإجمالي المستهدف ٪">
+            <Field id="p-margin" label="الهامش الإجمالي المستهدف %">
               <Input id="p-margin" type="number" min={0} max={100} step="0.1" className="tabular-nums" value={draft.targetGrossMarginPct} onChange={(e) => set("targetGrossMarginPct", e.target.value)} />
             </Field>
             <Field id="p-maxcost" label="أقصى تكلفة داخلية للسجل (ج.م)">
@@ -291,7 +291,7 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
             <Field id="p-infra" label="تكلفة البنية التحتية للسجل (ج.م)" hint="تقدير">
               <Input id="p-infra" type="number" min={0} step="0.001" className="tabular-nums" value={draft.infraCostPerRecordEgp} onChange={(e) => set("infraCostPerRecordEgp", e.target.value)} />
             </Field>
-            <Field id="p-pay" label="تكلفة الدفع/الإدارة ٪" hint="نسبة من الإيراد">
+            <Field id="p-pay" label="تكلفة الدفع/الإدارة %" hint="نسبة من الإيراد">
               <Input id="p-pay" type="number" min={0} max={100} step="0.1" className="tabular-nums" value={draft.paymentCostPct} onChange={(e) => set("paymentCostPct", e.target.value)} />
             </Field>
             <Field id="p-gcap" label="السقف اليومي العام لكل المصادر (ج.م)" hint={Number(draft.globalDailySpendCapEgp) > 0 ? `حاليًا ${egp(policy.globalDailySpendCapEgp)}` : "0 = مفيش سقف عام (السقوف لكل مصدر لسه شغالة)"}>

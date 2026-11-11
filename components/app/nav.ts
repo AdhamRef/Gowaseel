@@ -1,4 +1,5 @@
 import {
+  Target,
   BarChart3,
   Bookmark,
   Briefcase,
@@ -8,7 +9,6 @@ import {
   FileClock,
   Filter,
   Home,
-  Package,
   Plug,
   Search,
   Settings,
@@ -53,6 +53,7 @@ export const USER_NAV: NavGroup[] = [
   {
     items: [
       { href: "/dashboard", label: "الرئيسية", icon: Home, exact: true },
+      { href: "/dashboard/plans", label: "خططي", icon: Target },
       { href: "/dashboard/jobs", label: "الحملات", icon: Table2, alsoActive: ["/dashboard/results", "/dashboard/campaigns"] },
       { href: "/dashboard/prospects", label: "العملاء المحفوظين", icon: Star },
       { href: "/dashboard/lists", label: "القوائم", icon: Bookmark },
@@ -102,7 +103,6 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     title: "المحتوى والتسعير",
     items: [
-      { href: "/admin/packages", label: "الباقات", icon: Package },
     ],
   },
   {

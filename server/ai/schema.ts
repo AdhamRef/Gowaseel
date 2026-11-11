@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { PROVIDER_NAME_RE } from "../public/confidential"
 
 /**
  * Output contract of the opportunity engine. The model is asked for strict
@@ -94,6 +95,7 @@ const FORBIDDEN_PATTERNS: { re: RegExp; reason: string }[] = [
   { re: /[\d٠-٩][\d٠-٩.,]*\s*(موظف|employees)/i, reason: "invents employee counts" },
   { re: /(إيرادات|ايرادات|أرباح|ارباح|ميزانيت(ه|هم)|revenue|budget)\s*[^.\n]{0,20}[\d٠-٩]/i, reason: "invents financial figures" },
   { re: /(شوفنا|لاحظنا|بصينا على|راجعنا)\s+(صفحتك|صفحتكم|حسابك|حسابكم|موقعك|موقعكم)/, reason: "claims research that was not done" },
+  { re: PROVIDER_NAME_RE, reason: "names the internal data source" },
 ]
 
 export interface GuardrailContext {

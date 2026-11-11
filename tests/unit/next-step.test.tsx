@@ -20,7 +20,7 @@ const links = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) =>
 const FIXTURES: { state: DashboardState; title: RegExp; cta: RegExp; href?: RegExp }[] = [
   { state: { kind: "newUser", trialRemaining: 10, href: "/dashboard/campaigns/new" }, title: /جاهز تبدأ تدوّر على شركات تناسب خدمتك؟/, cta: /جهّز أول حملة/, href: /^\/dashboard\/campaigns\/new$/ },
   { state: { kind: "pendingPayment", order: { id: "o1", reference: "GW-ABC", status: "PENDING_REVIEW" } }, title: /بنراجع تحويلك/, cta: /تابع حالة الطلب/, href: /^\/dashboard\/billing\/o1$/ },
-  { state: { kind: "creditsReady", companies: 120, withAi: 40 }, title: /رصيدك جاهز/, cta: /١٢٠/ },
+  { state: { kind: "creditsReady", companies: 120, withAi: 40 }, title: /رصيدك جاهز/, cta: /120/ },
   { state: { kind: "completed", campaign, stats: { delivered: 42, withPhone: 30, saved: 0, aiReady: 40 } }, title: /حملة مطاعم في الجيزة جاهزة/, cta: /افتح النتايج/, href: /^\/dashboard\/results\/j1$/ },
   {
     state: { kind: "insufficient", campaign, need: { leads: 50, ai: 50, research: 0 }, gap: { leads: 40, ai: 45, research: 0 }, recommended: { key: "starter", name: "Starter", priceMinor: 29900 } },
@@ -56,7 +56,7 @@ describe("NextStepCard", () => {
 
   it("running shows real counts and stages, not a percentage", () => {
     const t = text(render({ kind: "running", campaign: { ...campaign, status: "RUNNING", fulfilledCount: 12 }, stage: "collecting" }))
-    expect(t).toContain("اتسلم ١٢ من ٥٠ شركة")
+    expect(t).toContain("اتسلم 12 من 50 شركة")
     expect(t).toContain("جمع الشركات")
     expect(t).not.toMatch(/%|٪/)
   })

@@ -14,8 +14,8 @@ const link = `font-medium text-foreground underline decoration-[#CBD5E1] underli
 
 export default function TermsPage() {
   return (
-    <LegalPage title="الشروط والأحكام" updated="أكتوبر ٢٠٢٦">
-      <LegalSection id="who" title="١. مين بيقدّم الخدمة">
+    <LegalPage title="الشروط والأحكام" updated="أكتوبر 2026">
+      <LegalSection id="who" title="1. مين بيقدّم الخدمة">
         <p>
           «{BUSINESS.tradeName}» ({BUSINESS.tradeNameEn}) خدمة بيقدّمها{BUSINESS.ownerName ? <> <strong>{BUSINESS.ownerName}</strong></> : null}{" "}
           ({BUSINESS.legalForm}) في جمهورية مصر العربية. في الشروط دي «إحنا» يعني مقدّم الخدمة، و«إنت» يعني صاحب الحساب.
@@ -23,7 +23,7 @@ export default function TermsPage() {
         <BusinessIdentity compact />
       </LegalSection>
 
-      <LegalSection id="accept" title="٢. الموافقة على الشروط">
+      <LegalSection id="accept" title="2. الموافقة على الشروط">
         <p>
           باستخدامك للموقع أو إنشاء حساب، إنت موافق على الشروط دي وعلى{" "}
           <Link href="/privacy" className={link}>
@@ -41,11 +41,11 @@ export default function TermsPage() {
           <Link href="/acceptable-use" className={link}>
             سياسة الاستخدام المقبول
           </Link>
-          . لازم يكون سنك ١٨ سنة أو أكتر، أو تكون بتستخدم الخدمة نيابة عن نشاط تجاري مفوّضك.
+          . لازم يكون سنك 18 سنة أو أكتر، أو تكون بتستخدم الخدمة نيابة عن نشاط تجاري مفوّضك.
         </p>
       </LegalSection>
 
-      <LegalSection id="service" title="٣. الخدمة">
+      <LegalSection id="service" title="3. الخدمة">
         <p>
           {BUSINESS.tradeName} أداة أونلاين لاكتشاف الأنشطة التجارية في مصر وتجهيز قوائم للتواصل المهني، مع تحليلات ورسايل بداية بالذكاء
           الاصطناعي. البيانات جاية من مصادر عامة أو مرخّصة، ودقتها وحداثتها وتغطيتها بتختلف، ومش كل سجل فيه كل الحقول. إحنا مش بنبعت رسايل
@@ -53,7 +53,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="account" title="٤. حسابك">
+      <LegalSection id="account" title="4. حسابك">
         <ul>
           <li>إنت مسؤول عن صحة بيانات التسجيل وعن سرية كلمة السر وعن أي استخدام لحسابك.</li>
           <li>الحساب شخصي ومش قابل للبيع أو المشاركة مع ناس برة نشاطك.</li>
@@ -61,25 +61,17 @@ export default function TermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="credits" title="٥. الباقات والرصيد">
+      <LegalSection id="credits" title="5. الباقات والرصيد">
         <ul>
           <li>الباقات بتتدفع مرة واحدة بالجنيه المصري، ومفيش اشتراك ولا تجديد تلقائي. الأسعار الحالية موجودة في <Link href="/pricing" className={link}>صفحة الأسعار</Link>.</li>
           <li>الباقة بتضيف رصيد لحسابك (شركات وتحليلات حسب الباقة)، والرصيد مالوش تاريخ انتهاء.</li>
           <li>بيتخصم رصيد لكل شركة فريدة ومؤهلة اتسلّمتلك. الرصيد بيتحجز قبل الحملة كحد أقصى، واللي مااتستخدمش بيرجع لرصيدك. المكرر وغير الصالح مش بيتحسب.</li>
           <li>الرصيد مالوش قيمة نقدية، ومش قابل للتحويل لحساب تاني، ومش بيترد كفلوس إلا حسب سياسة الاسترجاع.</li>
           <li>الأسعار ممكن تتغير، والسعر المسجّل في طلبك وقت إنشائه هو اللي بيتطبّق عليه.</li>
-          <li>
-            مميزات الباقة (زي الوصول لمكتبة جوميكسو، الاستبدال المجاني للأرقام اللي مش شغالة، والدعم بأولوية) بتتسجّل مع طلبك وقت إنشائه. الوصول للمكتبة بيتفتح بعد
-            تأكيد الدفع ومالوش تاريخ انتهاء، وأي شركة تاخدها منها بتتحسب من رصيدك زي الحملة. من حقنا نوقف الوصول للمكتبة لو اتخالفت{" "}
-            <Link href="/acceptable-use" className={link}>
-              سياسة الاستخدام المقبول
-            </Link>
-            .
-          </li>
         </ul>
       </LegalSection>
 
-      <LegalSection id="payments" title="٦. الدفع">
+      <LegalSection id="payments" title="6. الدفع">
         <ul>
           <li>
             طرق الدفع المتاحة بتظهر لك في صفحة الدفع. الدفع بالكروت البنكية والمحافظ الإلكترونية بيتم عن طريق <strong>بوابة دفع مرخّصة</strong>،
@@ -92,7 +84,7 @@ export default function TermsPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="refunds" title="٧. الاسترجاع والإلغاء">
+      <LegalSection id="refunds" title="7. الاسترجاع والإلغاء">
         <p>
           تقدر تسترجع ثمن الباقة كامل لو ما استخدمتش منها أي رصيد خلال {formatNumber(REFUND_TERMS.unusedRefundDays)} يوم من تفعيلها، والأخطاء
           من ناحيتنا (زي الخصم المكرر) بنرجّعها دايمًا. التفاصيل وطريقة الطلب في{" "}
@@ -103,7 +95,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="use" title="٨. الاستخدام المسموح">
+      <LegalSection id="use" title="8. الاستخدام المسموح">
         <p>
           إنت مسؤول عن طريقة تواصلك مع الشركات والتزامك بالقانون المصري و
           <Link href="/acceptable-use" className={link}>
@@ -113,37 +105,37 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="ip" title="٩. الملكية الفكرية">
+      <LegalSection id="ip" title="9. الملكية الفكرية">
         <p>
           الموقع والبرمجيات والتصميم والمحتوى ملك لمقدّم الخدمة. نتايج حملاتك (القوائم والرسايل اللي اتجهزتلك) من حقك تستخدمها في شغلك حسب
           الشروط دي.
         </p>
       </LegalSection>
 
-      <LegalSection id="no-guarantee" title="١٠. مفيش ضمانات">
+      <LegalSection id="no-guarantee" title="10. مفيش ضمانات">
         <p>
           الخدمة بتتقدّم «زي ما هي». مش بنضمن دقة أو اكتمال أو حداثة أي سجل، ولا بنضمن رد أو مبيعات من استخدامك للبيانات.
         </p>
       </LegalSection>
 
-      <LegalSection id="liability" title="١١. حدود المسؤولية">
+      <LegalSection id="liability" title="11. حدود المسؤولية">
         <p>
-          في حدود ما يسمح بيه القانون، مسؤوليتنا الإجمالية عن أي مطالبة مش هتزيد عن المبلغ اللي دفعته لينا خلال الـ ٣ شهور اللي قبل المطالبة.
+          في حدود ما يسمح بيه القانون، مسؤوليتنا الإجمالية عن أي مطالبة مش هتزيد عن المبلغ اللي دفعته لينا خلال الـ 3 شهور اللي قبل المطالبة.
         </p>
       </LegalSection>
 
-      <LegalSection id="termination" title="١٢. إيقاف الحساب">
+      <LegalSection id="termination" title="12. إيقاف الحساب">
         <p>
           من حقنا نوقف أو نقيّد أي حساب يخالف الشروط أو سياسة الاستخدام المقبول. وتقدر تطلب حذف حسابك في أي وقت من الإعدادات (شوف سياسة
           الاسترجاع قبل الحذف لو عندك رصيد مااتستخدمش).
         </p>
       </LegalSection>
 
-      <LegalSection id="changes" title="١٣. تعديل الشروط">
+      <LegalSection id="changes" title="13. تعديل الشروط">
         <p>ممكن نعدّل الشروط دي. أي تغيير مهم هنوضحه على الموقع قبل ما يتطبّق، والطلبات اللي اتعملت قبل التعديل بتفضل على شروطها.</p>
       </LegalSection>
 
-      <LegalSection id="law" title="١٤. القانون الواجب التطبيق والتواصل">
+      <LegalSection id="law" title="14. القانون الواجب التطبيق والتواصل">
         <p>
           الشروط دي بتخضع لقوانين جمهورية مصر العربية. لأي سؤال أو شكوى تواصل معانا من{" "}
           <Link href="/contact" className={link}>

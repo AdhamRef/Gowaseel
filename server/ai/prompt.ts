@@ -80,7 +80,6 @@ export function buildUserMessage(profile: ProfileInput, leads: LeadInput[]) {
       socialLinks: l.socialLinks,
       hasPublicPhone: l.hasPhone,
       hasPublicEmail: l.hasEmail,
-      listingSource: l.source,
       research: l.research,
     })),
     task: `Return {"leads":[...]} with exactly one entry per lead (${leads.length} total).`,

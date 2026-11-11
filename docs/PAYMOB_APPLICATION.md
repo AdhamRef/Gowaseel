@@ -72,11 +72,16 @@ These are what payment providers in Egypt usually ask individuals for. **Confirm
 - Is "B2B lead data / SaaS" an accepted business category?
 - Do you require 3-D Secure, and do you support refunds through the API?
 
-## 7. After approval (engineering, not started)
+## 7. Integration (built, off by default)
 
-- [ ] Integrate Paymob checkout (Intention API / Unified Checkout) with **server-side** secret keys only (existing secrets management), plus HMAC-verified webhooks that activate the package automatically.
-- [ ] Add "card / wallet" as a payment method next to Vodafone Cash, with no change to prices or the ledger without approval.
-- [ ] Refunds from the admin panel through the Paymob refund API, logged in the audit log.
+Code: `server/payments/paymob.ts`, `app/api/checkout/paymob`, `app/api/payments/paymob/webhook`, card option on `/dashboard/credits`, card status on `/dashboard/billing/[id]`.
+
+- [x] Intention API (`POST {base}/v1/intention/`, `Authorization: Token <secret>`, amount in cents, `special_reference` = order reference) → Unified Checkout redirect. Secret key server-side only.
+- [x] Webhook: HMAC-SHA512 over the 20 documented fields, deduped by `PaymentEvent`, amount/currency/success checked, then the same exactly-once settlement as a manual approval (credits, library access, plan launch).
+- [x] The redirect back never marks anything paid; the billing page polls the order.
+- [ ] **To go live:** set `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_INTEGRATION_IDS`; register `https://<domain>/api/payments/paymob/webhook` as the transaction processed callback; turn on «الدفع بالكارت» in `/admin/settings`; run one **sandbox** payment end to end.
+- [ ] Unverified until sandbox: the minimum `billing_data` fields (we send `NA` placeholders where we have no data) and whether to add a server-side transaction re-query.
+- [ ] Refunds through the Paymob refund API from the admin panel (not built).
 - [ ] Add the approved payment-method logos to the pricing and checkout pages.
 
 Sources (third-party except where marked): [Paymob developer docs (official)](https://developers.paymob.com/paymob-docs), [Paymob onboarding planner (official)](https://wizard.paymob.com/), [Paymob community: final step to go live](https://community.paymob.com/t/the-final-step-to-start-accepting-online-payments/62), [Paymob policy (official)](https://paymob.com/en/policy), [xPay: documents for payment processing in Egypt](https://xpay.app/blog/documents-needed-payment-processing-egypt), [PayAtlas: Egypt](https://payatlas.com/countries/egypt-eg).

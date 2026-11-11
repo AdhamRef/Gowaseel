@@ -102,8 +102,8 @@ describe("payments: exactly once, purchase only on approval", () => {
     const u = await createUser({ email: "buyer@test.local" })
     const rc = requestContext((n) => ({ gw_consent: "a1m1", gw_attr: ATTR, gw_exp: "hero:B|cta:B", _fbp: "fb.1.1700000000000.42" } as Record<string, string>)[n])
     const k = key()
-    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "starter" }, k, { attribution: rc.attribution })
-    await createCheckout(u.id, { kind: "CREDITS", packageKey: "starter" }, k, { attribution: rc.attribution }) // idempotent replay
+    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, k, { attribution: rc.attribution })
+    await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, k, { attribution: rc.attribution }) // idempotent replay
     expect(await events("payment_started", u.id)).toHaveLength(1)
     expect((await prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } })).attribution).toMatchObject({ consent: { marketing: true }, fbp: "fb.1.1700000000000.42", utm: { source: "facebook" } })
 
@@ -112,11 +112,11 @@ describe("payments: exactly once, purchase only on approval", () => {
     expect(await events("payment_approved")).toHaveLength(0)
     expect(metaFetch).not.toHaveBeenCalled()
 
-    await approveOrder({ id: admin.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 29900, checklist: CHECK })
-    await expect(approveOrder({ id: admin.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 29900, checklist: CHECK })).rejects.toMatchObject({ code: "ALREADY_PROCESSED" })
+    await approveOrder({ id: admin.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })
+    await expect(approveOrder({ id: admin.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })).rejects.toMatchObject({ code: "ALREADY_PROCESSED" })
     const approved = await events("payment_approved", u.id)
     expect(approved).toHaveLength(1)
-    expect(approved[0]).toMatchObject({ source: "server", dedupeKey: `payment_approved:${order.id}`, props: { orderId: order.id, amountMinor: 29900, currency: "EGP", packageKey: "starter" }, utm: { source: "facebook" }, variants: { hero: "B", cta: "B" } })
+    expect(approved[0]).toMatchObject({ source: "server", dedupeKey: `payment_approved:${order.id}`, props: { orderId: order.id, amountMinor: 39900, currency: "EGP", packageKey: "basic" }, utm: { source: "facebook" }, variants: { hero: "B", cta: "B" } })
     expect(await events("repeat_purchase_completed", u.id)).toHaveLength(0)
 
     expect(metaFetch).toHaveBeenCalledTimes(1)
@@ -130,7 +130,7 @@ describe("payments: exactly once, purchase only on approval", () => {
     const noMkt = requestContext((n) => ({ gw_consent: "a1m0" } as Record<string, string>)[n])
     const second = await createCheckout(u.id, { kind: "CREDITS", packageKey: "growth" }, key(), { attribution: noMkt.attribution })
     await submitPaymentProof(u.id, second.id, makePng(64, 64, 12), {})
-    await approveOrder({ id: admin.id, role: "ADMIN" }, second.id, { verifiedAmountMinor: 59900, checklist: CHECK })
+    await approveOrder({ id: admin.id, role: "ADMIN" }, second.id, { verifiedAmountMinor: 79900, checklist: CHECK })
     expect(await events("payment_approved", u.id)).toHaveLength(2)
     expect(await events("repeat_purchase_completed", u.id)).toHaveLength(1)
     expect(metaFetch).toHaveBeenCalledTimes(1)
@@ -185,10 +185,10 @@ describe("admin funnel report reconciles with raw events", () => {
     for (const u of users.slice(0, 2)) {
       await recordEvent({ name: "registration_completed", source: "server", userId: u.id, dedupeKey: `registration_completed:${u.id}`, utm: fb })
       await recordEvent({ name: "payment_started", source: "server", userId: u.id, utm: fb })
-      await recordEvent({ name: "payment_approved", source: "server", userId: u.id, dedupeKey: `payment_approved:${u.id}-1`, props: { amountMinor: 29900 }, utm: fb })
+      await recordEvent({ name: "payment_approved", source: "server", userId: u.id, dedupeKey: `payment_approved:${u.id}-1`, props: { amountMinor: 39900 }, utm: fb })
     }
-    await recordEvent({ name: "payment_approved", source: "server", userId: users[0].id, dedupeKey: `payment_approved:${users[0].id}-2`, props: { amountMinor: 59900 }, utm: fb })
-    await recordEvent({ name: "repeat_purchase_completed", source: "server", userId: users[0].id, dedupeKey: `repeat:${users[0].id}`, props: { amountMinor: 59900 }, utm: fb })
+    await recordEvent({ name: "payment_approved", source: "server", userId: users[0].id, dedupeKey: `payment_approved:${users[0].id}-2`, props: { amountMinor: 79900 }, utm: fb })
+    await recordEvent({ name: "repeat_purchase_completed", source: "server", userId: users[0].id, dedupeKey: `repeat:${users[0].id}`, props: { amountMinor: 79900 }, utm: fb })
     await prisma.adSpend.create({ data: { day: new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate())), source: "facebook", amountMinor: 100000, createdById: users[2].id } })
 
     const from = new Date(day.getTime() - 86400_000)
@@ -205,7 +205,7 @@ describe("admin funnel report reconciles with raw events", () => {
     expect(r.kpis.landingToOnboarding).toEqual({ from: 4, to: 3, rate: 0.75 })
     expect(r.kpis.previewToRegistration).toEqual({ from: 2, to: 2, rate: 1 })
     expect(r.kpis.paymentToApproved).toEqual({ from: 2, to: 2, rate: 1 })
-    expect(r.money).toMatchObject({ revenueMinor: 29900 * 2 + 59900, approvedCustomers: 2, revenuePerCustomerMinor: Math.round((29900 * 2 + 59900) / 2), repeatCustomers: 1, repeatRate: 0.5, adSpendMinor: 100000, costPerApprovedCustomerMinor: 50000 })
+    expect(r.money).toMatchObject({ revenueMinor: 39900 * 2 + 79900, approvedCustomers: 2, revenuePerCustomerMinor: Math.round((39900 * 2 + 79900) / 2), repeatCustomers: 1, repeatRate: 0.5, adSpendMinor: 100000, costPerApprovedCustomerMinor: 50000 })
 
     const direct1 = await funnelReport({ from, to, source: "direct" })
     expect(direct1.steps[0].actors).toBe(1)
@@ -214,6 +214,6 @@ describe("admin funnel report reconciles with raw events", () => {
     const heroB = await funnelReport({ from, to, experiment: { key: "hero", variant: "B" } })
     expect(heroB.steps[0].actors).toBe(2)
     expect(r.byVariant.find((v) => v.experiment === "hero" && v.variant === "A")).toMatchObject({ landing: 2, smallSample: true })
-    expect(r.bySource.find((s) => s.source === "facebook")).toMatchObject({ landing: 3, registrations: 2, approvedCustomers: 2, revenueMinor: 29900 * 2 + 59900 })
+    expect(r.bySource.find((s) => s.source === "facebook")).toMatchObject({ landing: 3, registrations: 2, approvedCustomers: 2, revenueMinor: 39900 * 2 + 79900 })
   })
 })

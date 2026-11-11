@@ -91,7 +91,6 @@ export interface ResultRow {
   fields: { phone: FieldState; website: FieldState; email: FieldState; address: FieldState }
   visibility: "PREVIEW" | "UNLOCKED"
   source: string
-  attribution: string | null
   fromCache: boolean
   isDemo: boolean
   lastCheckedAt: string

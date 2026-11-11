@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils"
  * use the arrow keys (it is a slider for screen readers and keyboards).
  */
 
-const fmt = (n: number, locale: "ar" | "en") => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG", { maximumFractionDigits: 1 })
+// Numbers always use English digits, whatever the UI language.
+const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 })
 
 export function StarRatingInput({
   id,
@@ -68,7 +69,7 @@ export function StarRatingInput({
         aria-valuemin={0}
         aria-valuemax={5}
         aria-valuenow={value ?? 0}
-        aria-valuetext={value ? valueText(fmt(value, locale)) : anyLabel}
+        aria-valuetext={value ? valueText(fmt(value)) : anyLabel}
         aria-disabled={disabled || undefined}
         onKeyDown={onKeyDown}
         onMouseLeave={() => setHover(null)}
@@ -92,7 +93,7 @@ export function StarRatingInput({
         })}
       </div>
       <span className={cn("text-sm font-semibold tabular-nums", value ? "text-foreground" : "text-muted-foreground")} aria-hidden>
-        {hover ? valueText(fmt(hover, locale)) : value ? valueText(fmt(value, locale)) : anyLabel}
+        {hover ? valueText(fmt(hover)) : value ? valueText(fmt(value)) : anyLabel}
       </span>
       {value ? (
         <button type="button" onClick={() => onChange(null)} className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -131,7 +132,7 @@ export function ReviewCountInput({
   let idx = 0
   if (value) REVIEW_STOPS.forEach((s, i) => s <= value && (idx = i))
   const n = REVIEW_STOPS[idx]
-  const text = n ? valueText(n.toLocaleString(locale === "en" ? "en-US" : "ar-EG")) : anyLabel
+  const text = n ? valueText(n.toLocaleString("en-US")) : anyLabel
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", disabled && "opacity-60")} dir={rtl ? "rtl" : "ltr"}>
       <span className={cn("inline-flex min-w-[9.5rem] items-center gap-2 text-sm font-semibold tabular-nums", n ? "text-foreground" : "text-muted-foreground")}>

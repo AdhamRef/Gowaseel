@@ -109,7 +109,7 @@ export const CATEGORIES: Category[] = [
     ["hospitals", "مستشفيات", "Hospitals", ["مستشفى", "hospital"], ["مستشفى", "مستشفي", "hospital"], ["مستشفى خاص", "مستشفى تخصصي"]],
     ["labs", "معامل تحاليل", "Medical labs", ["معمل تحاليل", "medical laboratory"], ["تحاليل", "معمل تحاليل", "medical lab", "laboratory"], ["تحاليل طبية", "معمل تحاليل"]],
     ["radiology", "مراكز أشعة", "Radiology centers", ["مركز أشعة", "radiology center"], ["اشعة", "radiology", "x-ray"], ["أشعة", "رنين مغناطيسي", "أشعة مقطعية"]],
-    ["pharmacies", "صيدليات", "Pharmacies", ["صيدلية", "pharmacy"], ["صيدلية", "pharmacy"], ["صيدلية ٢٤ ساعة", "drugstore"]],
+    ["pharmacies", "صيدليات", "Pharmacies", ["صيدلية", "pharmacy"], ["صيدلية", "pharmacy"], ["صيدلية 24 ساعة", "drugstore"]],
     ["medical-supplies", "مستلزمات وأجهزة طبية", "Medical supplies", ["مستلزمات طبية", "medical supply store"], ["مستلزمات طبية", "اجهزة طبية", "medical equipment"], ["أجهزة طبية", "مستلزمات طبية"]],
     ["home-care", "تمريض ورعاية منزلية", "Home nursing & elderly care", ["تمريض منزلي", "home care"], ["تمريض منزلي", "رعاية مسنين", "دار مسنين", "home nursing"], ["رعاية مسنين", "دار مسنين"]],
   ]),

@@ -73,9 +73,9 @@ describe("dashboard next step from real data", () => {
     await prisma.wallet.update({ where: { userId: u.id }, data: { trialPreviewsUsed: 100 } })
     const { state } = await getDashboardNextSteps(u.id)
     const available = (await prisma.wallet.findUniqueOrThrow({ where: { userId: u.id } })).availableCredits
-    expect(state).toMatchObject({ kind: "insufficient", need: { leads: 40, ai: 0 }, gap: { leads: 40 - available }, recommended: { key: "starter" } })
+    expect(state).toMatchObject({ kind: "insufficient", need: { leads: 40, ai: 0 }, gap: { leads: 40 - available }, recommended: { key: "basic" } })
 
-    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "starter" }, key())
+    const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, key())
     expect((await getDashboardNextSteps(u.id)).state).toMatchObject({ kind: "pendingPayment", order: { id: order.id, status: "AWAITING_TRANSFER" } })
   })
 })

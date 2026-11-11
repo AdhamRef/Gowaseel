@@ -205,7 +205,7 @@ export function JobDetail({ id }: { id: string }) {
           <Panel title="نسخة المصادر الثابتة (snapshot)" description="الإعدادات اللي البحث ده اشتغل بيها وقت إنشائه — تعديلات المصادر بعد كده مش بتأثر عليه." padded={false}>
             {snap.policy ? (
               <p className="border-b border-border bg-[#F8FAFC] px-4 py-2 text-xs text-muted-foreground">
-                السياسة: نسخة {snap.policy.version} · الوضع <span className="font-mono">{snap.policy.mode}</span> · الكاش الأول: {snap.policy.useCacheFirst ? "أيوه" : "لا"} · الهامش المستهدف {snap.policy.targetGrossMarginPct}٪
+                السياسة: نسخة {snap.policy.version} · الوضع <span className="font-mono">{snap.policy.mode}</span> · الكاش الأول: {snap.policy.useCacheFirst ? "أيوه" : "لا"} · الهامش المستهدف {snap.policy.targetGrossMarginPct}%
                 {snap.createdAt ? ` · اتعملت ${formatDate(snap.createdAt)}` : ""}
                 {snap.isDemo ? " · تجريبي" : ""}
               </p>
@@ -308,7 +308,7 @@ export function JobDetail({ id }: { id: string }) {
           <div className="mb-3">
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="text-muted-foreground">التقدم</span>
-              <span className="font-medium tabular-nums text-foreground">{job.progress}٪</span>
+              <span className="font-medium tabular-nums text-foreground">{job.progress}%</span>
             </div>
             <ProgressBar value={job.progress} label="التقدم" tone="navy" />
           </div>
