@@ -1,0 +1,111 @@
+# Landing page CRO pass — December 2026
+
+Applies `Gomexo_Claude_Code_CRO_Master_Prompt.md` to the shared landing template (`/` and `/for/[industry]`) and to the wording of the shared pricing cards. Every claim on the page was checked against the code. Nothing was invented: no testimonials, counts, accuracy rates or new offers.
+
+## What the product actually does (checked in code)
+
+| Topic | Fact | Source |
+| --- | --- | --- |
+| Journey | `/start` is 2 screens with no signup. Then a free plan reveal (`/start/plan/[id]`) showing targeting, an opener and pricing, but **no company count**. Then signup → package → Vodafone Cash with manual review → the campaign launches once on approval. | `components/funnel/start-flow.tsx`, `content/copy/plan.ts`, `server/plans/launch.ts` |
+| Package quantity | A **balance of N companies**. Launch requests `creditsQuantity / creditsPerRecord` companies. It is not a promised count. | `server/plans/launch.ts`, `content/plans.ts` |
+| Billing | Only qualifying delivered companies are charged. Duplicates and incomplete records are not. The maximum is reserved and the unused part released. | `POLICY.chargeOnDelivery`, `POLICY.reserveAndRelease`, `POLICY.searchFailure` |
+| Expiry / subscription | The balance doesn't expire. One-time payment, no renewal. | `POLICY.noExpiry`, `POLICY.oneTime` |
+| Payment | Vodafone Cash with manual review (Paymob is built but off). Refund within 30 days if no credit was used. | `POLICY.manualPayment`, `REFUND_TERMS` |
+| Outreach | Gomexo never sends messages for the user. | `POLICY.noBulkSend` |
+| Library / replacement | Real, but **manual**: an admin grants library access in /admin/data-center, and replacements are requested through the contact page. | owner, Dec 2026 |
+
+## Audit summary
+
+**Conversion blockers**
+1. The hero had 2 CTAs, 3 pillars and a microcopy line competing.
+2. 4 primary-styled CTAs had 4 different labels.
+3. Pricing sat 7 sections down.
+4. The hero microcopy («شوف تكلفة حملتك قبل ما تختار باقة») described an old flow.
+5. "How it works" step 2 described the old builder.
+
+**Trust blockers**
+1. «الأكثر مبيعاً» couldn't be backed up.
+2. «500 عميل محتمل … ومحدّثة» read as a guaranteed, verified count.
+3. The library and replacement perks didn't say they're manual.
+4. The decorative gradient circle and floating card looked like a template.
+5. Trust copy was spread over 5 cards plus a 5-step payment block.
+
+**Reading load**
+- The same facts were repeated in the facts strip, hero pillars, trust «تقدر تعتمد على», final CTA and FAQ.
+- The «قائمة خام vs حملة» comparison.
+- 6 long legend bodies.
+- 3-point use-case cards.
+- FAQ side text.
+
+**Technical**
+- The hero was `100svh` on every size, with a 130%-wide gradient.
+- `package_viewed` fired when the component mounted, even below the fold.
+
+## Structure
+
+| Before | After |
+| --- | --- |
+| Hero (2 CTAs + 3 pillars) | Hero (1 CTA + reassurance + quiet «شوف شكل النتيجة» link) |
+| Facts strip | Facts strip (the one summary of the commercial terms) |
+| How it works (4 steps) | How it works (3 steps = the real flow) |
+| Product proof + raw-vs-campaign comparison | Product proof (annotated record, one-line legend) |
+| Use cases (3 points per tab, primary CTA) | Use cases (2 points, secondary CTA with the prefilled deep link) |
+| Trust (5 cards + 5-step payment) | Limits: «اللي بتاخده / اللي مش بنوعد بيه» + one source line |
+| Pricing + library strip + trust bar | Pricing (cards + billing note + payment line + refund). The library strip and trust bar stay on `/pricing` |
+| FAQ (6, with side text) | FAQ (4–6, purchase-only, depending on capabilities) |
+| Final CTA (icon, blobs, body) | Final CTA (one line + CTA + reassurance) |
+
+## Key copy
+
+- **Hero A (control, outcome):** «بدل ما تدوّر على عملاء بالساعات، / لاقي الشركات المناسبة لخدمتك.»
+- **Hero B (mechanism):** «اختار نوع النشاط والمنطقة، / وخُد الشركات ببيانات تواصلها.»
+- Considered and rejected: «قايمة شركات تبيع لها خدمتك» (vague about the deliverable).
+- **Supporting line:** «حدد نوع الشركات والمنطقة، وجوميكسو يجمعلك الشركات المتاحة ببيانات تواصلها في حملة منظمة.»
+- **CTA A / B:** «اكتشف الشركات المناسبة لخدمتك» / «جهّز خطة حملتك ببلاش». The header uses the short form «اكتشف الشركات». All of them go to `/start`.
+- **Reassurance:** «جهّز خطتك من غير تسجيل، وادفع بس لما تختار باقة.»
+- **Pricing note (every surface):** «الرقم ده رصيد شركات بتستخدمه في حملتك. بتدفع بس على الشركات المؤهلة اللي بتتسلّملك — المكرر والناقص مش بيتحسب، واللي ماتستخدمش بيفضل في رصيدك ومش بينتهي.»
+- **Plan cards:** the unit is «شركة» (glossary), not «عميل محتمل». «ومحدّثة» was dropped, the badge is «بننصح بيها», and the library and replacement perks say they're handled by the team or through the contact page.
+
+## Analytics (existing first-party funnel; no new vendor)
+
+| Brief's event | Event in this codebase |
+| --- | --- |
+| landing_view | `landing_page_view` (`components/public/utm-capture.tsx`) |
+| hero_cta_click / primary_cta_click | `primary_cta_click` with `placement` from `data-cta` (hero, header, how, use-case, final, …) |
+| pricing_view | `package_viewed`, now fired when the cards are actually visible (IntersectionObserver); `placement: home` on the landing page |
+| pricing_cta_click | `package_selected` |
+| faq_expand | **new** `faq_opened` with `label` = question id, once per question |
+| campaign_start | `onboarding_started` |
+| signup_complete | `registration_completed` (server) |
+| checkout_start | `payment_started` (server) |
+| purchase_complete | `payment_approved` (server, on admin approval only) |
+
+All events need analytics consent and carry no PII (`sanitizeProps`). The admin funnel (`/admin/funnel`) reports by source, device and variant.
+
+## Experiments
+
+The old `hero` and `cta` tests were retired. The new keys are `headline` and `ctaCopy` (`lib/experiments.ts`), so old data never mixes with new. Old cookie entries are ignored, and returning visitors get fresh arms. Winners are judged on `payment_approved`, never clicks.
+
+Backlog, run one at a time:
+
+1. **Headline:** outcome (A) vs mechanism (B).
+   - Primary metric: `payment_approved` per landing visitor.
+   - Guardrail: `onboarding_started` rate.
+   - Win: B or A ahead on approved payments with enough sample (the admin report flags small samples).
+2. **CTA copy:** «اكتشف الشركات المناسبة لخدمتك» vs «جهّز خطة حملتك ببلاش».
+   - Primary metric: `strategy_viewed` → `payment_started`.
+   - Guardrail: `/start` abandonment (`onboarding_started` without `business_details_completed`).
+3. **Pricing placement:** right after "How it works" vs the current position.
+   - Primary metric: `package_selected`.
+   - Guardrail: `payment_approved`.
+4. Later: product screenshot vs a short real demo; current page vs an even shorter one; limits block before vs after pricing.
+
+Don't call a winner without enough approved payments in each arm.
+
+## Owner questions
+
+1. Is the number-replacement guarantee limited to "number not working"? Is there a time window after delivery?
+2. Who activates library access after approval, and how fast? The cards say «بيتفعّل لحسابك من فريقنا».
+3. Do you have real customer quotes or logos you have permission to use? None exist, so none are shown (`TRUST.logos` is empty).
+4. Do pending orders at `OFFER.endsAt` (2027‑01‑07) get the offer quantities?
+5. Can the hero show a real (anonymised) product screenshot? `public/landing/product-campaign.png` is illustrative and shows AI fields, which are off in production, so the coded preview stays.

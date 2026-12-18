@@ -4,7 +4,6 @@ import type { PublicCapabilities } from "@/server/public/capabilities"
 import { Faq } from "./faq"
 import { FactsStrip, FinalCta } from "./final-cta"
 import { Hero } from "./hero"
-import { Highlights } from "./highlights"
 import { LeadAnatomy } from "./lead-anatomy"
 import { Pricing } from "./pricing"
 import { StepJourney } from "./step-journey"
@@ -12,9 +11,11 @@ import { Trust } from "./trust"
 import { UseCases } from "./use-cases"
 
 /**
- * The V2 landing template shared by the homepage and the industry ad pages
- * (/for/[industry]): hero → highlights → how it works → product proof → use cases → trust
- * → pricing → FAQ → final CTA. Every claim is gated on `caps`.
+ * The landing template shared by the homepage and the industry ad pages
+ * (/for/[industry]), ordered by the visitor's decision (docs/LANDING_CRO.md):
+ * hero → facts → how it works → product proof → use cases → limits → pricing
+ * → FAQ → final CTA. Each fact is explained fully once; every claim is gated on `caps`.
+ * One primary action everywhere: `ctaLabel` → `ctaHref` (/start).
  */
 export function LandingPage({
   caps,
@@ -39,16 +40,15 @@ export function LandingPage({
         {...hero}
         ctaLabel={ctaLabel}
         ctaHref={ctaHref}
-        microcopy={caps.trial ? HOME.hero.microcopyTrial(caps.trialSize) : HOME.hero.microcopy}
+        microcopy={caps.trial ? HOME.hero.reassuranceTrial(caps.trialSize) : HOME.hero.reassurance}
         ai={caps.ai}
       />
       <FactsStrip caps={caps} />
-      {/* <Highlights caps={caps} /> */}
-      <StepJourney caps={caps} />
+      <StepJourney caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <LeadAnatomy caps={caps} />
       <UseCases initial={useCase} />
       <Trust caps={caps} />
-      <Pricing signedIn={signedIn} exportAllowed={caps.export} />
+      <Pricing signedIn={signedIn} checkout={caps.checkout} />
       <Faq caps={caps} />
       <FinalCta caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
     </PublicShell>

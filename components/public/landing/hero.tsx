@@ -1,10 +1,10 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowDown, Building2, Globe, Lightbulb, MapPin, MessageCircle, Phone, Receipt, Sparkles } from "lucide-react"
+import { ArrowDown, ArrowLeft, Building2, Globe, MapPin, MessageCircle, Phone } from "lucide-react"
 import { HOME } from "@/content/copy"
 import { cn } from "@/lib/utils"
 import { DEMO_ROWS } from "./demo-data"
-import { BTN_PRIMARY, BTN_SECONDARY, ExampleBadge } from "./ui"
+import { BTN_PRIMARY, ExampleBadge } from "./ui"
 
 const H = HOME.hero
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -35,14 +35,15 @@ function Frame({ title, badge, children }: { title: string; badge?: ReactNode; c
 /** Compact, read-only rendering of a campaign (illustrative data). The 3rd column is the sales idea only while AI is live. */
 function CampaignWindow({ rows = 4, ai }: { rows?: number; ai: boolean }) {
   const w = H.window
-  const cols = "grid grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_auto] gap-3"
+  // Phones: company · contact · status (readable without zoom); the idea/website column joins from sm.
+  const cols = "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_auto]"
   return (
     <Frame title={w.title} badge={<ExampleBadge>{w.example}</ExampleBadge>}>
       <div className="overflow-hidden text-start">
         <div className={cn(cols, "border-b border-mk-line bg-mk-canvas/60 px-4 py-2 text-[0.6875rem] font-semibold text-mk-muted")}>
           <span>{w.company}</span>
           <span>{w.contact}</span>
-          <span>{ai ? w.idea : w.website}</span>
+          <span className="hidden sm:block">{ai ? w.idea : w.website}</span>
           <span>{w.status}</span>
         </div>
         <ul className="divide-y divide-mk-line">
@@ -63,15 +64,15 @@ function CampaignWindow({ rows = 4, ai }: { rows?: number; ai: boolean }) {
                 )}
               </span>
               {ai ? (
-                <span className="truncate text-mk-body">{r.insight?.opportunityAngle}</span>
+                <span className="hidden truncate text-mk-body sm:block">{r.insight?.opportunityAngle}</span>
               ) : r.website ? (
-                <span className="truncate text-mk-body" dir="ltr">
+                <span className="hidden truncate text-mk-body sm:block" dir="ltr">
                   {r.website}
                 </span>
               ) : (
-                <span className="text-mk-line">—</span>
+                <span className="hidden text-mk-line sm:block">—</span>
               )}
-              <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-bold ${STATUS[r.prospectStatus].cls}`}>{STATUS[r.prospectStatus].label}</span>
+              <span className={`justify-self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[0.625rem] font-bold ${STATUS[r.prospectStatus].cls}`}>{STATUS[r.prospectStatus].label}</span>
             </li>
           ))}
         </ul>
@@ -125,9 +126,10 @@ function FloatingCard({ ai }: { ai: boolean }) {
 }
 
 /**
- * Split hero: copy, CTAs and three pillars on one side; the campaign window
- * over a large brand-gradient circle with a floating card on the other, on a
- * dot pattern. Claims follow capabilities (AI pillars/column/card only when live).
+ * Split hero (Dec 2026 CRO pass): headline, one sentence, ONE primary CTA, a
+ * reassurance line and a quiet link to the product proof; the illustrative
+ * campaign window on the other side. Claims follow capabilities (AI column and
+ * opener card only when live). Commercial facts live in the strip below, not here.
  */
 export function Hero({
   eyebrow = H.eyebrow,
@@ -148,81 +150,49 @@ export function Hero({
   subheadline: string
   ctaLabel: string
   ctaHref?: string
+  /** Reassurance under the CTA. */
   microcopy?: string
-  /** AI analyses are live (sales-idea pillars, column and opener card). */
+  /** AI analyses are live (sales-idea column and opener card). */
   ai?: boolean
   /** Overrides the default campaign window. */
   visual?: ReactNode
   footer?: ReactNode
 }) {
-  const P = H.pillars
-  const pillars = ai
-    ? [
-        { icon: <Building2 />, ...P.companies },
-        { icon: <Lightbulb />, ...P.idea },
-        { icon: <MessageCircle />, ...P.opener },
-      ]
-    : [
-        { icon: <Building2 />, ...P.companies },
-        { icon: <Phone />, ...P.contacts },
-        { icon: <Receipt />, ...P.charge },
-      ]
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-white">
       <div aria-hidden className="gw-dot-pattern absolute inset-0 -z-10 [mask-image:radial-gradient(100vw_circle_at_center,black,transparent)] md:[mask-image:radial-gradient(70vw_circle_at_center,black,transparent)]" />
-      <div className="mx-auto grid w-full max-w-[120rem] grid-cols-1 items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-8 lg:px-8 lg:py-12">
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 pb-12 pt-8 sm:px-6 sm:pt-12 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:px-8 lg:py-12">
         {/* Copy */}
-        <div className="relative z-10 min-w-0 space-y-6 text-center lg:text-start">
-          <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-mk-line bg-white/90 px-4 py-1.5 shadow-sm backdrop-blur-sm">
-            <Sparkles className="h-4 w-4 text-mk-pink" aria-hidden />
-            <span className="text-sm font-semibold text-mk-body">{eyebrow}</span>
+        <div className="relative z-10 min-w-0 space-y-5 text-center sm:space-y-6 lg:text-start">
+          <p className="inline-flex items-center gap-2 rounded-full border border-mk-line bg-white/90 px-3.5 py-1 text-sm font-semibold text-mk-body shadow-sm">
+            <Building2 className="h-4 w-4 text-mk-plum" aria-hidden />
+            {eyebrow}
           </p>
-          <h1 id="hero-title" className="text-[1.875rem] font-extrabold leading-[1.35] text-mk-ink sm:text-5xl sm:leading-[1.25] xl:text-[3.4rem]">
+          <h1 id="hero-title" className="text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink min-[390px]:text-[2rem] sm:text-5xl sm:leading-[1.25] xl:text-[3.4rem]">
             {lead}
             {accent ? <span className="block text-mk-plum">{accent}</span> : null}
           </h1>
-          <p className="animate-fade-up mx-auto max-w-2xl text-base leading-8 text-mk-body sm:text-lg lg:mx-0 xl:text-xl xl:leading-9" style={{ animationDelay: "120ms" }}>
-            {subheadline}
-          </p>
-          <div className="animate-fade-up flex flex-col items-center gap-3 sm:flex-row lg:justify-start" style={{ animationDelay: "200ms" }}>
-            <Link href={ctaHref} data-cta="hero" className={cn(BTN_PRIMARY, "w-full max-w-xs px-7 py-4 text-base sm:w-auto lg:text-lg")}>
+          <p className="mx-auto max-w-xl text-base leading-8 text-mk-body sm:text-lg lg:mx-0 xl:text-xl xl:leading-9">{subheadline}</p>
+          <div className="flex flex-col items-center gap-3 lg:items-start">
+            <Link href={ctaHref} data-cta="hero" className={cn(BTN_PRIMARY, "h-14 w-full max-w-sm px-7 text-base sm:w-auto sm:max-w-none lg:text-lg")}>
               {ctaLabel}
+              <ArrowLeft className="h-5 w-5" aria-hidden />
             </Link>
-            <Link href="#proof" className={cn(BTN_SECONDARY, "w-full max-w-xs px-6 py-4 text-base sm:w-auto")}>
+            {microcopy ? <p className="max-w-sm text-sm leading-6 text-mk-muted sm:max-w-none">{microcopy}</p> : null}
+            <Link href="#proof" className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-mk-pink-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50">
               {H.secondaryCta} <ArrowDown className="h-4 w-4" aria-hidden />
             </Link>
           </div>
-          {microcopy ? (
-            <p className="animate-fade-up text-sm text-mk-muted" style={{ animationDelay: "240ms" }}>
-              {microcopy}
-            </p>
-          ) : null}
-          <ul className="animate-fade-up grid grid-cols-3 gap-3 pt-2 sm:max-w-lg lg:mx-0" style={{ animationDelay: "280ms" }}>
-            {pillars.map((p) => (
-              <li key={p.title} className="flex flex-col items-center gap-2 rounded-2xl border border-mk-line bg-white/80 p-3 text-center shadow-sm lg:items-start lg:text-start">
-                <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-mk-plum to-mk-pink text-white [&_svg]:h-5 [&_svg]:w-5">
-                  {p.icon}
-                </span>
-                <span className="text-sm font-bold text-mk-ink">{p.title}</span>
-                <span className="text-xs leading-5 text-mk-muted">{p.body}</span>
-              </li>
-            ))}
-          </ul>
         </div>
 
-        {/* Product visual */}
+        {/* Product visual (illustrative, labelled) */}
         <div className="relative min-w-0">
-          <div aria-hidden className="absolute left-1/2 top-1/2 -z-10 aspect-square w-[130%] max-w-[56rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-b from-mk-plum to-mk-pink opacity-90 lg:left-[30%]" />
+          <div aria-hidden className="absolute inset-x-4 inset-y-6 -z-10 rounded-[2.5rem] bg-gradient-to-b from-mk-plum/15 to-mk-pink/10 blur-2xl sm:inset-x-10" />
           <div className="relative mx-auto max-w-2xl">
             {visual ?? (
               <>
-                <div className="hidden sm:block">
-                  <CampaignWindow ai={ai} />
-                </div>
-                <div className="sm:hidden">
-                  <CampaignWindow rows={2} ai={ai} />
-                </div>
-                <div className="animate-float absolute -bottom-28 left-2 hidden md:block lg:-left-8">
+                <CampaignWindow rows={3} ai={ai} />
+                <div className="animate-float absolute left-0 top-full -mt-3 hidden lg:block xl:-left-10">
                   <FloatingCard ai={ai} />
                 </div>
               </>
@@ -230,7 +200,6 @@ export function Hero({
           </div>
         </div>
       </div>
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" />
       {footer}
     </section>
   )

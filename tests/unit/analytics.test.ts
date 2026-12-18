@@ -6,13 +6,14 @@ import { buildPurchasePayload, hashEmail, sendMetaPurchase } from "@/server/anal
 import { parseFunnelQuery } from "@/server/analytics/query"
 
 describe("event vocabulary", () => {
-  it("has the 15 spec events + 8 audience-plan events; money/account/campaign events are server-only", () => {
-    expect(FUNNEL_EVENTS).toHaveLength(23)
+  it("has the 15 spec events + 8 audience-plan events + faq_opened; money/account/campaign events are server-only", () => {
+    expect(FUNNEL_EVENTS).toHaveLength(24)
     for (const e of ["registration_completed", "payment_started", "payment_proof_submitted", "payment_approved", "first_campaign_completed", "first_export_completed", "repeat_purchase_completed", "campaign_generation_started"] as const) {
       expect(SERVER_EVENTS.has(e), e).toBe(true)
       expect(CLIENT_EVENTS.has(e), e).toBe(false)
     }
-    expect(CLIENT_EVENTS.size + SERVER_EVENTS.size).toBe(23)
+    expect(CLIENT_EVENTS.size + SERVER_EVENTS.size).toBe(24)
+    expect(CLIENT_EVENTS.has("faq_opened")).toBe(true)
   })
 })
 
@@ -50,22 +51,24 @@ describe("consent + attribution helpers", () => {
 
 describe("A/B experiments", () => {
   it("parses only known experiments and arms", () => {
-    expect(parseVariants("hero:B|cta:A")).toEqual({ hero: "B", cta: "A" })
-    expect(parseVariants("hero:Z|evil:A|cta:B")).toEqual({ cta: "B" })
+    expect(parseVariants("headline:B|ctaCopy:A")).toEqual({ headline: "B", ctaCopy: "A" })
+    expect(parseVariants("headline:Z|evil:A|ctaCopy:B")).toEqual({ ctaCopy: "B" })
+    // Retired Oct–Nov 2026 tests (hero/cta) are ignored, so those visitors get fresh arms.
+    expect(parseVariants("hero:B|cta:A")).toEqual({})
     expect(parseVariants(undefined)).toEqual({})
   })
   it("keeps existing assignments and fills missing ones", () => {
-    expect(assignVariants({ hero: "B", cta: "A", color: "B" })).toEqual({ variants: { hero: "B", cta: "A", color: "B" }, changed: false })
-    const r = assignVariants({ hero: "B" }, () => 0.99)
-    expect(r).toEqual({ variants: { hero: "B", cta: "B", color: "B" }, changed: true })
-    expect(serializeVariants(r.variants)).toBe("hero:B|cta:B|color:B")
-    expect(assignVariants({}, () => 0).variants).toEqual({ hero: "A", cta: "A", color: "A" })
+    expect(assignVariants({ headline: "B", ctaCopy: "A", color: "B" })).toEqual({ variants: { headline: "B", ctaCopy: "A", color: "B" }, changed: false })
+    const r = assignVariants({ headline: "B" }, () => 0.99)
+    expect(r).toEqual({ variants: { headline: "B", ctaCopy: "B", color: "B" }, changed: true })
+    expect(serializeVariants(r.variants)).toBe("headline:B|ctaCopy:B|color:B")
+    expect(assignVariants({}, () => 0).variants).toEqual({ headline: "A", ctaCopy: "A", color: "A" })
     // Visitors from before the colour test keep their arms and only get the new one.
-    expect(assignVariants({ hero: "A", cta: "B" }, () => 0).variants).toEqual({ hero: "A", cta: "B", color: "A" })
+    expect(assignVariants({ headline: "A", ctaCopy: "B" }, () => 0).variants).toEqual({ headline: "A", ctaCopy: "B", color: "A" })
   })
   it("assignment is roughly uniform", () => {
     let b = 0
-    for (let i = 0; i < 4000; i++) if (assignVariants({}).variants.hero === "B") b++
+    for (let i = 0; i < 4000; i++) if (assignVariants({}).variants.headline === "B") b++
     expect(b).toBeGreaterThan(1700)
     expect(b).toBeLessThan(2300)
   })
@@ -181,8 +184,8 @@ describe("funnel query", () => {
     const q = parseFunnelQuery(new URLSearchParams(""), new Date("2026-10-22T15:00:00Z"))
     expect(q.from.toISOString()).toBe("2026-09-23T00:00:00.000Z")
     expect(q.to.toISOString()).toBe("2026-10-23T00:00:00.000Z")
-    const f = parseFunnelQuery(new URLSearchParams("from=2026-10-01&to=2026-10-02&source=facebook&exp=hero:B"))
-    expect(f).toMatchObject({ source: "facebook", experiment: { key: "hero", variant: "B" } })
+    const f = parseFunnelQuery(new URLSearchParams("from=2026-10-01&to=2026-10-02&source=facebook&exp=headline:B"))
+    expect(f).toMatchObject({ source: "facebook", experiment: { key: "headline", variant: "B" } })
     expect(f.to.toISOString()).toBe("2026-10-03T00:00:00.000Z")
     expect(parseFunnelQuery(new URLSearchParams("exp=evil:A")).experiment).toBeNull()
   })

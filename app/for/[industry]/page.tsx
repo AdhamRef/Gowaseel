@@ -57,7 +57,7 @@ export default async function IndustryLandingPage({ params }: { params: Promise<
         lead: caps.ai ? i.headline : i.headlineData ?? i.headline,
         subheadline: caps.ai ? i.subheadline : i.subheadlineData ?? i.subheadline,
       }}
-      ctaLabel={CTA_VARIANTS[v.cta ?? "A"]}
+      ctaLabel={CTA_VARIANTS[v.ctaCopy ?? "A"]}
       ctaHref={`/start?industry=${i.slug}`}
       useCase={i.slug}
     />

@@ -19,7 +19,7 @@ async function liveStats(): Promise<PricingStats> {
 }
 
 /** Server wrapper: plans from content/plans.ts + live numbers → the client table. */
-export async function PricingSection({ planId = null }: { planId?: string | null } = {}) {
+export async function PricingSection({ planId = null, compact = false, paymentNote = null }: { planId?: string | null; compact?: boolean; paymentNote?: string | null } = {}) {
   const [stats, session, ai] = await Promise.all([liveStats(), getServerSession(authOptions), aiAvailability().catch(() => ({ available: false }))])
-  return <PricingTable plans={PLANS} offerOn={offerLive()} aiAvailable={ai.available} signedIn={!!session?.user} stats={stats} refundDays={REFUND_TERMS.unusedRefundDays} planId={planId} />
+  return <PricingTable plans={PLANS} offerOn={offerLive()} aiAvailable={ai.available} signedIn={!!session?.user} stats={stats} refundDays={REFUND_TERMS.unusedRefundDays} planId={planId} compact={compact} paymentNote={paymentNote} />
 }

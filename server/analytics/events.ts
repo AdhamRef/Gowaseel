@@ -28,6 +28,8 @@ export const FUNNEL_EVENTS = [
   "ai_configuration_failed",
   "strategy_viewed",
   "campaign_generation_started",
+  // Landing page (Dec 2026 CRO pass): which purchase question a visitor opened.
+  "faq_opened",
 ] as const
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number]
 
@@ -51,6 +53,7 @@ export const CLIENT_EVENTS: ReadonlySet<FunnelEvent> = new Set<FunnelEvent>([
   "ai_configuration_completed",
   "ai_configuration_failed",
   "strategy_viewed",
+  "faq_opened",
 ])
 
 export const SERVER_EVENTS: ReadonlySet<FunnelEvent> = new Set(FUNNEL_EVENTS.filter((e) => !CLIENT_EVENTS.has(e)))

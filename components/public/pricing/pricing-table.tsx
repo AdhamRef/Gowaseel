@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowLeft, Check, Contact, Flame, Layers, Search, ShieldCheck, TrendingUp, Users } from "lucide-react"
-import { CTA_NOTE, GUARANTEE, LIBRARY_STRIP, OFFER, TRUST, type Plan } from "@/content/plans"
+import { ArrowLeft, Check, Contact, Info, Layers, Search, ShieldCheck, Smartphone, Sparkles, TrendingUp, Users } from "lucide-react"
+import { BILLING_NOTE, CTA_NOTE, GUARANTEE, LIBRARY_STRIP, OFFER, TRUST, type Plan } from "@/content/plans"
 import { track } from "@/lib/client/track"
 import { cn } from "@/lib/utils"
 
@@ -41,10 +41,10 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
   const firstLine =
     hasOffer && doubled ? (
       <>
-        {num(plan.offerCompanies!)} عميل محتمل بدل {num(plan.regularCompanies)} {OFFER.samePrice}
+        رصيد {num(plan.offerCompanies!)} شركة بدل {num(plan.regularCompanies)} {OFFER.samePrice}
       </>
     ) : (
-      <>{num(companies)} عميل محتمل ببيانات التواصل المتاحة ومحدّثة</>
+      <>رصيد {num(companies)} شركة ببيانات التواصل المتاحة</>
     )
 
   const card = (
@@ -59,7 +59,7 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
     >
       {plan.highlighted && plan.badge ? (
         <p className="absolute inset-x-0 -top-4 z-10 mx-auto flex w-fit items-center gap-1.5 rounded-full bg-[#3B67D6] px-4 py-1.5 text-[0.8125rem] font-black text-white shadow-sm ring-4 ring-white">
-          <Flame className="h-3.5 w-3.5 fill-[#FDE68A] text-[#FDE68A]" aria-hidden />
+          <Sparkles className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden />
           {plan.badge}
         </p>
       ) : null}
@@ -67,15 +67,15 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
       <h3 className="text-lg font-bold text-[#101827]">{plan.name}</h3>
       <p className="mt-1.5 min-h-12 text-sm leading-6 text-[#64748B]">{plan.tagline}</p>
 
-      {/* Headline number: how many potential customers the plan gives. */}
+      {/* Headline number: the company balance the plan gives (see BILLING_NOTE). */}
       <div className="mt-2">
         <p className="flex items-baseline gap-2.5">
           <span className={cn("text-5xl font-black leading-none tracking-tight tabular-nums sm:text-6xl", hasOffer && doubled ? "text-emerald-600" : "text-[#101827]")}>{num(companies)}</span>
-          <span className="text-lg font-bold text-[#101827]">عميل محتمل</span>
+          <span className="text-lg font-bold text-[#101827]">شركة</span>
         </p>
         {hasOffer && doubled ? (
           <p className="mt-2 text-sm text-[#94A3B8]">
-            بدل <s className="font-semibold tabular-nums decoration-[#94A3B8]">{num(plan.regularCompanies)} عميل محتمل</s>
+            بدل <s className="font-semibold tabular-nums decoration-[#94A3B8]">{num(plan.regularCompanies)} شركة</s>
           </p>
         ) : null}
       </div>
@@ -116,7 +116,7 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
       </div>
       <ul className="flex-1 space-y-3.5">
         <Feature>{firstLine}</Feature>
-        {aiAvailable && plan.aiPerCompany ? <Feature>{num(companies)} تحليل ذكاء اصطناعي + رسالة بداية لكل عميل محتمل</Feature> : null}
+        {aiAvailable && plan.aiPerCompany ? <Feature>{num(companies)} تحليل ذكاء اصطناعي + رسالة بداية لكل شركة</Feature> : null}
         {aiAvailable && plan.deepResearchShare > 0 ? <Feature>{num(Math.floor(companies * plan.deepResearchShare))} بحث متعمق في مواقع الشركات</Feature> : null}
         {plan.features.map((f) => (
           <Feature key={f}>{f}</Feature>
@@ -147,6 +147,8 @@ export function PricingTable({
   stats,
   refundDays,
   planId = null,
+  compact = false,
+  paymentNote = null,
 }: {
   plans: Plan[]
   offerOn: boolean
@@ -156,18 +158,37 @@ export function PricingTable({
   refundDays: number
   /** The audience plan this pricing is shown for (reveal page). */
   planId?: string | null
+  /** Landing page: cards, billing note and refund only (no library strip / trust bar). */
+  compact?: boolean
+  /** One line about how payment works (only when checkout is live). */
+  paymentNote?: string | null
 }) {
   // Offer quantities always show while the offer is live (OFFER.endsAt).
   const doubled = true
+  // package_viewed = the cards were actually seen (not just mounted further down the page).
+  const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    track("package_viewed", { placement: "pricing", packageKeys: plans.map((p) => p.key), recommended: "none" }, { once: "package_viewed:pricing-table" })
-  }, [plans])
+    const fire = () => track("package_viewed", { placement: compact ? "home" : "pricing", packageKeys: plans.map((p) => p.key), recommended: "none" }, { once: "package_viewed:pricing-table" })
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === "undefined") {
+      fire()
+      return
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        fire()
+        io.disconnect()
+      }
+    }, { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [plans, compact])
 
   const db = stats.databaseCompanies != null && stats.databaseCompanies >= TRUST.minDatabaseShown ? num(stats.databaseCompanies) : null
   const customers = stats.customers != null && stats.customers >= TRUST.minCustomersShown ? num(stats.customers) : null
 
   return (
-    <div dir="rtl" className="relative">
+    <div ref={ref} dir="rtl" className="relative">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[36rem] max-w-5xl bg-[radial-gradient(50%_50%_at_50%_40%,rgba(79,125,243,0.10),transparent_70%)]" />
 
       <ul className="mx-auto mt-6 grid max-w-6xl grid-cols-1 items-stretch gap-8 lg:grid-cols-3 lg:gap-6">
@@ -178,8 +199,24 @@ export function PricingTable({
         ))}
       </ul>
 
+      {/* What the number means — visible, never only in an FAQ. */}
+      <div className="mx-auto mt-10 max-w-3xl rounded-2xl bg-[#F4F7FB] px-5 py-4 ring-1 ring-[#E6ECF5]">
+        <p className="flex items-start gap-2.5 text-[0.9375rem] leading-7 text-[#101827]">
+          <Info className="mt-1 h-4 w-4 shrink-0 text-[#3B67D6]" aria-hidden />
+          <span>
+            <strong className="font-bold">{BILLING_NOTE.title}</strong> {BILLING_NOTE.body}
+          </span>
+        </p>
+        {paymentNote ? (
+          <p className="mt-2 flex items-start gap-2.5 text-sm leading-6 text-[#475569]">
+            <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#3B67D6]" aria-hidden />
+            {paymentNote}
+          </p>
+        ) : null}
+      </div>
+
       {/* Guarantee */}
-      <div className="mx-auto mt-14 flex max-w-3xl flex-col items-center gap-4 rounded-[24px] bg-white/75 p-6 text-center shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl sm:flex-row sm:text-start">
+      <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-4 rounded-[24px] bg-white/75 p-6 text-center shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl sm:flex-row sm:text-start">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
           <ShieldCheck className="h-7 w-7" aria-hidden />
         </span>
@@ -194,58 +231,62 @@ export function PricingTable({
         </div>
       </div>
 
-      {/* Library strip */}
-      <section aria-labelledby="library-strip" className="mx-auto mt-20 max-w-6xl">
-        <h2 id="library-strip" className="text-center text-2xl font-black text-[#101827] sm:text-3xl">
-          {LIBRARY_STRIP.title}
-        </h2>
-        <ul className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {LIBRARY_STRIP.items.map((it) => {
-            const Icon = STRIP_ICON[it.icon as keyof typeof STRIP_ICON]
-            return (
-              <li key={it.title} className="rounded-[24px] bg-white/75 p-6 shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#101827] text-[#16D3CA]">
-                  <Icon className="h-5 w-5" aria-hidden />
-                </span>
-                <h3 className="mt-4 text-base font-bold text-[#101827]">{it.title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-[#64748B]">{it.body}</p>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      {compact ? null : (
+        <>
+          {/* Library strip */}
+          <section aria-labelledby="library-strip" className="mx-auto mt-20 max-w-6xl">
+            <h2 id="library-strip" className="text-center text-2xl font-black text-[#101827] sm:text-3xl">
+              {LIBRARY_STRIP.title}
+            </h2>
+            <ul className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {LIBRARY_STRIP.items.map((it) => {
+                const Icon = STRIP_ICON[it.icon as keyof typeof STRIP_ICON]
+                return (
+                  <li key={it.title} className="rounded-[24px] bg-white/75 p-6 shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#101827] text-[#16D3CA]">
+                      <Icon className="h-5 w-5" aria-hidden />
+                    </span>
+                    <h3 className="mt-4 text-base font-bold text-[#101827]">{it.title}</h3>
+                    <p className="mt-1.5 text-sm leading-6 text-[#64748B]">{it.body}</p>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
 
-      {/* Trust bar — live numbers only */}
-      <section aria-label="ليه تثق في GomeXo" className="mx-auto mt-16 max-w-6xl border-y border-[#E2E8F0] py-8">
-        {customers || db ? (
-          <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-base font-bold text-[#101827]">
-            {customers ? (
-              <span className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-[#3B67D6]" aria-hidden /> {TRUST.customersLine(customers)}
-              </span>
+          {/* Trust bar — live numbers only */}
+          <section aria-label="ليه تثق في GomeXo" className="mx-auto mt-16 max-w-6xl border-y border-[#E2E8F0] py-8">
+            {customers || db ? (
+              <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-base font-bold text-[#101827]">
+                {customers ? (
+                  <span className="flex items-center gap-2">
+                    <Users className="h-5 w-5 text-[#3B67D6]" aria-hidden /> {TRUST.customersLine(customers)}
+                  </span>
+                ) : null}
+                {db ? (
+                  <span className="flex items-center gap-2">
+                    <Layers className="h-5 w-5 text-[#3B67D6]" aria-hidden /> {TRUST.databaseLine(db)}
+                  </span>
+                ) : null}
+              </p>
             ) : null}
-            {db ? (
-              <span className="flex items-center gap-2">
-                <Layers className="h-5 w-5 text-[#3B67D6]" aria-hidden /> {TRUST.databaseLine(db)}
-              </span>
+            {TRUST.logos.length ? (
+              <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70 grayscale">
+                {TRUST.logos.map((l) => (
+                  <li key={l.src}><img src={l.src} alt={l.alt} className="h-8 w-auto" loading="lazy" /></li>
+                ))}
+              </ul>
             ) : null}
-          </p>
-        ) : null}
-        {TRUST.logos.length ? (
-          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70 grayscale">
-            {TRUST.logos.map((l) => (
-              <li key={l.src}><img src={l.src} alt={l.alt} className="h-8 w-auto" loading="lazy" /></li>
-            ))}
-          </ul>
-        ) : null}
-        <ul className={cn("flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-[#475569]", (customers || db || TRUST.logos.length) && "mt-6")}>
-          {TRUST.points.map((t) => (
-            <li key={t} className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden /> {t}
-            </li>
-          ))}
-        </ul>
-      </section>
+            <ul className={cn("flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-[#475569]", (customers || db || TRUST.logos.length) && "mt-6")}>
+              {TRUST.points.map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden /> {t}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
     </div>
   )
 }

@@ -87,6 +87,7 @@ The production build ran successfully before the final null-filter fixes; those 
 | Admin (overview, payments, providers, costs, jobs, users, packages, course, data, privacy, settings, audit) | IMPLEMENTED (not browser-tested) |
 | Brand identity (sign-in palette, logo, CTA styles) applied across public, auth, dashboard and admin | IMPLEMENTED |
 | Sign-in / sign-up (email + password, Google when configured), one-step journey onboarding | IMPLEMENTED |
+| Landing CRO pass (Dec 2026): shorter landing template, honest pricing-card wording, new `headline`/`ctaCopy` A/B tests, `faq_opened` event — see `docs/LANDING_CRO.md` (owner questions at the end) | IMPLEMENTED |
 | Previous lead-request (ticket) service, old landing, B2B questionnaire | REMOVED from the app — archived in `_legacy/` (not built/deployed) |
 
 ## Owner actions required

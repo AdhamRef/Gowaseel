@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic"
 const A = HERO_VARIANTS.A
 
 export const metadata: Metadata = {
-  title: { absolute: `${BRAND.ar} - ${A.headline} | ${BRAND.en}` },
+  // Short, searchable title; the full outcome headline goes to OG/Twitter.
+  title: { absolute: `${BRAND.ar} — لاقي الشركات المناسبة لخدمتك في مصر | ${BRAND.en}` },
   description: A.subheadlineData,
   alternates: { canonical: "/" },
   openGraph: { title: A.headline, description: A.subheadlineData, url: "/", type: "website", locale: "ar_EG", siteName: BRAND.ar },
@@ -26,13 +27,13 @@ export default async function HomePage() {
   const [session, jar, caps] = await Promise.all([getServerSession(authOptions), cookies(), getPublicCapabilities()])
   // A/B (decision D8): variants assigned by the middleware cookie; control "A" when missing.
   const v = parseVariants(jar.get(EXP_COOKIE)?.value)
-  const h = HERO_VARIANTS[v.hero ?? "A"]
+  const h = HERO_VARIANTS[v.headline ?? "A"]
   return (
     <LandingPage
       caps={caps}
       signedIn={!!session?.user}
       hero={{ lead: h.lead, accent: h.accent, subheadline: caps.ai ? h.subheadline : h.subheadlineData }}
-      ctaLabel={CTA_VARIANTS[v.cta ?? "A"]}
+      ctaLabel={CTA_VARIANTS[v.ctaCopy ?? "A"]}
     />
   )
 }

@@ -74,18 +74,18 @@ test("A/B assignment: one sticky arm per experiment, hero renders the assigned a
   await context.addCookies([{ name: "gw_consent", value: "a0m0", url: "http://localhost:3000" }])
   await page.goto("/")
   const exp = (await context.cookies()).find((c) => c.name === "gw_exp")?.value ?? ""
-  expect(exp).toMatch(/^hero(:|%3A)[AB]\|?.*cta(:|%3A)[AB]$|^hero:[AB]\|cta:[AB]$/)
-  const hero = decodeURIComponent(exp).match(/hero:([AB])/)![1]
-  const headline = hero === "A" ? "بدل ما تفضل تدور على عملاء" : "قولنا بتبيع إيه، وجوميكسو يساعدك"
+  expect(decodeURIComponent(exp)).toMatch(/^headline:[AB]\|ctaCopy:[AB]/)
+  const hero = decodeURIComponent(exp).match(/headline:([AB])/)![1]
+  const headline = hero === "A" ? "بدل ما تدوّر على عملاء بالساعات" : "اختار نوع النشاط والمنطقة"
   await expect(page.locator("#hero-title")).toContainText(headline)
   await page.reload()
   expect((await context.cookies()).find((c) => c.name === "gw_exp")?.value).toBe(exp)
 
   // Forced arm (e.g. from a shared link cookie) is respected.
-  await context.addCookies([{ name: "gw_exp", value: "hero:B|cta:B", url: "http://localhost:3000" }])
+  await context.addCookies([{ name: "gw_exp", value: "headline:B|ctaCopy:B", url: "http://localhost:3000" }])
   await page.goto("/")
-  await expect(page.locator("#hero-title")).toContainText("قولنا بتبيع إيه، وجوميكسو يساعدك")
-  await expect(page.locator("[data-cta=hero]")).toContainText("جهّز أول حملة ليك")
+  await expect(page.locator("#hero-title")).toContainText("اختار نوع النشاط والمنطقة")
+  await expect(page.locator("[data-cta=hero]")).toContainText("جهّز خطة حملتك ببلاش")
 })
 
 test("footer «إعدادات الكوكيز» reopens the choices", async ({ page, context }) => {

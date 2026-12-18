@@ -30,6 +30,7 @@ const STEP_AR: Record<string, string> = {
   first_campaign_completed: "أول حملة مدفوعة نجحت",
   first_export_completed: "أول تصدير",
   repeat_purchase_completed: "اشترى تاني",
+  faq_opened: "فتح سؤال في صفحة الهبوط",
 }
 const KPI_AR: Record<string, string> = {
   landingToOnboarding: "صفحة هبوط ← بدأ يجهّز حملة",

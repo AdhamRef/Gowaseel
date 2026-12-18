@@ -1,10 +1,10 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { AppWindow, ArrowLeft, Briefcase, Camera, Code, Flag, HelpCircle, Inbox, MapPin, Target } from "lucide-react"
+import { AppWindow, ArrowLeft, Briefcase, Camera, Code, Flag, Inbox, MapPin, Target } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { HOME, getIndustry } from "@/content/copy"
 import { cn } from "@/lib/utils"
-import { BTN_PRIMARY, CARD, ExampleBadge, IconTile, MkHeading, MkSection } from "./ui"
+import { BTN_SECONDARY, CARD, ExampleBadge, IconTile, MkHeading, MkSection } from "./ui"
 
 const TAB_ICONS: Record<string, ReactNode> = { freelancers: <Code />, "cctv-security": <Camera />, "software-companies": <AppWindow /> }
 
@@ -30,7 +30,7 @@ function Field({ icon, label, value }: { icon: ReactNode; label: string; value: 
   )
 }
 
-function Point({ icon, label, children, muted = false }: { icon: ReactNode; label: string; children: ReactNode; muted?: boolean }) {
+function Point({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3">
       <IconTile size="sm" tone="accent">
@@ -38,13 +38,16 @@ function Point({ icon, label, children, muted = false }: { icon: ReactNode; labe
       </IconTile>
       <div>
         <p className="text-sm font-bold text-mk-pink-ink">{label}</p>
-        <p className={cn("mt-1 text-[0.9375rem] leading-7", muted ? "text-mk-body" : "text-mk-ink")}>{children}</p>
+        <p className="mt-1 text-[0.9375rem] leading-7 text-mk-ink">{children}</p>
       </div>
     </div>
   )
 }
 
-/** Three concrete prospecting scenarios; each CTA opens /start prefilled with it. */
+/**
+ * Three concrete prospecting scenarios (illustrative). Each tab links to /start
+ * prefilled with it — styled secondary so the page keeps one dominant primary CTA.
+ */
 export function UseCases({ initial }: { initial?: string }) {
   const c = HOME.useCases
   const L = c.labels
@@ -87,12 +90,9 @@ export function UseCases({ initial }: { initial?: string }) {
                     <Point icon={<Flag />} label={L.startsWith}>
                       {u.startsWith}
                     </Point>
-                    <Point icon={<HelpCircle />} label={L.why} muted>
-                      {u.why}
-                    </Point>
                   </div>
                   <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-auto lg:pt-8">
-                    <Link href={startHref(u)} data-cta="use-case" className={cn(BTN_PRIMARY, "h-12 px-6 text-[0.9375rem]")}>
+                    <Link href={startHref(u)} data-cta="use-case" className={cn(BTN_SECONDARY, "h-12 px-6 text-[0.9375rem]")}>
                       {c.cta(u.tab)} <ArrowLeft className="h-4 w-4" aria-hidden />
                     </Link>
                     {page ? (

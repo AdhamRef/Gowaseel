@@ -1,14 +1,18 @@
 /**
  * In-house A/B experiments (decision D8) — pure, used by the middleware
  * (assignment), server pages (render the variant) and the tracker (`variants`
- * on every event). One first-party cookie, `gw_exp`, e.g. "hero:A|cta:B".
+ * on every event). One first-party cookie, `gw_exp`, e.g. "headline:A|ctaCopy:B".
  * Winners are judged on APPROVED paid conversions, never clicks alone.
+ *
+ * Dec 2026 CRO pass: the old `hero` / `cta` tests were retired and replaced by
+ * `headline` / `ctaCopy` (new copy in both arms), so old and new data never mix.
+ * Old cookie entries are ignored by parseVariants; old events keep their raw key.
  */
 export const EXPERIMENTS = {
-  /** Experiment A — hero positioning (HERO_VARIANTS). */
-  hero: ["A", "B"],
+  /** Experiment A — hero headline: outcome-led (A) vs mechanism-led (B) (HERO_VARIANTS). */
+  headline: ["A", "B"],
   /** Experiment B — primary CTA wording (CTA_VARIANTS). */
-  cta: ["A", "B"],
+  ctaCopy: ["A", "B"],
   /**
    * Experiment C — primary button colour: A = trust blue (#3B67D6),
    * B = deep green (#0E837D, "go"/growth, stands out from the blue links).
@@ -19,8 +23,8 @@ export const EXPERIMENTS = {
 
 /** Admin labels (funnel report). */
 export const EXPERIMENT_LABELS: Record<keyof typeof EXPERIMENTS, string> = {
-  hero: "A — العنوان",
-  cta: "B — كلام الزرار",
+  headline: "A — العنوان (ديسمبر 2026)",
+  ctaCopy: "B — كلام الزرار (ديسمبر 2026)",
   color: "C — لون الزرار",
 }
 

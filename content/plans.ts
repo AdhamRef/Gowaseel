@@ -74,7 +74,7 @@ export const PLANS: Plan[] = [
     replacementGuarantee: false,
     prioritySupport: false,
     highlighted: false,
-    features: ["الاسم، العنوان الدقيق، ورابط الموقع على الخريطة", "ملف Excel / CSV جاهز للشغل على طول", "لوحة تحكم GomeXo لإدارة وتنظيم العملاء"],
+    features: ["الاسم والعنوان المتاح ورابط الموقع على الخريطة", "ملف Excel / CSV جاهز للشغل على طول", "لوحة تحكم GomeXo لإدارة وتنظيم العملاء"],
     cta: { label: "ابدأ دلوقتي", style: "secondary" },
   },
   {
@@ -91,11 +91,11 @@ export const PLANS: Plan[] = [
     replacementGuarantee: true,
     prioritySupport: false,
     highlighted: true,
-    badge: "الأكثر مبيعاً",
+    badge: "بننصح بيها",
     includes: "كل مميزات الباقة الأساسية، وكمان:",
     features: [
-      "وصول لمكتبة GomeXo الحية: مكتبة بتكبر كل يوم بعملاء جدد، تدوّر وتفلتر فيها في أي وقت",
-      "ضمان استبدال لأي رقم مش شغال",
+      "وصول لمكتبة GomeXo الحية: شركات بتزيد مع كل حملة، تدوّر وتفلتر فيها (بيتفعّل لحسابك من فريقنا)",
+      "ضمان استبدال لأي رقم مش شغال، بتطلبه من صفحة التواصل",
     ],
     cta: { label: "احجز العرض", style: "primary" },
   },
@@ -115,13 +115,24 @@ export const PLANS: Plan[] = [
     highlighted: false,
     includes: "كل مميزات الباقات السابقة، وكمان:",
     features: [
-      "وصول كامل ومفتوح لمكتبة GomeXo الحية: بحث من غير حد وفلترة متقدمة",
+      "وصول كامل لمكتبة GomeXo الحية بكل الفلاتر (بيتفعّل لحسابك من فريقنا)",
       "رصيد يكفي تستهدف مناطق و مجالات مختلفة",
       "دعم فني بأولوية",
     ],
     cta: { label: "ابدأ التوسع", style: "secondary" },
   },
 ]
+
+/**
+ * What the big number on each card means. Shown under the cards on every
+ * surface — the plan quantity is a company BALANCE, not a promised count
+ * (server/plans/launch.ts requests that many; only qualifying delivered
+ * companies are charged; the rest stays in the balance — POLICY in content/copy/glossary.ts).
+ */
+export const BILLING_NOTE = {
+  title: "الرقم ده رصيد شركات بتستخدمه في حملتك.",
+  body: "بتدفع بس على الشركات المؤهلة اللي بتتسلّملك — المكرر والناقص مش بيتحسب، واللي ماتستخدمش بيفضل في رصيدك ومش بينتهي.",
+}
 
 /** «ماذا تحصل في مكتبة GomeXo الحية؟» strip under the cards. */
 export const LIBRARY_STRIP = {

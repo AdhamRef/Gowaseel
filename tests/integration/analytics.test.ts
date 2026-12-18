@@ -64,13 +64,13 @@ describe("browser events (/api/events)", () => {
           { name: "made_up", props: {} },
           { name: "campaign_configured", props: { label: "اتصل 01012345678", category: "restaurants" } },
         ],
-      }, { gw_consent: "a1m0", gw_attr: ATTR, gw_exp: "hero:B|cta:A" }),
+      }, { gw_consent: "a1m0", gw_attr: ATTR, gw_exp: "headline:B|ctaCopy:A" }),
       ctx,
     )
     expect(await res.json()).toMatchObject({ accepted: 2 })
     const stored = await prisma.analyticsEvent.findMany({ orderBy: { createdAt: "asc" } })
     expect(stored.map((e) => e.name)).toEqual(["landing_page_view", "campaign_configured"])
-    expect(stored[0]).toMatchObject({ source: "client", anonymousId: ANON, props: { placement: "industry", industry: "marketing-agencies" }, utm: { source: "facebook", campaign: "agencies" }, variants: { hero: "B", cta: "A" } })
+    expect(stored[0]).toMatchObject({ source: "client", anonymousId: ANON, props: { placement: "industry", industry: "marketing-agencies" }, utm: { source: "facebook", campaign: "agencies" }, variants: { headline: "B", ctaCopy: "A" } })
     expect(stored[1].props).toEqual({ category: "restaurants" })
     expect(JSON.stringify(stored)).not.toMatch(/x@y\.com|01012345678/)
   })
@@ -81,11 +81,11 @@ describe("registration: attribution + identity stitching", () => {
     await recordEvent({ name: "landing_page_view", source: "client", anonymousId: ANON })
     await recordEvent({ name: "preview_viewed", source: "client", anonymousId: ANON })
     const signup = await import("@/app/api/auth/signup/route")
-    const cookies = { gw_consent: "a1m1", gw_aid: ANON, gw_attr: ATTR, gw_exp: "hero:A|cta:B" }
+    const cookies = { gw_consent: "a1m1", gw_aid: ANON, gw_attr: ATTR, gw_exp: "headline:A|ctaCopy:B" }
     const res = await signup.POST(req("/api/auth/signup", { name: "سارة", email: "track@test.local", password: "password123", acceptTerms: true }, cookies), ctx)
     expect(res.status).toBe(200)
     const user = await prisma.user.findUniqueOrThrow({ where: { email: "track@test.local" } })
-    expect(user.attribution).toMatchObject({ utm: { source: "facebook" }, variants: { hero: "A", cta: "B" }, first: { landing: "/for/marketing-agencies" } })
+    expect(user.attribution).toMatchObject({ utm: { source: "facebook" }, variants: { headline: "A", ctaCopy: "B" }, first: { landing: "/for/marketing-agencies" } })
     expect(JSON.stringify(user.attribution)).not.toContain("consent")
     const reg = await events("registration_completed")
     expect(reg).toHaveLength(1)
@@ -100,7 +100,7 @@ describe("payments: exactly once, purchase only on approval", () => {
     const admin = await createUser({ role: "ADMIN" })
     await enableVodafoneCash(admin.id)
     const u = await createUser({ email: "buyer@test.local" })
-    const rc = requestContext((n) => ({ gw_consent: "a1m1", gw_attr: ATTR, gw_exp: "hero:B|cta:B", _fbp: "fb.1.1700000000000.42" } as Record<string, string>)[n])
+    const rc = requestContext((n) => ({ gw_consent: "a1m1", gw_attr: ATTR, gw_exp: "headline:B|ctaCopy:B", _fbp: "fb.1.1700000000000.42" } as Record<string, string>)[n])
     const k = key()
     const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, k, { attribution: rc.attribution })
     await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, k, { attribution: rc.attribution }) // idempotent replay
@@ -116,7 +116,7 @@ describe("payments: exactly once, purchase only on approval", () => {
     await expect(approveOrder({ id: admin.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })).rejects.toMatchObject({ code: "ALREADY_PROCESSED" })
     const approved = await events("payment_approved", u.id)
     expect(approved).toHaveLength(1)
-    expect(approved[0]).toMatchObject({ source: "server", dedupeKey: `payment_approved:${order.id}`, props: { orderId: order.id, amountMinor: 39900, currency: "EGP", packageKey: "basic" }, utm: { source: "facebook" }, variants: { hero: "B", cta: "B" } })
+    expect(approved[0]).toMatchObject({ source: "server", dedupeKey: `payment_approved:${order.id}`, props: { orderId: order.id, amountMinor: 39900, currency: "EGP", packageKey: "basic" }, utm: { source: "facebook" }, variants: { headline: "B", ctaCopy: "B" } })
     expect(await events("repeat_purchase_completed", u.id)).toHaveLength(0)
 
     expect(metaFetch).toHaveBeenCalledTimes(1)
@@ -171,10 +171,10 @@ describe("admin funnel report reconciles with raw events", () => {
     const direct = { source: "direct", medium: null, campaign: null }
     // 4 visitors land (3 from facebook), 3 start, 2 configure+preview; 2 register; 2 start paying; 2 approved (1 repeat).
     for (const [i, a] of ["v1", "v2", "v3", "v4"].entries()) {
-      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { hero: i % 2 ? "B" : "A", cta: "A" } })
-      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { hero: i % 2 ? "B" : "A", cta: "A" } }) // revisit
+      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { headline: i % 2 ? "B" : "A", ctaCopy: "A" } })
+      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { headline: i % 2 ? "B" : "A", ctaCopy: "A" } }) // revisit
     }
-    for (const a of ["v1", "v2", "v3"]) await recordEvent({ name: "onboarding_started", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb, variants: { hero: "A", cta: "A" } })
+    for (const a of ["v1", "v2", "v3"]) await recordEvent({ name: "onboarding_started", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb, variants: { headline: "A", ctaCopy: "A" } })
     for (const a of ["v1", "v2"]) {
       await recordEvent({ name: "campaign_configured", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb })
       await recordEvent({ name: "preview_viewed", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb })
@@ -211,9 +211,9 @@ describe("admin funnel report reconciles with raw events", () => {
     expect(direct1.steps[0].actors).toBe(1)
     expect(direct1.money.approvedCustomers).toBe(0)
     expect(direct1.money.adSpendMinor).toBe(0)
-    const heroB = await funnelReport({ from, to, experiment: { key: "hero", variant: "B" } })
+    const heroB = await funnelReport({ from, to, experiment: { key: "headline", variant: "B" } })
     expect(heroB.steps[0].actors).toBe(2)
-    expect(r.byVariant.find((v) => v.experiment === "hero" && v.variant === "A")).toMatchObject({ landing: 2, smallSample: true })
+    expect(r.byVariant.find((v) => v.experiment === "headline" && v.variant === "A")).toMatchObject({ landing: 2, smallSample: true })
     expect(r.bySource.find((s) => s.source === "facebook")).toMatchObject({ landing: 3, registrations: 2, approvedCustomers: 2, revenueMinor: 39900 * 2 + 79900 })
   })
 })

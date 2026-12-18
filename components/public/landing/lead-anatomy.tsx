@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Building2, Check, Database, Download, FileSpreadsheet, Globe, Lightbulb, ListChecks, ListPlus, Mail, MapPin, Phone, X } from "lucide-react"
+import { Building2, Database, Download, FileSpreadsheet, Globe, Lightbulb, ListChecks, ListPlus, Mail, MapPin, Phone } from "lucide-react"
 import { HOME } from "@/content/copy"
 import type { PublicCapabilities } from "@/server/public/capabilities"
 import { cn } from "@/lib/utils"
@@ -44,7 +44,7 @@ function ContactLine({ icon, value, ltr = true }: { icon: ReactNode; value: stri
 
 /**
  * Product proof: one company as it appears in a campaign (illustrative data),
- * each part numbered and explained, then raw list vs organised campaign.
+ * each part numbered with a one-line explanation.
  * AI and export parts appear only when those capabilities are live.
  */
 export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
@@ -117,7 +117,7 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
         </article>
 
         {/* Legend */}
-        <ol className="space-y-6">
+        <ol className="space-y-5">
           {keys.map((k) => (
             <li key={k} className="flex gap-4">
               <StepNumber n={num(k)} />
@@ -133,33 +133,6 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
             </li>
           ))}
         </ol>
-      </div>
-
-      {/* Raw list vs organised campaign */}
-      <div className="mt-16 lg:mt-20">
-        <h3 className="mb-6 text-center text-xl font-bold text-mk-ink sm:text-2xl">{p.compare.headline}</h3>
-        <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
-          <div className="rounded-mk-card border border-mk-line bg-white/60 p-6">
-            <p className="font-bold text-mk-muted">{p.compare.raw.title}</p>
-            <ul className="mt-4 space-y-3">
-              {p.compare.raw.items.map((x) => (
-                <li key={x} className="flex gap-2.5 text-[0.9375rem] leading-7 text-mk-body">
-                  <X className="mt-1.5 h-4 w-4 shrink-0 text-mk-muted" aria-hidden /> {x}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className={cn(CARD, "border-mk-plum/20 p-6")}>
-            <p className="font-bold text-mk-plum">{p.compare.campaign.title}</p>
-            <ul className="mt-4 space-y-3">
-              {p.compare.campaign.items.map((x) => (
-                <li key={x} className="flex gap-2.5 text-[0.9375rem] leading-7 text-mk-ink">
-                  <Check className="mt-1.5 h-4 w-4 shrink-0 text-mk-plum" strokeWidth={3} aria-hidden /> {x}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
       </div>
     </MkSection>
   )
