@@ -127,3 +127,12 @@ Each review card shows the quote, a voice-note player (play/pause, a waveform th
 3. Do you have real customer quotes or logos you have permission to use? None exist, so none are shown (`TRUST.logos` is empty).
 4. Do pending orders at `OFFER.endsAt` (2027‑01‑07) get the offer quantities?
 5. Can the hero show a real (anonymised) product screenshot? `public/landing/product-campaign.png` is illustrative and shows AI fields, which are off in production, so the coded preview stays.
+
+## Conversion pass 3 (Dec 19 2026)
+Owner asks: stronger hero, no negative "what we don't promise" block, no «الدفع بفودافون كاش» on the landing page, relatable photos (no spice shop), and «عملاء» instead of «شركات» everywhere a visitor reads about the people they'll find.
+
+- **Flow:** hero → business-type strip → pain → fix (new) → how it works → product proof → who it's for (new, links to /for pages) → why you can rely on it (positive, replaces the limits block) → pricing → FAQ → final CTA.
+- **Hero:** headline A «لاقي عملاء جداد لخدمتك / في أي منطقة في مصر.», B «بطّل تدوّر على عملاء بالساعات. / خلّي جوميكسو يجمعهملك.»; rotating «عملاء من: مطاعم/عيادات/…»; check marks under the CTA; "new client" notification on the illustrative window. CTA A «اكتشف عملاءك المحتملين»; header «ابدأ ببلاش».
+- **Honesty kept:** the limits (no buying intent, no sending on your behalf, contacts vary, how payment works) are still answered in the FAQ. Every "why you can rely on it" line is true today (POLICY, REFUND_TERMS).
+- **Photos:** Vitaly Gariev / Unsplash License (people on calls, small teams). Illustration only, credited on the page.
+- **Wording:** «عميل» in the pricing cards and billing note, FAQ, shared POLICY lines, footer and industry heroes. The `company` glossary term and in-app screens are unchanged.

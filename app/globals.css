@@ -664,3 +664,14 @@
     to { transform: scale(1.08); }
   }
 }
+
+/* Hero rotator: each new word slides up into place (components/public/landing/rotator.tsx). */
+@keyframes gw-word-in {
+  from { opacity: 0; transform: translateY(60%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gw-word-in {
+    animation: gw-word-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}

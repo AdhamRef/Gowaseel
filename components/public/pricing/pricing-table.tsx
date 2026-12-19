@@ -41,10 +41,10 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
   const firstLine =
     hasOffer && doubled ? (
       <>
-        رصيد {num(plan.offerCompanies!)} شركة بدل {num(plan.regularCompanies)} {OFFER.samePrice}
+        رصيد {num(plan.offerCompanies!)} عميل بدل {num(plan.regularCompanies)} {OFFER.samePrice}
       </>
     ) : (
-      <>رصيد {num(companies)} شركة ببيانات التواصل المتاحة</>
+      <>رصيد {num(companies)} عميل ببيانات التواصل المتاحة</>
     )
 
   const card = (
@@ -71,11 +71,11 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
       <div className="mt-2">
         <p className="flex items-baseline gap-2.5">
           <span className={cn("text-5xl font-black leading-none tracking-tight tabular-nums sm:text-6xl", hasOffer && doubled ? "text-emerald-600" : "text-[#101827]")}>{num(companies)}</span>
-          <span className="text-lg font-bold text-[#101827]">شركة</span>
+          <span className="text-lg font-bold text-[#101827]">عميل</span>
         </p>
         {hasOffer && doubled ? (
           <p className="mt-2 text-sm text-[#94A3B8]">
-            بدل <s className="font-semibold tabular-nums decoration-[#94A3B8]">{num(plan.regularCompanies)} شركة</s>
+            بدل <s className="font-semibold tabular-nums decoration-[#94A3B8]">{num(plan.regularCompanies)} عميل</s>
           </p>
         ) : null}
       </div>
@@ -116,8 +116,8 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
       </div>
       <ul className="flex-1 space-y-3.5">
         <Feature>{firstLine}</Feature>
-        {aiAvailable && plan.aiPerCompany ? <Feature>{num(companies)} تحليل ذكاء اصطناعي + رسالة بداية لكل شركة</Feature> : null}
-        {aiAvailable && plan.deepResearchShare > 0 ? <Feature>{num(Math.floor(companies * plan.deepResearchShare))} بحث متعمق في مواقع الشركات</Feature> : null}
+        {aiAvailable && plan.aiPerCompany ? <Feature>{num(companies)} تحليل ذكاء اصطناعي + رسالة بداية لكل عميل</Feature> : null}
+        {aiAvailable && plan.deepResearchShare > 0 ? <Feature>{num(Math.floor(companies * plan.deepResearchShare))} بحث متعمق في مواقع العملاء</Feature> : null}
         {plan.features.map((f) => (
           <Feature key={f}>{f}</Feature>
         ))}

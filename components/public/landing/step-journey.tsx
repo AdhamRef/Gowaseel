@@ -81,7 +81,7 @@ export function StepJourney({ caps, ctaLabel, ctaHref = "/start" }: { caps: Publ
           </div>
 
           <div aria-hidden className="animate-float absolute -left-3 bottom-14 rounded-2xl border border-white/60 bg-white/90 px-4 py-3 shadow-mk-frame backdrop-blur-md [animation-delay:-3s] sm:-left-8">
-            <p className="text-xs font-semibold text-mk-muted">مطعم مأكولات شرقية</p>
+            <p className="text-xs font-semibold text-mk-muted">{h.overlay.client}</p>
             <p className="mt-1.5 flex items-center gap-2">
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{h.overlay.status}</span>
               <span className="text-[0.6875rem] text-mk-muted">مثال توضيحي</span>

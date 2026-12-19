@@ -6,7 +6,7 @@ import { EXP_COOKIE } from "@/server/analytics/events"
 import { parseVariants } from "@/lib/experiments"
 import { notFound } from "next/navigation"
 import { getPublicCapabilities } from "@/server/public/capabilities"
-import { BRAND, CTA_VARIANTS, LANDING_INDUSTRIES, getIndustry } from "@/content/copy"
+import { BRAND, CTA_VARIANTS, HOME, LANDING_INDUSTRIES, getIndustry } from "@/content/copy"
 import { LandingPage } from "@/components/public/landing/landing-page"
 
 // Pricing and capabilities are read live.
@@ -53,7 +53,7 @@ export default async function IndustryLandingPage({ params }: { params: Promise<
       caps={caps}
       signedIn={!!session?.user}
       hero={{
-        eyebrow: `لـ${i.seller}`,
+        eyebrow: HOME.audiences.items.find((a) => a.slug === i.slug)?.title ?? `لـ${i.seller}`,
         lead: caps.ai ? i.headline : i.headlineData ?? i.headline,
         subheadline: caps.ai ? i.subheadline : i.subheadlineData ?? i.subheadline,
       }}

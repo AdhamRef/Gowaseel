@@ -1,9 +1,10 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowDown, ArrowLeft, Building2, Globe, MapPin, MessageCircle, Phone } from "lucide-react"
+import { ArrowDown, ArrowLeft, BellRing, Building2, Check, Globe, MapPin, MessageCircle, Phone, Sparkles } from "lucide-react"
 import { HOME } from "@/content/copy"
 import { cn } from "@/lib/utils"
 import { DEMO_ROWS } from "./demo-data"
+import { Rotator } from "./rotator"
 import { BTN_PRIMARY, ExampleBadge } from "./ui"
 
 const H = HOME.hero
@@ -41,7 +42,7 @@ function Frame({ title, badge, children }: { title: string; badge?: ReactNode; c
 /** Compact, read-only rendering of a campaign (illustrative data). The 3rd column is the sales idea only while AI is live. */
 function CampaignWindow({ rows = 4, ai }: { rows?: number; ai: boolean }) {
   const w = H.window
-  // Phones: company · contact · status (readable without zoom); the idea/website column joins from sm.
+  // Phones: client · contact · status (readable without zoom); the idea/website column joins from sm.
   const cols = "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_auto]"
   return (
     <Frame title={w.title} badge={<ExampleBadge>{w.example}</ExampleBadge>}>
@@ -87,7 +88,7 @@ function CampaignWindow({ rows = 4, ai }: { rows?: number; ai: boolean }) {
   )
 }
 
-/** Floating card: the opener (AI live) or the company's record (data only). */
+/** Floating card: the opener (AI live) or the client's record (data only). */
 function FloatingCard({ ai }: { ai: boolean }) {
   const r = DEMO_ROWS[0]
   const c = H.card
@@ -131,11 +132,27 @@ function FloatingCard({ ai }: { ai: boolean }) {
   )
 }
 
+/** Floating "new client" notification on the illustrative window. */
+function Toast() {
+  const t = H.toast
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/95 py-2.5 pe-4 ps-2.5 text-start shadow-[0_24px_48px_-24px_rgba(16,24,39,0.45)] backdrop-blur">
+      <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
+        <BellRing className="h-4 w-4" />
+      </span>
+      <span>
+        <span className="block text-xs font-bold text-mk-ink">{t.title}</span>
+        <span className="block text-[0.6875rem] text-mk-muted">{t.body}</span>
+      </span>
+    </div>
+  )
+}
+
 /**
- * Split hero (Dec 2026 CRO pass): headline, one sentence, ONE primary CTA, a
- * reassurance line and a quiet link to the product proof; the illustrative
- * campaign window on the other side. Claims follow capabilities (AI column and
- * opener card only when live). Commercial facts live in the strip below, not here.
+ * Split hero: headline, a rotating "clients from: [restaurants]" line, one
+ * sentence, ONE primary CTA with short checks under it, and the illustrative
+ * campaign window over the big brand circle. Claims follow capabilities
+ * (AI column and opener card only when live).
  */
 export function Hero({
   eyebrow = H.eyebrow,
@@ -144,7 +161,7 @@ export function Hero({
   subheadline,
   ctaLabel,
   ctaHref = "/start",
-  microcopy,
+  checks = [],
   ai = false,
   visual,
   footer,
@@ -156,8 +173,8 @@ export function Hero({
   subheadline: string
   ctaLabel: string
   ctaHref?: string
-  /** Reassurance under the CTA. */
-  microcopy?: string
+  /** Short reassurance checks under the CTA. */
+  checks?: readonly string[]
   /** AI analyses are live (sales-idea column and opener card). */
   ai?: boolean
   /** Overrides the default campaign window. */
@@ -166,25 +183,41 @@ export function Hero({
 }) {
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-white">
+      <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[40rem] bg-gradient-to-b from-[#eef3ff] to-transparent" />
       <div aria-hidden className="gw-dot-pattern absolute inset-0 -z-10 [mask-image:radial-gradient(100vw_circle_at_center,black,transparent)] md:[mask-image:radial-gradient(70vw_circle_at_center,black,transparent)]" />
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 pb-12 pt-8 sm:px-6 sm:pt-12 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:px-8 lg:py-12">
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 pb-14 pt-8 sm:px-6 sm:pt-12 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:px-8 lg:py-12">
         {/* Copy */}
         <div className="relative z-10 min-w-0 space-y-5 text-center sm:space-y-6 lg:text-start">
-          <p className="inline-flex items-center gap-2 rounded-full border border-mk-line bg-white/90 px-3.5 py-1 text-sm font-semibold text-mk-body shadow-sm">
-            <Building2 className="h-4 w-4 text-mk-plum" aria-hidden />
+          <p className="inline-flex items-center gap-2 rounded-full border border-mk-plum/15 bg-white/90 px-3.5 py-1 text-sm font-semibold text-mk-body shadow-sm">
+            <Sparkles className="h-4 w-4 text-mk-plum" aria-hidden />
             {eyebrow}
           </p>
-          <h1 id="hero-title" className="text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink min-[390px]:text-[2rem] sm:text-5xl sm:leading-[1.25] xl:text-[3.4rem]">
+          <h1 id="hero-title" className="text-balance text-[1.875rem] font-extrabold leading-[1.35] text-mk-ink min-[390px]:text-[2.125rem] sm:text-5xl sm:leading-[1.25] lg:text-[2.75rem] xl:text-[3.25rem]">
             {lead}
-            {accent ? <span className="block text-mk-plum">{accent}</span> : null}
+            {accent ? <span className="block bg-gradient-to-l from-mk-plum to-cta bg-clip-text text-transparent">{accent}</span> : null}
           </h1>
+          <p className="flex items-center justify-center gap-2.5 text-lg font-bold text-mk-ink sm:text-xl lg:justify-start">
+            {H.rotatorLabel}
+            <Rotator
+              words={H.rotator}
+              className="inline-flex min-w-[6.5rem] justify-center overflow-hidden rounded-xl bg-mk-plum px-3.5 py-1 text-white shadow-[0_10px_24px_-12px_rgba(59,103,214,0.9)]"
+            />
+          </p>
           <p className="mx-auto max-w-xl text-base leading-8 text-mk-body sm:text-lg lg:mx-0 xl:text-xl xl:leading-9">{subheadline}</p>
-          <div className="flex flex-col items-center gap-3 lg:items-start">
-            <Link href={ctaHref} data-cta="hero" className={cn(BTN_PRIMARY, "h-14 w-full max-w-sm px-7 text-base sm:w-auto sm:max-w-none lg:text-lg")}>
+          <div className="flex flex-col items-center gap-4 lg:items-start">
+            <Link href={ctaHref} data-cta="hero" className={cn(BTN_PRIMARY, "group h-14 w-full max-w-sm px-8 text-base sm:w-auto sm:max-w-none lg:text-lg")}>
               {ctaLabel}
-              <ArrowLeft className="h-5 w-5" aria-hidden />
+              <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
             </Link>
-            {microcopy ? <p className="max-w-sm text-sm leading-6 text-mk-muted sm:max-w-none">{microcopy}</p> : null}
+            {checks.length ? (
+              <ul className="flex max-w-md flex-wrap justify-center gap-x-4 gap-y-1.5 text-sm font-medium text-mk-body sm:max-w-none lg:justify-start">
+                {checks.map((c) => (
+                  <li key={c} className="flex items-center gap-1.5">
+                    <Check className="h-4 w-4 text-emerald-600" strokeWidth={3} aria-hidden /> {c}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <Link href="#proof" className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-mk-pink-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50">
               {H.secondaryCta} <ArrowDown className="h-4 w-4" aria-hidden />
             </Link>
@@ -196,12 +229,15 @@ export function Hero({
           {/* The big brand circle behind the product. Centred by the inline transform (the glow keyframes reuse it), so reduced motion keeps it in place. */}
           <div
             aria-hidden
-            className="gw-glow absolute left-1/2 top-[62%] -z-10 aspect-square w-[105%] max-w-[56rem] sm:w-[125%] lg:top-1/2 rounded-full bg-gradient-to-b from-mk-plum to-mk-pink opacity-90 shadow-[0_40px_120px_-30px_color-mix(in_srgb,var(--color-mk-plum)_60%,transparent)] lg:left-[38%]"
+            className="gw-glow absolute left-1/2 top-[62%] -z-10 aspect-square w-[105%] max-w-[56rem] rounded-full bg-gradient-to-b from-mk-plum to-mk-pink opacity-90 shadow-[0_40px_120px_-30px_color-mix(in_srgb,var(--color-mk-plum)_60%,transparent)] sm:w-[125%] lg:left-[38%] lg:top-1/2"
             style={{ transform: "translate(-50%, -50%)" }}
           />
           <div className="relative mx-auto max-w-2xl">
             {visual ?? (
               <>
+                <div className="animate-float absolute -top-7 right-2 z-10 hidden [animation-delay:-2s] sm:block lg:-right-6">
+                  <Toast />
+                </div>
                 <CampaignWindow rows={3} ai={ai} />
                 <div className="animate-float absolute left-0 top-full -mt-3 hidden lg:block xl:-left-10">
                   <FloatingCard ai={ai} />

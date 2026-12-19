@@ -32,10 +32,12 @@ describe("social proof (content/social-proof.ts)", () => {
 
 describe("landing photos", () => {
   it("every section photo exists and is credited", () => {
-    const photos = [HOME.how.photo, HOME.proof.photo, HOME.limits.photo, HOME.faqAside.photo, HOME.final.photo]
+    const photos = [HOME.how.photo, HOME.proof.photo, HOME.assurance.photo, HOME.faqAside.photo, HOME.final.photo]
     for (const p of photos) {
       expect(existsSync(pub(p.src)), p.src).toBe(true)
       expect(p.credit).toContain("Unsplash")
     }
+    for (const a of HOME.audiences.items) expect(existsSync(pub(a.photo)), a.photo).toBe(true)
+    expect(HOME.audiences.credit).toContain("Unsplash")
   })
 })

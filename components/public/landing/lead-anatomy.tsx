@@ -94,7 +94,7 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
         {/* The record */}
         <article data-reveal aria-label={`${r.name} (مثال توضيحي)`} className={cn(CARD, "overflow-hidden rounded-mk-frame shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] ring-1 ring-white/10")}>
           <div className="flex items-center justify-between gap-3 border-b border-mk-line bg-mk-canvas/60 px-5 py-3">
-            <span className="text-xs font-semibold text-mk-muted">شركة من حملة «مطاعم في الجيزة»</span>
+            <span className="text-xs font-semibold text-mk-muted">{p.recordLabel}</span>
             <ExampleBadge />
           </div>
           <Part n={num("business")}>
