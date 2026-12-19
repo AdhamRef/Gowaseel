@@ -72,7 +72,7 @@ export function UseCases({ initial }: { initial?: string }) {
           const page = getIndustry(u.slug)?.landing ? `/for/${u.slug}` : null
           return (
             <TabsContent key={u.slug} value={u.slug}>
-              <div className={cn(CARD, "grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10")}>
+              <div data-reveal className={cn(CARD, "grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10")}>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-bold text-mk-muted">الحملة</p>

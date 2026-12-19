@@ -24,7 +24,13 @@ function Frame({ title, badge, children }: { title: string; badge?: ReactNode; c
           <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
         </span>
-        <figcaption className="min-w-0 flex-1 truncate text-xs font-semibold text-mk-body">{title}</figcaption>
+        <figcaption className="flex min-w-0 flex-1 items-center gap-2 truncate text-xs font-semibold text-mk-body">
+          <span aria-hidden className="relative flex h-2 w-2 shrink-0">
+            <span className="gw-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          {title}
+        </figcaption>
         {badge}
       </div>
       {children}
@@ -47,8 +53,8 @@ function CampaignWindow({ rows = 4, ai }: { rows?: number; ai: boolean }) {
           <span>{w.status}</span>
         </div>
         <ul className="divide-y divide-mk-line">
-          {DEMO_ROWS.slice(0, rows).map((r) => (
-            <li key={r.resultId} className={cn(cols, "items-center px-4 py-3 text-xs")}>
+          {DEMO_ROWS.slice(0, rows).map((r, i) => (
+            <li key={r.resultId} className={cn(cols, "gw-row-in items-center px-4 py-3 text-xs")} style={{ ["--row-i" as string]: i }}>
               <span className="min-w-0">
                 <span className="block truncate font-bold text-mk-ink">{r.name}</span>
                 <span className="block truncate text-[0.6875rem] text-mk-muted">{r.area}</span>
@@ -187,7 +193,12 @@ export function Hero({
 
         {/* Product visual (illustrative, labelled) */}
         <div className="relative min-w-0">
-          <div aria-hidden className="absolute inset-x-4 inset-y-6 -z-10 rounded-[2.5rem] bg-gradient-to-b from-mk-plum/15 to-mk-pink/10 blur-2xl sm:inset-x-10" />
+          {/* The big brand circle behind the product. Centred by the inline transform (the glow keyframes reuse it), so reduced motion keeps it in place. */}
+          <div
+            aria-hidden
+            className="gw-glow absolute left-1/2 top-[62%] -z-10 aspect-square w-[105%] max-w-[56rem] sm:w-[125%] lg:top-1/2 rounded-full bg-gradient-to-b from-mk-plum to-mk-pink opacity-90 shadow-[0_40px_120px_-30px_color-mix(in_srgb,var(--color-mk-plum)_60%,transparent)] lg:left-[38%]"
+            style={{ transform: "translate(-50%, -50%)" }}
+          />
           <div className="relative mx-auto max-w-2xl">
             {visual ?? (
               <>

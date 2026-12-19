@@ -76,7 +76,7 @@ export function MkSection({
 
 export function MkHeading({ id, eyebrow, title, lead, align = "center" }: { id: string; eyebrow?: string; title: ReactNode; lead?: ReactNode; align?: "center" | "start" }) {
   return (
-    <div className={align === "center" ? "mx-auto mb-10 max-w-3xl text-center sm:mb-14" : "mb-8 max-w-3xl"}>
+    <div data-reveal className={align === "center" ? "mx-auto mb-10 max-w-3xl text-center sm:mb-14" : "mb-8 max-w-3xl"}>
       {eyebrow ? (
         <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-mk-plum/15 bg-white px-3 py-1 text-xs font-bold text-mk-plum shadow-sm sm:text-sm">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-mk-pink" /> {eyebrow}

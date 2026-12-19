@@ -565,3 +565,90 @@
   contain-intrinsic-size: auto 900px;
 }
 
+
+/* ---- Landing motion (Dec 2026 "alive" pass) -------------------------
+   Everything below is decorative and switched off for reduced motion.
+   Scroll reveal is progressive: content is only hidden once JS has added
+   .gw-reveal-on to <html> (components/public/landing/reveal.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .gw-reveal-on [data-reveal]:not([data-shown]) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .gw-reveal-on [data-reveal] {
+    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--reveal-i, 0) * 90ms);
+  }
+}
+
+/* Hero circle: a slow breathing glow. */
+@keyframes gw-glow {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); filter: saturate(1); }
+  50% { transform: translate(-50%, -50%) scale(1.035); filter: saturate(1.15); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gw-glow {
+    animation: gw-glow 9s ease-in-out infinite;
+  }
+}
+
+/* Campaign rows "arriving" one after another (illustrative demo). */
+@keyframes gw-row-in {
+  from { opacity: 0; transform: translateY(10px); background-color: color-mix(in srgb, var(--color-mk-plum) 10%, white); }
+  60% { background-color: color-mix(in srgb, var(--color-mk-plum) 6%, white); }
+  to { opacity: 1; transform: none; background-color: transparent; }
+}
+@keyframes gw-ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gw-row-in {
+    animation: gw-row-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(0.5s + var(--row-i, 0) * 0.45s);
+  }
+  .gw-ping {
+    animation: gw-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+/* Endless horizontal strip (photos, partner logos). The track holds the list twice. */
+@keyframes gw-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}
+.gw-marquee-mask {
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gw-marquee {
+    animation: gw-marquee var(--marquee-s, 45s) linear infinite;
+  }
+  .gw-marquee:hover,
+  .gw-marquee:focus-within {
+    animation-play-state: paused;
+  }
+}
+
+/* Testimonial audio: bars bounce only while playing. */
+@keyframes gw-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-playing="true"] .gw-bar {
+    animation: gw-bar 0.9s ease-in-out infinite;
+    animation-delay: calc(var(--bar-i, 0) * -0.11s);
+  }
+}
+
+/* Cards that lift on hover (landing). */
+.gw-hover-lift {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gw-hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 2px 4px rgba(16, 24, 39, 0.04), 0 24px 48px -24px rgba(16, 24, 39, 0.3);
+  }
+}

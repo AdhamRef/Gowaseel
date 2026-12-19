@@ -102,6 +102,25 @@ Backlog, run one at a time:
 
 Don't call a winner without enough approved payments in each arm.
 
+## "Alive" pass (Dec 19, 2026)
+
+- **Hero:** the big brand circle is back behind the product preview, with a slow glow. A green "live" dot sits in the window title, and the campaign rows arrive one after another.
+- **Street photos:** a new section after the facts strip. Real photos of Egyptian storefronts drift by, each with its business type and area, above a reverse-scrolling strip of target business types.
+  - The page labels them as illustration, not customers.
+  - All five are under the free Unsplash License (each page checked): Mohamad Sameh ×3, Hatem Ramadan, Aleksandra Svyripa.
+  - Files are in `public/landing/photos/`, 720 px WebP.
+- **Motion:** sections and cards fade up as they scroll into view, and cards lift on hover. Everything is CSS (`app/globals.css`, "Landing motion") plus `components/public/landing/reveal.tsx`. All of it turns off for `prefers-reduced-motion`, and content is never hidden without JavaScript.
+- **Partners and client reviews** (`content/social-proof.ts`): both sections are built but **stay hidden until you add real entries**.
+
+### Adding real reviews and partners
+
+1. Get written permission: name, photo, quote, voice note, logo.
+2. Put the files in `public/social-proof/clients/` (square photo ~400×400 WebP, audio MP3/M4A under 1 MB) and `public/social-proof/partners/` (logo SVG/PNG).
+3. Add an entry to `TESTIMONIALS` or `PARTNERS`, with `consent` saying where the permission is recorded. Each voice note needs its `transcript`.
+4. Run `npx vitest run tests/unit/social-proof.test.ts`. It fails if a file is missing or `consent` or a transcript is empty.
+
+Each review card shows the quote, a voice-note player (play/pause, a waveform that fills as it plays, only one clip at a time), the text of what's said, and the photo, name and title. Five or more partner logos scroll as a strip; fewer sit in a row.
+
 ## Owner questions
 
 1. Is the number-replacement guarantee limited to "number not working"? Is there a time window after delivery?

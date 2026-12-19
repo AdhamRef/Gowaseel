@@ -6,7 +6,10 @@ import { FactsStrip, FinalCta } from "./final-cta"
 import { Hero } from "./hero"
 import { LeadAnatomy } from "./lead-anatomy"
 import { Pricing } from "./pricing"
+import { Reveal } from "./reveal"
+import { Partners, Testimonials } from "./social-proof"
 import { StepJourney } from "./step-journey"
+import { StreetPhotos } from "./street-photos"
 import { Trust } from "./trust"
 import { UseCases } from "./use-cases"
 
@@ -43,14 +46,18 @@ export function LandingPage({
         microcopy={caps.trial ? HOME.hero.reassuranceTrial(caps.trialSize) : HOME.hero.reassurance}
         ai={caps.ai}
       />
+      <Partners />
       <FactsStrip caps={caps} />
+      <StreetPhotos />
       <StepJourney caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <LeadAnatomy caps={caps} />
       <UseCases initial={useCase} />
       <Trust caps={caps} />
+      <Testimonials />
       <Pricing signedIn={signedIn} checkout={caps.checkout} />
       <Faq caps={caps} />
       <FinalCta caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
+      <Reveal />
     </PublicShell>
   )
 }

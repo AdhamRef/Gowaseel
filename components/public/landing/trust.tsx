@@ -18,7 +18,7 @@ export function Trust({ caps }: { caps: PublicCapabilities }) {
     <MkSection id="trust" labelledBy="trust-title" tone="canvas" texture="grid">
       <MkHeading id="trust-title" eyebrow={t.eyebrow} title={t.headline} />
       <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2">
-        <div className={cn(CARD, "p-6")}>
+        <div data-reveal className={cn(CARD, "gw-hover-lift p-6")}>
           <h3 className="font-bold text-mk-ink">{t.get.title}</h3>
           <ul className="mt-4 space-y-3 text-[0.9375rem] leading-7 text-mk-ink">
             {get.map((x) => (
@@ -29,7 +29,7 @@ export function Trust({ caps }: { caps: PublicCapabilities }) {
             ))}
           </ul>
         </div>
-        <div className="rounded-mk-card border border-dashed border-mk-line bg-white/70 p-6">
+        <div data-reveal style={{ ["--reveal-i" as string]: 1 }} className="gw-hover-lift rounded-mk-card border border-dashed border-mk-line bg-white/70 p-6">
           <h3 className="font-bold text-mk-ink">{t.noPromise.title}</h3>
           <ul className="mt-4 space-y-3 text-[0.9375rem] leading-7 text-mk-body">
             {t.noPromise.items.map((x) => (

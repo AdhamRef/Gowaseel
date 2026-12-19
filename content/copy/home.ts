@@ -97,6 +97,27 @@ export const HOME = {
     },
   },
 
+  /**
+   * Real photos of Egyptian shops (Unsplash License, free for commercial use;
+   * credits shown on the page). Illustration of the kind of businesses a
+   * campaign finds — NOT Gomexo customers and not claimed to be in our data.
+   */
+  streets: {
+    eyebrow: "حواليك في كل شارع",
+    headline: "شركات ومحلات ممكن تبيع لها، في المنطقة اللي تختارها.",
+    lead: "جوميكسو بيجمعلك المتاح منها ببيانات تواصله، بدل ما تلف عليها بنفسك.",
+    caption: "صور حقيقية لمحلات في مصر، للتوضيح بس — مش من عملاء جوميكسو.",
+    credit: "Photos: Mohamad Sameh, Hatem Ramadan & Aleksandra Svyripa / Unsplash",
+    photos: [
+      { src: "/landing/photos/cairo-shop.webp", type: "محل ساعات", area: "وسط البلد، القاهرة" },
+      { src: "/landing/photos/cairo-sign.webp", type: "عطارة", area: "وسط البلد، القاهرة" },
+      { src: "/landing/photos/qena-storefront.webp", type: "مكتبة", area: "قنا" },
+      { src: "/landing/photos/cairo-tailor.webp", type: "ترزي وملابس", area: "وسط البلد، القاهرة" },
+      { src: "/landing/photos/dahab-shop.webp", type: "محل أنتيكات", area: "دهب، جنوب سينا" },
+    ],
+    types: ["مطاعم", "كافيهات", "عيادات أسنان", "صيدليات", "محلات ملابس", "جيمات", "مكاتب عقارات", "مدارس", "صالونات", "ورش", "مصانع", "فنادق"],
+  },
+
   /** Mirrors the real journey: /start (2 screens) → free plan → package → delivered campaign. */
   how: {
     eyebrow: "إزاي بيشتغل",

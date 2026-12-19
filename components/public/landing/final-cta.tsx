@@ -37,7 +37,7 @@ export function FinalCta({ caps, ctaLabel, ctaHref = "/start" }: { caps: PublicC
   const notes = [...(caps.trial ? [f.trial(caps.trialSize)] : []), ...f.reassurance.filter((x) => caps.checkout || !x.includes("فودافون"))]
   return (
     <section aria-labelledby="final-title" className="px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-      <div className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-mk-frame bg-mk-ink px-6 py-12 text-center shadow-mk-frame sm:px-12 sm:py-16">
+      <div data-reveal className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-mk-frame bg-mk-ink px-6 py-12 text-center shadow-mk-frame sm:px-12 sm:py-16">
         <Texture kind="grid-light" mask="center" />
         <h2 id="final-title" className="mx-auto max-w-3xl text-[1.75rem] font-extrabold leading-[1.4] text-white sm:text-4xl sm:leading-[1.35]">
           {f.headline}

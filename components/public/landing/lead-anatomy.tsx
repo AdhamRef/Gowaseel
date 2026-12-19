@@ -59,7 +59,7 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12">
         {/* The record */}
-        <article aria-label={`${r.name} (مثال توضيحي)`} className={cn(CARD, "overflow-hidden rounded-mk-frame shadow-mk-frame")}>
+        <article data-reveal aria-label={`${r.name} (مثال توضيحي)`} className={cn(CARD, "overflow-hidden rounded-mk-frame shadow-mk-frame")}>
           <div className="flex items-center justify-between gap-3 border-b border-mk-line bg-mk-canvas/60 px-5 py-3">
             <span className="text-xs font-semibold text-mk-muted">شركة من حملة «مطاعم في الجيزة»</span>
             <ExampleBadge />
@@ -119,7 +119,7 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
         {/* Legend */}
         <ol className="space-y-5">
           {keys.map((k) => (
-            <li key={k} className="flex gap-4">
+            <li key={k} data-reveal style={{ ["--reveal-i" as string]: num(k) }} className="flex gap-4">
               <StepNumber n={num(k)} />
               <div>
                 <h3 className="flex items-center gap-2 font-bold text-mk-ink">

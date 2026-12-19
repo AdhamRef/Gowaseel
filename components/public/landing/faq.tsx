@@ -26,10 +26,12 @@ export function Faq({ caps }: { caps: PublicCapabilities }) {
   return (
     <MkSection id="faq" labelledBy="faq-title" tone="canvas">
       <div className="mx-auto max-w-3xl">
-        <h2 id="faq-title" className="mb-8 text-center text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink sm:text-4xl">
+        <h2 data-reveal id="faq-title" className="mb-8 text-center text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink sm:text-4xl">
           {HOME.faqHeadline}
         </h2>
-        <FaqList items={items} />
+        <div data-reveal>
+          <FaqList items={items} />
+        </div>
         <p className="mt-6 text-center text-sm">
           <Link href="/contact" className="font-semibold text-mk-pink-ink underline-offset-4 hover:underline">
             {HOME.faqContact}
