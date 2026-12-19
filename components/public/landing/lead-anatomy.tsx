@@ -4,7 +4,7 @@ import { HOME } from "@/content/copy"
 import type { PublicCapabilities } from "@/server/public/capabilities"
 import { cn } from "@/lib/utils"
 import { DEMO_ROWS } from "./demo-data"
-import { CARD, ExampleBadge, MkHeading, MkSection, StepNumber } from "./ui"
+import { CARD, ExampleBadge, StepNumber } from "./ui"
 
 type PartKey = keyof typeof HOME.proof.parts
 
@@ -54,12 +54,45 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
   const num = (k: PartKey) => keys.indexOf(k) + 1
 
   return (
-    <MkSection id="proof" labelledBy="proof-title" tone="canvas" texture="dots">
-      <MkHeading id="proof-title" eyebrow={p.eyebrow} title={p.headline} lead={p.lead} />
+    <section id="proof" aria-labelledby="proof-title" className="gw-cv relative isolate scroll-mt-20 overflow-hidden bg-mk-ink px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+      {/* Background photo (Unsplash License) under a deep navy wash. */}
+      <img src={p.photo.src} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-60" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-l from-[#0b1a3c] via-[#0b1a3c]/92 to-[#13306f]/80" />
+      <div aria-hidden className="absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-cta/30 blur-3xl" />
+      <span dir="ltr" className="absolute bottom-3 left-4 text-[0.625rem] text-white/40">
+        {p.photo.credit}
+      </span>
+      <div className="mx-auto max-w-6xl">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16">
+        {/* Heading + legend (first in DOM → right side in RTL) */}
+        <div>
+          <div data-reveal>
+            <p className="text-sm font-bold tracking-wide text-[#8fb0ff]">{p.eyebrow}</p>
+            <h2 id="proof-title" className="mt-3 text-[1.875rem] font-extrabold leading-[1.35] text-white sm:text-[2.5rem]">
+              {p.headline}
+            </h2>
+            <p className="mt-4 text-base leading-8 text-white/70 sm:text-lg">{p.lead}</p>
+          </div>
+          <ol className="mt-10 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            {keys.map((k) => (
+              <li key={k} data-reveal style={{ ["--reveal-i" as string]: num(k) }} className="flex gap-3.5">
+                <StepNumber n={num(k)} className="bg-white/10 text-white ring-1 ring-white/20 backdrop-blur" />
+                <div>
+                  <h3 className="flex items-center gap-2 font-bold text-white">
+                    <span aria-hidden className="text-[#8fb0ff] [&_svg]:h-4 [&_svg]:w-4">
+                      {PART_ICONS[k]}
+                    </span>
+                    {p.parts[k].title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-7 text-white/65">{p.parts[k].body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12">
         {/* The record */}
-        <article data-reveal aria-label={`${r.name} (مثال توضيحي)`} className={cn(CARD, "overflow-hidden rounded-mk-frame shadow-mk-frame")}>
+        <article data-reveal aria-label={`${r.name} (مثال توضيحي)`} className={cn(CARD, "overflow-hidden rounded-mk-frame shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] ring-1 ring-white/10")}>
           <div className="flex items-center justify-between gap-3 border-b border-mk-line bg-mk-canvas/60 px-5 py-3">
             <span className="text-xs font-semibold text-mk-muted">شركة من حملة «مطاعم في الجيزة»</span>
             <ExampleBadge />
@@ -115,25 +148,8 @@ export function LeadAnatomy({ caps }: { caps: PublicCapabilities }) {
             </Part>
           ) : null}
         </article>
-
-        {/* Legend */}
-        <ol className="space-y-5">
-          {keys.map((k) => (
-            <li key={k} data-reveal style={{ ["--reveal-i" as string]: num(k) }} className="flex gap-4">
-              <StepNumber n={num(k)} />
-              <div>
-                <h3 className="flex items-center gap-2 font-bold text-mk-ink">
-                  <span aria-hidden className="text-mk-plum [&_svg]:h-4 [&_svg]:w-4">
-                    {PART_ICONS[k]}
-                  </span>
-                  {p.parts[k].title}
-                </h3>
-                <p className="mt-1 text-[0.9375rem] leading-7 text-mk-body">{p.parts[k].body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </div>
-    </MkSection>
+      </div>
+    </section>
   )
 }

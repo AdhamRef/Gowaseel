@@ -105,10 +105,9 @@ Don't call a winner without enough approved payments in each arm.
 ## "Alive" pass (Dec 19, 2026)
 
 - **Hero:** the big brand circle is back behind the product preview, with a slow glow. A green "live" dot sits in the window title, and the campaign rows arrive one after another.
-- **Street photos:** a new section after the facts strip. Real photos of Egyptian storefronts drift by, each with its business type and area, above a reverse-scrolling strip of target business types.
-  - The page labels them as illustration, not customers.
-  - All five are under the free Unsplash License (each page checked): Mohamad Sameh ×3, Hatem Ramadan, Aleksandra Svyripa.
-  - Files are in `public/landing/photos/`, 720 px WebP.
+- **Premium redesign (same day, owner feedback):** the street-photos strip and the use-case tabs were removed. Order is now hero → facts card → how it works (timeline beside a workspace photo with floating product cards) → product example (dark section over a laptop photo) → what you get / don't promise (beside a Cairo storefront photo) → pricing → FAQ (beside a contact card on a photo) → full-width Cairo call-to-action.
+  - Every photo is under the free Unsplash License, checked on its page, and credited on the page; none shows a customer. Sources and credits live next to the copy in `content/copy/home.ts`; `tests/unit/social-proof.test.ts` fails if a file or credit is missing.
+  - Files are in `public/landing/photos/` (WebP).
 - **Motion:** sections and cards fade up as they scroll into view, and cards lift on hover. Everything is CSS (`app/globals.css`, "Landing motion") plus `components/public/landing/reveal.tsx`. All of it turns off for `prefers-reduced-motion`, and content is never hidden without JavaScript.
 - **Partners and client reviews** (`content/social-proof.ts`): both sections are built but **stay hidden until you add real entries**.
 

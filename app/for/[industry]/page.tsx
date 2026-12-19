@@ -59,7 +59,6 @@ export default async function IndustryLandingPage({ params }: { params: Promise<
       }}
       ctaLabel={CTA_VARIANTS[v.ctaCopy ?? "A"]}
       ctaHref={`/start?industry=${i.slug}`}
-      useCase={i.slug}
     />
   )
 }

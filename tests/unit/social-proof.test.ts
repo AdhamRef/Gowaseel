@@ -28,17 +28,11 @@ describe("social proof (content/social-proof.ts)", () => {
       }
     }
   })
-
-  it("landing street photos exist and are labelled as illustration with credits", () => {
-    for (const p of HOME.streets.photos) expect(existsSync(pub(p.src)), p.src).toBe(true)
-    expect(HOME.streets.caption).toMatch(/للتوضيح/)
-    expect(HOME.streets.credit).toMatch(/Unsplash/)
-  })
 })
 
 describe("landing photos", () => {
-  it("use-case and final-CTA photos exist and are credited", () => {
-    const photos = [...HOME.useCases.items.map((u) => u.photo), HOME.final.photo]
+  it("every section photo exists and is credited", () => {
+    const photos = [HOME.how.photo, HOME.proof.photo, HOME.limits.photo, HOME.faqAside.photo, HOME.final.photo]
     for (const p of photos) {
       expect(existsSync(pub(p.src)), p.src).toBe(true)
       expect(p.credit).toContain("Unsplash")

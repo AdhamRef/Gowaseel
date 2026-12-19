@@ -1,10 +1,9 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { Eye, Infinity as InfinityIcon, MessageCircle, Phone, RefreshCcw, Target, Wallet } from "lucide-react"
+import { ArrowLeft, Eye, Infinity as InfinityIcon, MessageCircle, Phone, RefreshCcw, Target, Wallet } from "lucide-react"
 import { FAQ, HOME } from "@/content/copy"
 import type { PublicCapabilities } from "@/server/public/capabilities"
 import { FaqList } from "./faq-list"
-import { MkSection } from "./ui"
 
 const ICONS: Record<string, ReactNode> = { intent: <Target />, contacts: <Phone />, failure: <RefreshCcw />, expiry: <InfinityIcon />, topup: <Wallet />, try: <Eye /> }
 
@@ -23,21 +22,41 @@ export function faqFor(caps: PublicCapabilities) {
 
 export function Faq({ caps }: { caps: PublicCapabilities }) {
   const items = faqFor(caps).map((f) => ({ id: f.id, q: f.q, a: f.a, icon: ICONS[f.id] ?? <MessageCircle /> }))
+  const a = HOME.faqAside
   return (
-    <MkSection id="faq" labelledBy="faq-title" tone="canvas">
-      <div className="mx-auto max-w-3xl">
-        <h2 data-reveal id="faq-title" className="mb-8 text-center text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink sm:text-4xl">
-          {HOME.faqHeadline}
-        </h2>
-        <div data-reveal>
-          <FaqList items={items} />
+    <section id="faq" aria-labelledby="faq-title" className="gw-cv relative isolate scroll-mt-20 overflow-hidden bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+      <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-16">
+        <div>
+          <h2 data-reveal id="faq-title" className="mb-8 text-[1.875rem] font-extrabold leading-[1.35] text-mk-ink sm:text-[2.5rem]">
+            {HOME.faqHeadline}
+          </h2>
+          <div data-reveal>
+            <FaqList items={items} />
+          </div>
         </div>
-        <p className="mt-6 text-center text-sm">
-          <Link href="/contact" className="font-semibold text-mk-pink-ink underline-offset-4 hover:underline">
-            {HOME.faqContact}
-          </Link>
-        </p>
+
+        {/* Contact card over a photo (Unsplash License) */}
+        <aside data-reveal style={{ ["--reveal-i" as string]: 1 }} className="relative isolate overflow-hidden rounded-[2rem] bg-mk-ink lg:sticky lg:top-28">
+          <img src={a.photo.src} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b1a3c] via-[#0b1a3c]/70 to-[#0b1a3c]/10" />
+          <div className="flex min-h-[22rem] flex-col justify-end p-7 sm:min-h-[26rem]">
+            <span aria-hidden className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur">
+              <MessageCircle className="h-5 w-5" />
+            </span>
+            <p className="text-2xl font-extrabold text-white">{a.title}</p>
+            <p className="mt-2 text-[0.9375rem] leading-7 text-white/75">{a.body}</p>
+            <Link
+              href="/contact"
+              className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-mk-ink transition-colors hover:bg-white/90"
+            >
+              {a.cta} <ArrowLeft className="h-4 w-4" aria-hidden />
+            </Link>
+            <span dir="ltr" className="mt-5 text-[0.625rem] text-white/45">
+              {a.photo.credit}
+            </span>
+          </div>
+        </aside>
       </div>
-    </MkSection>
+    </section>
   )
 }

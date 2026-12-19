@@ -10,7 +10,8 @@ import { MkHeading, MkSection } from "./ui"
  */
 export async function Pricing({ checkout }: { signedIn: boolean; checkout: boolean }) {
   return (
-    <MkSection id="pricing" labelledBy="pricing-title" texture="dots">
+    <MkSection id="pricing" labelledBy="pricing-title" className="bg-gradient-to-b from-white via-[#f4f7ff] to-white">
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-40 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-cta/10 blur-3xl" />
       <MkHeading id="pricing-title" eyebrow={HOME.pricing.eyebrow} title={HOME.pricing.headline} lead={HOME.pricing.lead} />
       <PricingSection compact paymentNote={checkout ? HOME.pricing.payment : null} />
       <p className="mt-8 text-center text-sm">
