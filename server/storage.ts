@@ -43,7 +43,9 @@ async function s3() {
 }
 
 function localPath(key: string) {
-  const root = path.resolve(process.cwd(), env().STORAGE_LOCAL_DIR)
+  // path.resolve resolves a relative dir against the working directory. Not naming process.cwd()
+  // keeps the build tracer from copying the whole project into every storage-using function.
+  const root = path.resolve(env().STORAGE_LOCAL_DIR)
   const p = path.resolve(root, key)
   if (!p.startsWith(root + path.sep)) throw new AppError("VALIDATION_FAILED", "invalid storage key")
   return p
