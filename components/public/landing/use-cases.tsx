@@ -72,7 +72,32 @@ export function UseCases({ initial }: { initial?: string }) {
           const page = getIndustry(u.slug)?.landing ? `/for/${u.slug}` : null
           return (
             <TabsContent key={u.slug} value={u.slug}>
-              <div data-reveal className={cn(CARD, "grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10")}>
+              <div data-reveal className={cn(CARD, "group overflow-hidden")}>
+              {/* Illustrative photo of the target (Unsplash License) — not a customer. */}
+              <div className="relative h-44 overflow-hidden sm:h-56">
+                <img
+                  src={u.photo.src}
+                  alt={u.photo.alt}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-105"
+                />
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-mk-ink/80 via-mk-ink/25 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-4 sm:p-5">
+                  <div className="flex flex-wrap gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-mk-ink shadow-sm">
+                      <Target className="h-3.5 w-3.5 text-mk-plum" aria-hidden /> {u.targets}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur">
+                      <MapPin className="h-3.5 w-3.5" aria-hidden /> {u.area}
+                    </span>
+                  </div>
+                  <span dir="ltr" className="text-[0.625rem] text-white/70">
+                    {u.photo.credit}
+                  </span>
+                </div>
+              </div>
+              <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-bold text-mk-muted">الحملة</p>
@@ -102,6 +127,7 @@ export function UseCases({ initial }: { initial?: string }) {
                     ) : null}
                   </div>
                 </div>
+              </div>
               </div>
             </TabsContent>
           )

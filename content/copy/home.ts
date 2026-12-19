@@ -163,6 +163,7 @@ export const HOME = {
         area: "المعادي، القاهرة",
         gets: "العيادات المتاحة في المعادي بأرقامها، ومواقعها لو موجودة.",
         startsWith: "العيادات اللي مالهاش موقع ظاهر في البيانات المتاحة.",
+        photo: { src: "/landing/photos/dental-clinic.webp", alt: "كرسي أسنان في عيادة", credit: "Atikah Akhtar / Unsplash" },
       },
       {
         slug: "cctv-security",
@@ -173,6 +174,7 @@ export const HOME = {
         area: "فيصل، الجيزة",
         gets: "محلات ومخازن في المنطقة اللي بتغطيها، بتليفوناتها وعناوينها المتاحة.",
         startsWith: "الأقرب لفريق التركيب، عشان المعاينة تبقى أسهل.",
+        photo: { src: "/landing/photos/cctv-camera.webp", alt: "كاميرا مراقبة على حيطة", credit: "Turquo Cabbit / Unsplash" },
       },
       {
         slug: "software-companies",
@@ -183,6 +185,7 @@ export const HOME = {
         area: "مدينة نصر، القاهرة",
         gets: "العيادات والمراكز المتاحة في مدينة نصر ببيانات التواصل المتاحة.",
         startsWith: "المراكز اللي عندها موقع، لأنها غالبًا متعودة على الأدوات الرقمية.",
+        photo: { src: "/landing/photos/clinic-corridor.webp", alt: "ممر في مركز طبي", credit: "Tasha Kostyuk / Unsplash" },
       },
     ],
     cta: (tab: string) => `جرّب حملة زي دي (${tab})`,
@@ -230,5 +233,6 @@ export const HOME = {
     headline: "شوف الشركات اللي ممكن تبيع لها خدمتك.",
     trial: (n: number) => `أول ${companies(n)} حقيقية ببلاش بعد التسجيل`,
     reassurance: ["الخطة ببلاش ومن غير تسجيل", "من غير اشتراك", "الدفع بفودافون كاش"],
+    photo: { src: "/landing/photos/cairo-nile.webp", credit: "Photo: Hatem Ramadan / Unsplash" },
   },
 } as const

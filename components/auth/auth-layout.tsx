@@ -16,8 +16,33 @@ const TRUST = [
   { icon: <ShieldCheck aria-hidden />, hue: "emerald" as const, text: "مصادر واضحة واحترام للخصوصية" },
 ]
 
+/** Wide screens only: a real Cairo street (Unsplash License, credited) beside the form. Illustrative, no claims. */
+const PANEL = {
+  src: "/landing/photos/cairo-ataba.webp",
+  title: "شركات ومحلات في كل منطقة في مصر.",
+  body: "اختار النشاط والمنطقة، وجوميكسو يجمعلك المتاح منها ببيانات تواصله.",
+  credit: "Photo: Ahmad Safwat / Unsplash — Ataba, Cairo",
+}
+
+function AuthPhotoPanel() {
+  return (
+    <aside aria-hidden className="relative hidden overflow-hidden lg:sticky lg:top-0 lg:block lg:h-dvh">
+      <img src={PANEL.src} alt="" decoding="async" className="gw-kenburns absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0b1a3c] via-[#0b1a3c]/55 to-[#1d3d8f]/25" />
+      <div className="absolute inset-x-0 bottom-0 p-10 xl:p-14">
+        <p className="max-w-md text-3xl font-extrabold leading-[1.4] text-white">{PANEL.title}</p>
+        <p className="mt-3 max-w-md text-base leading-7 text-white/80">{PANEL.body}</p>
+        <p dir="ltr" className="mt-8 text-[0.6875rem] text-white/50">
+          {PANEL.credit}
+        </p>
+      </div>
+    </aside>
+  )
+}
+
 export function AuthLayout({ children, trust = true }: { children: ReactNode; trust?: boolean }) {
   return (
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-cream">
       <AuthBackdrop />
       <main id="main" className="flex flex-1 flex-col items-center px-4 pb-10 pt-10 sm:pt-16">
@@ -43,6 +68,8 @@ export function AuthLayout({ children, trust = true }: { children: ReactNode; tr
         <Link href="/privacy" className="hover:text-foreground">الخصوصية</Link>
         <Link href="/contact?topic=SUPPORT" className="hover:text-foreground">المساعدة</Link>
       </footer>
+    </div>
+    <AuthPhotoPanel />
     </div>
   )
 }

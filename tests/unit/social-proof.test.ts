@@ -35,3 +35,13 @@ describe("social proof (content/social-proof.ts)", () => {
     expect(HOME.streets.credit).toMatch(/Unsplash/)
   })
 })
+
+describe("landing photos", () => {
+  it("use-case and final-CTA photos exist and are credited", () => {
+    const photos = [...HOME.useCases.items.map((u) => u.photo), HOME.final.photo]
+    for (const p of photos) {
+      expect(existsSync(pub(p.src)), p.src).toBe(true)
+      expect(p.credit).toContain("Unsplash")
+    }
+  })
+})

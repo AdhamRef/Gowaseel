@@ -652,3 +652,15 @@
     box-shadow: 0 2px 4px rgba(16, 24, 39, 0.04), 0 24px 48px -24px rgba(16, 24, 39, 0.3);
   }
 }
+
+/* Slow "Ken Burns" drift for full-bleed background photos. */
+@media (prefers-reduced-motion: no-preference) {
+  .gw-kenburns {
+    animation: gw-kenburns 24s ease-in-out infinite alternate;
+    transform-origin: 60% 40%;
+  }
+  @keyframes gw-kenburns {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+}

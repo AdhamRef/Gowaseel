@@ -37,8 +37,14 @@ export function FinalCta({ caps, ctaLabel, ctaHref = "/start" }: { caps: PublicC
   const notes = [...(caps.trial ? [f.trial(caps.trialSize)] : []), ...f.reassurance.filter((x) => caps.checkout || !x.includes("فودافون"))]
   return (
     <section aria-labelledby="final-title" className="px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-      <div data-reveal className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-mk-frame bg-mk-ink px-6 py-12 text-center shadow-mk-frame sm:px-12 sm:py-16">
+      <div data-reveal className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-mk-frame bg-mk-ink px-6 py-14 text-center shadow-mk-frame sm:px-12 sm:py-20">
+        {/* Cairo (Unsplash License), darkened under a brand wash so the text stays readable. */}
+        <img src={f.photo.src} alt="" aria-hidden loading="lazy" decoding="async" className="gw-kenburns absolute inset-0 -z-20 h-full w-full object-cover" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-mk-ink via-mk-ink/80 to-[#1d3d8f]/70" />
         <Texture kind="grid-light" mask="center" />
+        <span dir="ltr" className="absolute bottom-2 left-3 text-[0.625rem] text-white/50">
+          {f.photo.credit}
+        </span>
         <h2 id="final-title" className="mx-auto max-w-3xl text-[1.75rem] font-extrabold leading-[1.4] text-white sm:text-4xl sm:leading-[1.35]">
           {f.headline}
         </h2>
