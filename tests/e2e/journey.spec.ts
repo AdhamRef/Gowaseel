@@ -116,7 +116,7 @@ test("§19 journey: marketing agency → restaurants in Giza → paid campaign �
     await expect(page.getByRole("heading", { name: "حملتك جاهزة" })).toBeVisible({ timeout: 120_000 })
     await expect(page.getByText("عايز كام شركة، وإزاي؟")).toBeVisible()
     await expect(page.getByText("إنت بتبيع إيه؟")).toHaveCount(0)
-    await expect(page.getByText("مين الشركات اللي تحب تشتغل معاها؟")).toHaveCount(0)
+    await expect(page.getByText("مين العملاء اللي تحب تشتغل معاهم؟")).toHaveCount(0)
   })
 
   await test.step("8–9 · AI campaign of 25 → exact shortfall → recommended package", async () => {

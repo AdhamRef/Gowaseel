@@ -97,7 +97,7 @@ export function AnalyticsRoot({ pixelId }: { pixelId: string | null }) {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const el = (e.target as Element | null)?.closest?.("[data-cta]")
-      if (!el) return
+      if (!el || el === document.documentElement) return
       track("primary_cta_click", { placement: el.getAttribute("data-cta") ?? "unknown", label: (el.getAttribute("data-cta-label") ?? el.textContent ?? "").trim().slice(0, 60) })
     }
     document.addEventListener("click", onClick, { capture: true })

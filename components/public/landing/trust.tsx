@@ -1,75 +1,81 @@
+import Link from "next/link"
 import type { ReactNode } from "react"
-import { Database, Handshake, Headphones, Infinity as InfinityIcon, ReceiptText, RotateCcw, ShieldCheck } from "lucide-react"
+import { ArrowLeft, Check, Infinity as InfinityIcon, ReceiptText, RotateCcw } from "lucide-react"
 import { HOME } from "@/content/copy"
 import type { PublicCapabilities } from "@/server/public/capabilities"
+import type { SocialProof } from "@/server/public/social-proof"
+import { ContactCard, FounderCard, Testimonials } from "./social-proof"
 
-type Key = keyof typeof HOME.assurance.items
+type Key = keyof typeof HOME.trust.promises
 
 const ICONS: Record<Key, ReactNode> = {
   charge: <ReceiptText />,
   expiry: <InfinityIcon />,
   refund: <RotateCcw />,
-  source: <Database />,
-  own: <Handshake />,
-  support: <Headphones />,
 }
 
 /**
- * Why a first-time buyer can rely on Gomexo: six true commitments (billing,
- * no expiry, refund, data source, you own the outreach, Arabic support) next
- * to a photo of someone calling a client. The hard limits live in the FAQ.
+ * The one dark band: three promises (all true today: billing, no expiry,
+ * refund), a ribbon of facts, then the social-proof stack — founder, direct
+ * contact and customer reviews. Each part renders only with real data
+ * (or labelled placeholders in preview mode).
  */
-export function Trust({ caps }: { caps: PublicCapabilities }) {
-  const t = HOME.assurance
-  const items = (Object.keys(t.items) as Key[]).map((k) => {
-    const it = t.items[k]
-    const body = k === "own" && caps.export ? t.items.own.export : it.body
-    return { k, title: it.title, body }
-  })
+export function Trust({ caps, proof }: { caps: PublicCapabilities; proof: SocialProof }) {
+  const t = HOME.trust
+  const ribbon = [...(caps.sources[0] ? [t.ribbon.source(caps.sources[0])] : []), t.ribbon.dated, t.ribbon.own, t.ribbon.support]
+  const hasPeople = !!(proof.founder || proof.contact)
   return (
-    <section id="trust" aria-labelledby="trust-title" className="gw-cv relative isolate scroll-mt-20 overflow-hidden bg-mk-canvas px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
-        {/* Copy (first in DOM → right side in RTL) */}
-        <div>
-          <div data-reveal>
-            <p className="text-sm font-bold tracking-wide text-mk-plum">{t.eyebrow}</p>
-            <h2 id="trust-title" className="mt-3 text-[1.875rem] font-extrabold leading-[1.35] text-mk-ink sm:text-[2.5rem]">
-              {t.headline}
-            </h2>
-          </div>
-
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2">
-            {items.map((x, i) => (
-              <li key={x.k} data-reveal style={{ ["--reveal-i" as string]: i }} className="gw-hover-lift rounded-3xl border border-mk-line bg-white p-5 shadow-mk-card sm:p-6">
-                <span aria-hidden className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-cta to-mk-plum text-white shadow-[0_10px_22px_-10px_rgba(59,103,214,0.8)] [&_svg]:h-5 [&_svg]:w-5">
-                  {ICONS[x.k]}
-                </span>
-                <h3 className="mt-4 font-bold text-mk-ink">{x.title}</h3>
-                <p className="mt-1.5 text-sm leading-7 text-mk-body">{x.body}</p>
-              </li>
-            ))}
-          </ul>
-
-          <p className="mt-6 flex items-start gap-2 text-sm leading-6 text-mk-muted">
-            <Database className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            {caps.sources.length ? t.source(caps.sources.join(" و")) : t.sourceFallback}
+    <section id="trust" data-header-dark aria-labelledby="trust-title" className="gw-cv relative isolate scroll-mt-20 overflow-hidden bg-[#081333] px-4 py-20 text-white sm:px-6 lg:px-8 lg:py-28">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(59,103,214,0.35),transparent_70%)]" />
+      <div aria-hidden className="mk-grid-light mk-mask-top absolute inset-0 -z-10 opacity-70" />
+      <div className="mx-auto max-w-6xl">
+        <div data-reveal className="mx-auto mb-12 max-w-3xl text-center sm:mb-14">
+          <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-white/85 ring-1 ring-inset ring-white/15 sm:text-sm">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-mk-pink" /> {t.eyebrow}
           </p>
+          <h2 id="trust-title" className="text-balance text-[1.75rem] font-extrabold leading-[1.4] sm:text-4xl sm:leading-[1.35] lg:text-[2.5rem]">
+            {t.headline}
+          </h2>
         </div>
 
-        {/* Photo (free-licence stock, illustration only) */}
-        <figure data-reveal style={{ ["--reveal-i" as string]: 1 }} className="relative order-first mx-auto w-full max-w-md lg:order-none lg:max-w-none">
-          <div aria-hidden className="absolute -inset-4 -z-10 -rotate-3 rounded-[2.25rem] bg-gradient-to-br from-cta/25 to-mk-pink/25" />
-          <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-[0_40px_80px_-40px_rgba(16,24,39,0.55)] lg:aspect-[4/5]">
-            <img src={t.photo.src} alt={t.photo.alt} loading="lazy" decoding="async" className="gw-kenburns h-full w-full object-cover object-[30%_center]" />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-            <span dir="ltr" className="absolute bottom-3 left-4 text-[0.625rem] text-white/70">
-              {t.photo.credit}
-            </span>
+        <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
+          {(Object.keys(t.promises) as Key[]).map((k, i) => {
+            const p = t.promises[k]
+            return (
+              <li key={k} data-reveal style={{ ["--reveal-i" as string]: i }} className="rounded-[1.5rem] bg-gradient-to-b from-white/20 to-white/[0.04] p-px">
+                <div className="flex h-full flex-col rounded-[calc(1.5rem-1px)] bg-[#0d1b45] p-6 sm:p-7">
+                  <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cta to-mk-pink text-white shadow-[0_12px_28px_-12px_rgba(22,211,202,0.7)] [&_svg]:h-6 [&_svg]:w-6">
+                    {ICONS[k]}
+                  </span>
+                  <h3 className="mt-5 text-lg font-bold">{p.title}</h3>
+                  <p className="mt-1.5 text-[0.9375rem] leading-7 text-white/65">{p.body}</p>
+                  {"link" in p ? (
+                    <Link href="/refund-policy" className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-[#8fb0ff] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                      {p.link} <ArrowLeft className="h-4 w-4" aria-hidden />
+                    </Link>
+                  ) : null}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+
+        <ul data-reveal className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-sm text-white/70">
+          {ribbon.map((x) => (
+            <li key={x} className="flex items-center gap-1.5">
+              <Check className="h-4 w-4 text-mk-pink" strokeWidth={3} aria-hidden /> {x}
+            </li>
+          ))}
+        </ul>
+
+        {hasPeople ? (
+          <div className={`mt-16 grid gap-5 sm:mt-20 ${proof.founder && proof.contact ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" : "mx-auto max-w-3xl"}`}>
+            {proof.founder ? <FounderCard f={proof.founder} /> : null}
+            {proof.contact ? <ContactCard c={proof.contact} /> : null}
           </div>
-          <figcaption className="animate-float absolute -bottom-5 right-4 flex items-center gap-2.5 rounded-2xl border border-white/70 bg-white/95 px-4 py-3 text-sm font-bold text-mk-ink shadow-mk-frame backdrop-blur sm:right-6">
-            <ShieldCheck className="h-5 w-5 text-emerald-600" aria-hidden /> {t.badge}
-          </figcaption>
-        </figure>
+        ) : null}
+
+        <Testimonials items={proof.reviews} />
       </div>
     </section>
   )

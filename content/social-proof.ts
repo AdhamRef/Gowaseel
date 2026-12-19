@@ -47,18 +47,41 @@ export interface Testimonial {
 /** Partner logos (shown as a strip under the hero once there is at least one). */
 export const PARTNERS: Partner[] = []
 
-/** Client reviews (shown before pricing once there is at least one). */
+/**
+ * Client reviews added by hand (e.g. a WhatsApp voice note you received).
+ * Reviews customers leave in the app are approved in /admin/reviews and are
+ * added to these automatically (server/reviews/public.ts).
+ */
 export const TESTIMONIALS: Testimonial[] = []
+
+/**
+ * The founder card in the landing trust band. Your name comes from
+ * BUSINESS.ownerName (content/business.ts). The card shows only when
+ * `enabled` is true AND ownerName is filled — so the promise in the quote is
+ * yours to approve. Photo: square, under /public, e.g. "/social-proof/founder.webp".
+ */
+export const FOUNDER: { enabled: boolean; photo?: string; quote: string; audio?: { src: string; transcript: string } } = {
+  enabled: false,
+  quote: "بنيت جوميكسو عشان توصل لعملاء جداد من غير تدوير. عندك سؤال؟ ابعتلي وهرد عليك بنفسي.",
+}
 
 /** Section copy. */
 export const SOCIAL_PROOF_COPY = {
-  partners: "شركات بتشتغل معانا",
+  partners: "بيشتغلوا مع جوميكسو",
   reviews: {
     eyebrow: "من عملاء جوميكسو",
     headline: "اسمع منهم بنفسك.",
-    lead: "كلام عملاء حقيقيين، بأصواتهم وبإذنهم.",
     play: "شغّل الرسالة الصوتية",
     pause: "وقّف",
     transcript: "اقرا اللي اتقال",
+    /** Only reviews left in the app by a paying customer carry this badge. */
+    verified: "اشترى باقة",
+    stars: (n: number) => `${n} من 5`,
+  },
+  founder: { role: "مؤسس جوميكسو", cta: "كلّمني" },
+  contact: { title: "كلّمنا مباشرة", whatsapp: "واتساب", email: "إيميل", hours: "مواعيد الرد" },
+  preview: {
+    tag: "تجريبي",
+    banner: "وضع المعاينة: البيانات دي تجريبية ومش بتظهر للزوار.",
   },
 }

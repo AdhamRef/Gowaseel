@@ -68,3 +68,12 @@ describe("A/B variants", () => {
     expect(Object.keys(COPY.CTA_VARIANTS)).toEqual(["A", "B"])
   })
 })
+
+describe("landing capability numbers", () => {
+  it("«+150 نوع نشاط · 27 محافظة» stay true to the taxonomy", async () => {
+    const { CATEGORIES } = await import("@/server/taxonomy/categories")
+    const { GOVERNORATES } = await import("@/server/taxonomy/geo")
+    expect(CATEGORIES.length).toBeGreaterThanOrEqual(150)
+    expect(GOVERNORATES.length).toBe(27)
+  })
+})

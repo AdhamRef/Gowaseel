@@ -1,18 +1,18 @@
 /**
  * In-house A/B experiments (decision D8) — pure, used by the middleware
  * (assignment), server pages (render the variant) and the tracker (`variants`
- * on every event). One first-party cookie, `gw_exp`, e.g. "headline:A|ctaCopy:B".
+ * on every event). One first-party cookie, `gw_exp`, e.g. "heroV3:A|ctaV3:B".
  * Winners are judged on APPROVED paid conversions, never clicks alone.
  *
- * Dec 2026 CRO pass: the old `hero` / `cta` tests were retired and replaced by
- * `headline` / `ctaCopy` (new copy in both arms), so old and new data never mix.
+ * Each copy rewrite retires the old keys so old and new data never mix:
+ * `hero`/`cta` (Oct 2026) → `headline`/`ctaCopy` (Dec 18) → `heroV3`/`ctaV3` (Dec 19, landing v3).
  * Old cookie entries are ignored by parseVariants; old events keep their raw key.
  */
 export const EXPERIMENTS = {
-  /** Experiment A — hero headline: outcome-led (A) vs mechanism-led (B) (HERO_VARIANTS). */
-  headline: ["A", "B"],
+  /** Experiment A — hero headline: outcome-led (A) vs control-led (B) (HERO_VARIANTS). */
+  heroV3: ["A", "B"],
   /** Experiment B — primary CTA wording (CTA_VARIANTS). */
-  ctaCopy: ["A", "B"],
+  ctaV3: ["A", "B"],
   /**
    * Experiment C — primary button colour: A = trust blue (#3B67D6),
    * B = deep green (#0E837D, "go"/growth, stands out from the blue links).
@@ -23,8 +23,8 @@ export const EXPERIMENTS = {
 
 /** Admin labels (funnel report). */
 export const EXPERIMENT_LABELS: Record<keyof typeof EXPERIMENTS, string> = {
-  headline: "A — العنوان (ديسمبر 2026)",
-  ctaCopy: "B — كلام الزرار (ديسمبر 2026)",
+  heroV3: "A — العنوان (ديسمبر 2026 v3)",
+  ctaV3: "B — كلام الزرار (ديسمبر 2026 v3)",
   color: "C — لون الزرار",
 }
 

@@ -19,7 +19,7 @@ const appFont = Cairo({
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { default: "جوميكسو | اعرف مين تبدأ معاهم البيع", template: "%s | جوميكسو" },
-  description: "قولنا بتبيع إيه ومين عايز تستهدف، وجوميكسو يساعدك تلاقي شركات مناسبة في مصر، يجمع بيانات التواصل المتاحة، ويجهّز فكرة تبدأ بيها الكلام مع كل شركة.",
+  description: "قولنا بتبيع إيه ولمين، وجوميكسو يجمعلك عملاء محتملين في مصر ببيانات التواصل المتاحة، في حملة واحدة منظمة.",
   openGraph: { type: "website", locale: "ar_EG", siteName: "جوميكسو" },
   icons: { icon: "/GWLogo.png", apple: "/GWLogo.png" },
 }

@@ -103,6 +103,7 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     title: "المحتوى والتسعير",
     items: [
+      { href: "/admin/reviews", label: "تقييمات العملاء", icon: Star },
     ],
   },
   {

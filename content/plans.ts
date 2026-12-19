@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  GomeXo pricing — THE ONLY PLACE TO CHANGE PLANS AND PRICES
+ *  جوميكسو pricing — THE ONLY PLACE TO CHANGE PLANS AND PRICES
  * ============================================================
  * Edit this file and redeploy. Checkout, the pricing page, the homepage,
  * the dashboard and payment approval all read these plans.
@@ -39,31 +39,40 @@ export interface Plan {
   highlighted: boolean
   /** Small pill on the highlighted card. */
   badge?: string
-  /** The first feature line is built from the quantities; these follow it. */
   /** Header above the feature list, e.g. «كل مميزات الباقة الأساسية، وكمان:». */
   includes?: string
-  features: string[]
+  /**
+   * The first feature line is built from the quantities; these follow it.
+   * `{ text, needs: "export" }` lines show only while Excel export is live.
+   */
+  features: (string | { text: string; needs: "export" })[]
   /** Button text: short and action-first (2–3 words). {n} is replaced with the plan's current quantity if you use it. */
-  cta: { label: string; style: "primary" | "secondary" }
+  /** `afterOffer`: label once the launch offer has ended (OFFER.endsAt). */
+  cta: { label: string; afterOffer?: string; style: "primary" | "secondary" }
 }
 
 /** Launch offer. Set `active: false` (or let `endsAt` pass) to end it. */
-/** Reassurance line under every button ({days} = refund window from REFUND_TERMS). */
-export const CTA_NOTE = (days: string) => `دفعة واحدة · من غير اشتراك · استرجاع كامل خلال ${days} يوم`
+/** Reassurance line under every button (the refund window itself is in GUARANTEE and /refund-policy). */
+export const CTA_NOTE = "دفعة واحدة · من غير اشتراك · استرجاع كامل لو ما استخدمتش الرصيد"
 
 export const OFFER = {
   active: true,
   /** End of the offer (Cairo time is UTC+2/+3): after it, plans show their regular quantities. */
   endsAt: "2027-01-07T21:59:00Z",
-  /** After «1000 عميل محتمل بدل 500» on the first feature line. True only because endsAt is a real date. */
-  samePrice: "بنفس السعر لفترة محدودة",
+  /** After «1000 عميل بدل 500» on the first feature line: names the real end date (Cairo time). */
+  samePrice: () => `بنفس السعر لحد ${offerEndLabel()}`,
+}
+
+/** «7 يناير»: the offer end date in Cairo time, Western digits (same on server and client). */
+export function offerEndLabel(): string {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date(OFFER.endsAt))
 }
 
 export const PLANS: Plan[] = [
   {
     key: "basic",
     name: "الباقة الأساسية",
-    tagline: "الانطلاقة المثالية لتجربة GomeXo.",
+    tagline: "الانطلاقة المثالية لتجربة جوميكسو.",
     priceEgp: 399,
     regularCompanies: 200,
     offerCompanies: 500,
@@ -74,7 +83,7 @@ export const PLANS: Plan[] = [
     replacementGuarantee: false,
     prioritySupport: false,
     highlighted: false,
-    features: ["الاسم والعنوان المتاح ورابط الموقع على الخريطة", "ملف Excel / CSV جاهز للشغل على طول", "لوحة تحكم GomeXo لإدارة وتنظيم العملاء"],
+    features: ["الاسم والعنوان المتاح", { text: "ملف Excel / CSV جاهز للشغل على طول، ومعاه رابط كل عميل على الخريطة", needs: "export" }, "لوحة تحكم جوميكسو لإدارة وتنظيم العملاء"],
     cta: { label: "ابدأ دلوقتي", style: "secondary" },
   },
   {
@@ -94,10 +103,10 @@ export const PLANS: Plan[] = [
     badge: "بننصح بيها",
     includes: "كل مميزات الباقة الأساسية، وكمان:",
     features: [
-      "وصول لمكتبة GomeXo الحية: عملاء بيزيدوا مع كل حملة، تدوّر وتفلتر فيها (بيتفعّل لحسابك من فريقنا)",
-      "ضمان استبدال لأي رقم مش شغال، بتطلبه من صفحة التواصل",
+      "وصول لمكتبة جوميكسو الحية: عملاء بيزيدوا مع كل حملة، تدوّر وتفلتر فيها (بيتفعّل لحسابك من فريقنا)",
+      "استبدال أي رقم يطلع مش شغال بعميل في رصيدك، بطلب من صفحة التواصل",
     ],
-    cta: { label: "احجز العرض", style: "primary" },
+    cta: { label: "احجز العرض", afterOffer: "اختار باقة النمو", style: "primary" },
   },
   {
     key: "scale",
@@ -115,7 +124,7 @@ export const PLANS: Plan[] = [
     highlighted: false,
     includes: "كل مميزات الباقات السابقة، وكمان:",
     features: [
-      "وصول كامل لمكتبة GomeXo الحية بكل الفلاتر (بيتفعّل لحسابك من فريقنا)",
+      "وصول كامل لمكتبة جوميكسو الحية بكل الفلاتر (بيتفعّل لحسابك من فريقنا)",
       "رصيد يكفي تستهدف مناطق و مجالات مختلفة",
       "دعم فني بأولوية",
     ],
@@ -134,12 +143,12 @@ export const BILLING_NOTE = {
   body: "بتدفع بس على العملاء المؤهلين اللي بيوصلوك — المكرر والناقص مش بيتحسب، واللي ماتستخدمش بيفضل في رصيدك ومش بينتهي.",
 }
 
-/** «ماذا تحصل في مكتبة GomeXo الحية؟» strip under the cards. */
+/** «ماذا تحصل في مكتبة جوميكسو الحية؟» strip under the cards. */
 export const LIBRARY_STRIP = {
-  title: "إيه اللي بتاخده في مكتبة GomeXo الحية؟",
+  title: "إيه اللي بتاخده في مكتبة جوميكسو الحية؟",
   items: [
     { icon: "search", title: "بحث وفلترة في أي وقت", body: "دوّر بنوع النشاط والمحافظة والمدينة، ولاقي فرص جديدة غير قايمتك الأساسية." },
-    { icon: "growth", title: "مكتبة بتكبر كل يوم", body: "كل حملة على GomeXo بتضيف عملاء جداد للمكتبة، فاختياراتك بتزيد مع الوقت." },
+    { icon: "growth", title: "مكتبة بتكبر كل يوم", body: "كل حملة على جوميكسو بتضيف عملاء جداد للمكتبة، فاختياراتك بتزيد مع الوقت." },
     { icon: "contacts", title: "خد العميل ببيانات التواصل", body: "اختار العملاء اللي يناسبوك، ويتضافوا لحسابك ببيانات التواصل المتاحة وتصدّرها Excel." },
   ],
 }
@@ -160,7 +169,7 @@ export const TRUST = {
 
 /** Money-back badge. The number of days comes from REFUND_TERMS (content/business.ts) so the badge always matches the refund policy. */
 export const GUARANTEE = {
-  title: (days: string) => `ضمان استرجاع كامل خلال ${days} يوم`,
+  title: (days: string) => `استرجاع كامل في أول ${days} يوم`,
   body: "لو ما استخدمتش أي رصيد من باقتك، فلوسك بترجعلك كاملة. التفاصيل في سياسة الاسترجاع.",
 }
 
@@ -168,18 +177,18 @@ export const GUARANTEE = {
 export const PLAN_FAQ = [
   {
     id: "library",
-    q: "إيه هي مكتبة GomeXo الحية؟",
-    a: "مكتبة عملاء بتتجمع وبتكبر مع كل حملة على GomeXo. مع باقة النمو بتدوّر فيها بالاسم والنوع والمحافظة، ومع باقة التوسع بتاخد كل الفلاتر. أي عميل تاخده من المكتبة بيتضاف لحسابك ببيانات التواصل المتاحة.",
+    q: "إيه هي مكتبة جوميكسو الحية؟",
+    a: "مكتبة عملاء بتتجمع وبتكبر مع كل حملة على جوميكسو. مع باقة النمو بتدوّر فيها بالاسم والنوع والمحافظة، ومع باقة التوسع بتاخد كل الفلاتر. أي عميل تاخده من المكتبة بيتضاف لحسابك ببيانات التواصل المتاحة.",
   },
   {
     id: "replacement",
-    q: "إزاي ضمان استبدال الأرقام بيشتغل؟",
+    q: "إزاي استبدال الأرقام اللي مش شغالة بيتم؟",
     a: "لو رقم عميل اتسلملك طلع مش شغال، ابعتلنا من صفحة التواصل (موضوع «استبدال رقم مش شغال») اسم الحملة والعميل. بنراجعه، ولو طلع فعلًا مش شغال بنرجّعلك عميل في رصيدك.",
   },
   {
     id: "offer",
     q: "إيه اللي بيحصل لما العرض يخلص؟",
-    a: "اللي اشترى قبل نهاية العرض بياخد الكمية المضاعفة كاملة، والرصيد مالوش تاريخ انتهاء. بعد نهاية العرض الباقات بترجع لكميتها العادية بنفس السعر.",
+    a: "اللي اشترى قبل نهاية العرض بياخد كمية العرض كاملة، والرصيد مالوش تاريخ انتهاء. بعد نهاية العرض الباقات بترجع لكميتها العادية بنفس السعر.",
   },
 ]
 

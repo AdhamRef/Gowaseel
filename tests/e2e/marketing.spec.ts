@@ -56,7 +56,8 @@ test("one journey: every primary CTA opens the campaign builder, no second build
     if (p.startsWith("/api/")) api.push(p)
   })
   await page.goto("/")
-  const hrefs = await page.locator("a[data-cta]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))
+  // Primary actions only: audience cards open their /for page, the founder card opens a chat.
+  const hrefs = await page.locator("a[data-cta]:not([data-cta=audience]):not([data-cta=founder])").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))
   expect(hrefs.length).toBeGreaterThanOrEqual(4)
   for (const h of hrefs) expect(h, h).toMatch(/^\/start(\?|$)/)
   await expect(page.locator("#try")).toHaveCount(0)

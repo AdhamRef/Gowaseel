@@ -20,6 +20,7 @@ import { FilterChips, FilterMenu, GridLoading, GridPager, RowSearch, type Tri, t
 import { WorkspaceHeader, WorkspaceToolbar } from "@/components/dashboard-app/workspace"
 import { CampaignStages } from "@/components/dashboard-app/next-step"
 import { PreviewUpgrade, ResultsTips } from "@/components/dashboard-app/results-guidance"
+import { ReviewRequest } from "@/components/dashboard-app/review-request"
 import { campaignStage } from "@/server/dashboard/state"
 import { DASHBOARD, EMPTY } from "@/content/copy"
 
@@ -268,6 +269,7 @@ export default function TablePage() {
         <p className="border-b border-border bg-[#F7F9FC] px-4 py-2 text-xs leading-5 text-[#2B4FB5] lg:px-5">في شركات معاينة: بيانات التواصل مخفية جزئيًا. افتح أي شركة بكريدت عشان تشوفها كاملة وتقدر تصدّرها.</p>
       ) : null}
       {j && !active && !aiRunning && data && data.total > 0 && !filtered ? <ResultsTips /> : null}
+      {j && j.mode === "PAID" && !active && !isDemo && delivered > 0 ? <ReviewRequest /> : null}
       {errText ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f3dfb6] bg-[#fefaf0] px-4 py-2 text-xs leading-5 text-[#6e4709] lg:px-5">
           <span>{errText}</span>

@@ -24,7 +24,7 @@ const COLUMNS = [
   {
     title: "حسب نشاطك",
     label: "صفحات حسب نوع النشاط",
-    links: LANDING_INDUSTRIES.map((i) => ({ href: `/for/${i.slug}`, label: i.seller })),
+    links: LANDING_INDUSTRIES.map((i) => ({ href: `/for/${i.slug}`, label: i.label ?? i.seller })),
   },
   {
     title: "أكتر",
@@ -58,7 +58,7 @@ export function SiteFooter() {
         <div>
           <Logo size="sm" />
           <p className="mt-4 max-w-xs text-sm leading-7 text-muted-foreground">
-            {BRAND.ar} بيساعدك تلاقي عملاء مناسبين لخدمتك ببيانات التواصل المتاحة، في حملة منظمة. {POLICY.noBulkSend}
+            {BRAND.ar} بيساعدك تلاقي عملاء مناسبين لشغلك ببيانات التواصل المتاحة، في حملة واحدة منظمة، وإنت اللي بتكلمهم بطريقتك.
           </p>
           <Link href={HOME.nav.ctaHref} data-cta="footer" className={`mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-cta px-6 text-white transition-colors hover:bg-cta-hover text-[0.9375rem] font-bold ${focusRing}`}>
             {HOME.nav.cta}

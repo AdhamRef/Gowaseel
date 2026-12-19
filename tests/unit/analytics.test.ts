@@ -51,24 +51,24 @@ describe("consent + attribution helpers", () => {
 
 describe("A/B experiments", () => {
   it("parses only known experiments and arms", () => {
-    expect(parseVariants("headline:B|ctaCopy:A")).toEqual({ headline: "B", ctaCopy: "A" })
-    expect(parseVariants("headline:Z|evil:A|ctaCopy:B")).toEqual({ ctaCopy: "B" })
+    expect(parseVariants("heroV3:B|ctaV3:A")).toEqual({ heroV3: "B", ctaV3: "A" })
+    expect(parseVariants("heroV3:Z|evil:A|ctaV3:B")).toEqual({ ctaV3: "B" })
     // Retired Oct–Nov 2026 tests (hero/cta) are ignored, so those visitors get fresh arms.
     expect(parseVariants("hero:B|cta:A")).toEqual({})
     expect(parseVariants(undefined)).toEqual({})
   })
   it("keeps existing assignments and fills missing ones", () => {
-    expect(assignVariants({ headline: "B", ctaCopy: "A", color: "B" })).toEqual({ variants: { headline: "B", ctaCopy: "A", color: "B" }, changed: false })
-    const r = assignVariants({ headline: "B" }, () => 0.99)
-    expect(r).toEqual({ variants: { headline: "B", ctaCopy: "B", color: "B" }, changed: true })
-    expect(serializeVariants(r.variants)).toBe("headline:B|ctaCopy:B|color:B")
-    expect(assignVariants({}, () => 0).variants).toEqual({ headline: "A", ctaCopy: "A", color: "A" })
+    expect(assignVariants({ heroV3: "B", ctaV3: "A", color: "B" })).toEqual({ variants: { heroV3: "B", ctaV3: "A", color: "B" }, changed: false })
+    const r = assignVariants({ heroV3: "B" }, () => 0.99)
+    expect(r).toEqual({ variants: { heroV3: "B", ctaV3: "B", color: "B" }, changed: true })
+    expect(serializeVariants(r.variants)).toBe("heroV3:B|ctaV3:B|color:B")
+    expect(assignVariants({}, () => 0).variants).toEqual({ heroV3: "A", ctaV3: "A", color: "A" })
     // Visitors from before the colour test keep their arms and only get the new one.
-    expect(assignVariants({ headline: "A", ctaCopy: "B" }, () => 0).variants).toEqual({ headline: "A", ctaCopy: "B", color: "A" })
+    expect(assignVariants({ heroV3: "A", ctaV3: "B" }, () => 0).variants).toEqual({ heroV3: "A", ctaV3: "B", color: "A" })
   })
   it("assignment is roughly uniform", () => {
     let b = 0
-    for (let i = 0; i < 4000; i++) if (assignVariants({}).variants.headline === "B") b++
+    for (let i = 0; i < 4000; i++) if (assignVariants({}).variants.heroV3 === "B") b++
     expect(b).toBeGreaterThan(1700)
     expect(b).toBeLessThan(2300)
   })
@@ -184,8 +184,8 @@ describe("funnel query", () => {
     const q = parseFunnelQuery(new URLSearchParams(""), new Date("2026-10-22T15:00:00Z"))
     expect(q.from.toISOString()).toBe("2026-09-23T00:00:00.000Z")
     expect(q.to.toISOString()).toBe("2026-10-23T00:00:00.000Z")
-    const f = parseFunnelQuery(new URLSearchParams("from=2026-10-01&to=2026-10-02&source=facebook&exp=headline:B"))
-    expect(f).toMatchObject({ source: "facebook", experiment: { key: "headline", variant: "B" } })
+    const f = parseFunnelQuery(new URLSearchParams("from=2026-10-01&to=2026-10-02&source=facebook&exp=heroV3:B"))
+    expect(f).toMatchObject({ source: "facebook", experiment: { key: "heroV3", variant: "B" } })
     expect(f.to.toISOString()).toBe("2026-10-03T00:00:00.000Z")
     expect(parseFunnelQuery(new URLSearchParams("exp=evil:A")).experiment).toBeNull()
   })

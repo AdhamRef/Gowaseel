@@ -24,10 +24,15 @@ export interface IndustryExample {
 
 export interface Industry {
   slug: string
-  /** Seller label used in onboarding chips and page titles. */
+  /** Seller label used in onboarding chips (the funnel stores it as the industry). */
   seller: string
+  /** Public label for the footer and /for page titles (landing pages only; no «شركة»). */
+  label?: string
   icon: "megaphone" | "camera" | "code" | "package" | "sparkles" | "briefcase"
-  /** Landing page (ad message match). */
+  /** Landing page hero (v3): short lead + accent line, no sample clients. */
+  heroLead?: string
+  heroAccent?: string
+  /** Landing page (ad message match; meta titles). */
   headline: string
   subheadline: string
   /** Versions without AI claims, used while AI analyses are unavailable. */
@@ -43,6 +48,9 @@ export interface Industry {
 export const INDUSTRIES: Industry[] = [
   {
     slug: "marketing-agencies",
+    label: "وكالات التسويق والإعلان",
+    heroLead: "لوكالات التسويق والإعلان:",
+    heroAccent: "عملاء جداد لخدماتك في أي محافظة.",
     seller: "شركة تسويق",
     icon: "megaphone",
     headline: "لوكالات التسويق: اعرف مين ممكن تعرض عليه خدماتك، وتبدأ الكلام بإيه.",
@@ -71,6 +79,9 @@ export const INDUSTRIES: Industry[] = [
   },
   {
     slug: "cctv-security",
+    label: "كاميرات المراقبة والأمن",
+    heroLead: "لكاميرات المراقبة والأمن:",
+    heroAccent: "عملاء جداد لحلولك في أي محافظة.",
     seller: "شركة كاميرات مراقبة",
     icon: "camera",
     headline: "لموزعي كاميرات المراقبة: لاقي محلات ومخازن ومصانع في منطقتك، وابدأ بعرض مناسب لكل نشاط.",
@@ -99,6 +110,9 @@ export const INDUSTRIES: Industry[] = [
   },
   {
     slug: "software-companies",
+    label: "البرمجة والمواقع والتطبيقات",
+    heroLead: "للبرمجة والمواقع والتطبيقات:",
+    heroAccent: "عملاء جداد لحلولك الرقمية.",
     seller: "شركة برمجيات",
     icon: "code",
     headline: "لمطوري البرمجيات: اكتشف أنشطة ممكن تستفيد من حلولك الرقمية، وجهّز أول رسالة بسرعة.",
@@ -127,6 +141,9 @@ export const INDUSTRIES: Industry[] = [
   },
   {
     slug: "b2b-suppliers",
+    label: "الموردين والموزعين",
+    heroLead: "للموردين والموزعين:",
+    heroAccent: "عملاء جداد في منطقة توزيعك.",
     seller: "مورد منتجات للشركات",
     icon: "package",
     headline: "للموردين والموزعين: حدد القطاع والمنطقة، واجمع جهات تبدأ معاها البيع.",

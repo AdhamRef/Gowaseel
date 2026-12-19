@@ -61,7 +61,7 @@ export default async function PricingPage() {
   const sellsReplacement = PLANS.some((p) => p.replacementGuarantee)
   const units = [
     ...PRICING.unitsExplained.filter((u) => (u.key === "ai" || u.key === "research" ? caps.ai : u.key === "export" ? caps.export : true)),
-    ...(sellsLibrary ? [{ key: "library", title: "مكتبة GomeXo الحية", body: PLAN_FAQ[0].a }] : []),
+    ...(sellsLibrary ? [{ key: "library", title: "مكتبة جوميكسو الحية", body: PLAN_FAQ[0].a }] : []),
   ]
 
   const rules: { label: string; cost: string; tone: "charge" | "free" | "back" }[] = [

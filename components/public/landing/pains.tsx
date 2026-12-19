@@ -1,76 +1,81 @@
-import { ArrowDown, Check, Clock, FileWarning, PhoneOff, Repeat, X } from "lucide-react"
-import type { ReactNode } from "react"
+import { Fragment } from "react"
+import { ArrowLeft, Check, Sparkles } from "lucide-react"
 import { HOME } from "@/content/copy"
-import { MkHeading } from "./ui"
+import { MkHeading, MkSection } from "./ui"
 
-const PAIN_ICONS: ReactNode[] = [<Clock key="c" />, <FileWarning key="f" />, <PhoneOff key="p" />, <Repeat key="r" />]
-
-/** Endless strip of business types a campaign can target, right under the hero. */
-export function TargetsStrip() {
-  const t = HOME.targets
-  const items = [...t.items, ...t.items]
+function CheckTile() {
   return (
-    <div className="relative border-y border-mk-line bg-white py-5">
-      <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
-        <p className="hidden shrink-0 text-sm font-bold text-mk-muted md:block">{t.label}</p>
-        <p className="sr-only md:hidden">{t.label}</p>
-        <div className="gw-marquee-mask min-w-0 flex-1 overflow-hidden">
-          <ul className="gw-marquee flex w-max items-center gap-3" style={{ ["--marquee-s" as string]: "50s" }}>
-            {items.map((x, i) => (
-              <li
-                key={`${x}-${i}`}
-                aria-hidden={i >= t.items.length || undefined}
-                className="whitespace-nowrap rounded-full border border-mk-line bg-mk-canvas px-4 py-2 text-sm font-semibold text-mk-ink"
-              >
-                {x}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
+    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-mk-tint text-mk-pink-ink ring-1 ring-inset ring-mk-pink/25">
+      <Check className="h-4 w-4" strokeWidth={3} />
+    </span>
   )
 }
 
-/** Pain → cure: what selling to businesses looks like by hand, and what changes with Gomexo. */
-export function Pains() {
-  const p = HOME.pains
+/**
+ * The shift: the old way (small, gray, struck through like a receipt line, no
+ * icons, no red) next to the Gomexo way (big, bold, on an elevated white panel
+ * that carries about three times the visual weight). Desktop is one CSS grid so
+ * each pair shares a row; phones get one card with the pairs stacked.
+ */
+export function Shift() {
+  const s = HOME.shift
   return (
-    <section aria-labelledby="pains-title" className="gw-cv relative isolate overflow-hidden bg-mk-canvas px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-      <div aria-hidden className="absolute -right-40 -top-40 -z-10 h-[30rem] w-[30rem] rounded-full bg-rose-200/30 blur-3xl" />
-      <div aria-hidden className="absolute -bottom-40 -left-40 -z-10 h-[30rem] w-[30rem] rounded-full bg-emerald-200/30 blur-3xl" />
-      <div className="mx-auto max-w-6xl">
-        <MkHeading id="pains-title" eyebrow={p.eyebrow} title={p.headline} lead={p.lead} />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:gap-6">
-          {p.items.map((x, i) => (
-            <li key={x.pain} data-reveal style={{ ["--reveal-i" as string]: i }} className="gw-hover-lift overflow-hidden rounded-3xl border border-mk-line bg-white shadow-mk-card">
-              <div className="flex gap-4 bg-gradient-to-l from-rose-50 to-white p-6 sm:p-7">
-                <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 [&_svg]:h-5 [&_svg]:w-5">
-                  {PAIN_ICONS[i]}
-                </span>
-                <div>
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-rose-600">
-                    <X className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> {p.before}
-                  </p>
-                  <p className="mt-1.5 text-[0.9375rem] leading-7 text-mk-body">{x.pain}</p>
-                </div>
-              </div>
-              <div className="relative flex gap-4 border-t border-dashed border-mk-line p-6 sm:p-7">
-                <span aria-hidden className="absolute -top-3.5 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-mk-line bg-white text-mk-muted">
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </span>
-                <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-[0_10px_20px_-10px_rgba(16,185,129,0.9)]">
-                  <Check className="h-5 w-5" strokeWidth={3} />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-emerald-700">{p.after}</p>
-                  <p className="mt-1.5 text-base font-bold leading-7 text-mk-ink">{x.cure}</p>
-                </div>
-              </div>
+    <MkSection id="shift" labelledBy="shift-title" tone="canvas">
+      <MkHeading id="shift-title" eyebrow={s.eyebrow} title={s.headline} />
+
+      {/* Desktop */}
+      <div className="relative mx-auto hidden lg:grid lg:grid-cols-[0.6fr_2.5rem_1.4fr]">
+        {/* The elevated "now" panel spans the whole column; cells sit above it. */}
+        <div aria-hidden className="col-start-3 row-span-5 row-start-1 rounded-[1.75rem] bg-white shadow-[0_40px_80px_-40px_rgba(16,24,39,0.35)] ring-1 ring-mk-line" />
+        <p className="relative z-10 col-start-1 row-start-1 self-end pb-5 text-sm font-semibold text-mk-muted">{s.old}</p>
+        <p className="relative z-10 col-start-3 row-start-1 px-10 pb-5 pt-9">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-mk-plum px-3.5 py-1 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(59,103,214,0.9)]">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden /> {s.now}
+          </span>
+        </p>
+        {s.rows.map((r, i) => (
+          <Fragment key={r.now}>
+            <p data-reveal style={{ gridRow: i + 2, ["--reveal-i" as string]: i }} className="relative z-10 col-start-1 flex items-center border-t border-mk-line py-7 text-sm text-mk-muted">
+              <s className="gw-strike">{r.old}</s>
+            </p>
+            <span aria-hidden style={{ gridRow: i + 2 }} className="relative z-10 col-start-2 flex items-center justify-center text-mk-line">
+              <ArrowLeft className="h-4 w-4" />
+            </span>
+            <p
+              data-reveal
+              style={{ gridRow: i + 2, ["--reveal-i" as string]: i }}
+              className={`relative z-10 col-start-3 mx-10 flex items-center gap-4 py-7 text-lg font-bold leading-8 text-mk-ink ${i ? "border-t border-mk-line/70" : ""} ${i === s.rows.length - 1 ? "pb-10" : ""}`}
+            >
+              <CheckTile /> <span className="text-pretty">{r.now}</span>
+            </p>
+          </Fragment>
+        ))}
+      </div>
+
+      {/* Phones and tablets */}
+      <div className="mx-auto max-w-xl rounded-[1.5rem] bg-white p-5 shadow-[0_30px_60px_-35px_rgba(16,24,39,0.35)] ring-1 ring-mk-line sm:p-7 lg:hidden">
+        <p className="flex items-center gap-2.5 text-xs font-semibold text-mk-muted">
+          {s.old}
+          <ArrowLeft className="h-3.5 w-3.5 text-mk-line" aria-hidden />
+          <span className="inline-flex items-center gap-1 rounded-full bg-mk-plum px-2.5 py-0.5 font-bold text-white">
+            <Sparkles className="h-3 w-3" aria-hidden /> {s.now}
+          </span>
+        </p>
+        <ul className="mt-3 divide-y divide-mk-line">
+          {s.rows.map((r, i) => (
+            <li key={r.now} data-reveal style={{ ["--reveal-i" as string]: i }} className="py-4">
+              <s className="gw-strike text-sm text-mk-muted">{r.old}</s>
+              <p className="mt-2 flex items-start gap-3 text-base font-bold leading-7 text-mk-ink">
+                <CheckTile /> <span className="text-pretty">{r.now}</span>
+              </p>
             </li>
           ))}
         </ul>
       </div>
-    </section>
+
+      <p data-reveal className="mx-auto mt-10 flex w-fit items-center gap-2 rounded-full bg-mk-ink px-5 py-2.5 text-sm font-bold text-white shadow-[0_14px_30px_-16px_rgba(16,24,39,0.8)]">
+        <Sparkles className="h-4 w-4 text-mk-pink" aria-hidden /> {s.result}
+      </p>
+    </MkSection>
   )
 }

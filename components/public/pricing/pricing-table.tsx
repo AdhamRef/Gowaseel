@@ -27,7 +27,7 @@ function Feature({ children }: { children: ReactNode }) {
   )
 }
 
-function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, planId }: { plan: Plan; doubled: boolean; offerOn: boolean; aiAvailable: boolean; signedIn: boolean; refundDays: number; planId?: string | null }) {
+function PlanCard({ plan, doubled, offerOn, aiAvailable, exportOn, signedIn, planId, note = true }: { plan: Plan; doubled: boolean; offerOn: boolean; aiAvailable: boolean; exportOn: boolean; signedIn: boolean; planId?: string | null; note?: boolean }) {
   const hasOffer = offerOn && plan.offerCompanies != null
   const companies = hasOffer && doubled ? plan.offerCompanies! : plan.regularCompanies
   // With a saved audience plan, checkout carries it so the paid campaign runs exactly that plan.
@@ -41,7 +41,7 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
   const firstLine =
     hasOffer && doubled ? (
       <>
-        رصيد {num(plan.offerCompanies!)} عميل بدل {num(plan.regularCompanies)} {OFFER.samePrice}
+        رصيد {num(plan.offerCompanies!)} عميل بدل {num(plan.regularCompanies)} {OFFER.samePrice()}
       </>
     ) : (
       <>رصيد {num(companies)} عميل ببيانات التواصل المتاحة</>
@@ -53,12 +53,12 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
       className={cn(
         "relative flex h-full flex-col rounded-[24px] p-7 sm:p-8",
         plan.highlighted
-          ? "bg-white shadow-[0_24px_48px_-20px_rgba(16,24,39,0.22)] ring-2 ring-[#3B67D6]"
+          ? "bg-white shadow-[0_24px_48px_-20px_rgba(16,24,39,0.22)] ring-2 ring-cta"
           : "bg-white/75 shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl",
       )}
     >
       {plan.highlighted && plan.badge ? (
-        <p className="absolute inset-x-0 -top-4 z-10 mx-auto flex w-fit items-center gap-1.5 rounded-full bg-[#3B67D6] px-4 py-1.5 text-[0.8125rem] font-black text-white shadow-sm ring-4 ring-white">
+        <p className="absolute inset-x-0 -top-4 z-10 mx-auto flex w-fit items-center gap-1.5 rounded-full bg-cta px-4 py-1.5 text-[0.8125rem] font-black text-white shadow-sm ring-4 ring-white">
           <Sparkles className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden />
           {plan.badge}
         </p>
@@ -91,18 +91,20 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
         href={href}
         onClick={() => track("package_selected", { packageKey: plan.key, placement: "pricing", recommended: "none" })}
         className={cn(
-          "group mt-7 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-black transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#3B67D6]/50 active:translate-y-0",
+          "group mt-7 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-black transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cta/50 active:translate-y-0",
           plan.cta.style === "primary"
-            ? "bg-[#3B67D6] text-white shadow-[0_8px_18px_-8px_rgba(16,24,39,0.35)] hover:bg-[#2B4FB5]"
+            ? "bg-cta text-white shadow-[0_8px_18px_-8px_rgba(16,24,39,0.35)] hover:bg-cta-hover"
             : "bg-[#EEF2FA] text-[#2B4FB5] ring-1 ring-[#D6E0F5] hover:bg-[#E2E9F8]",
         )}
       >
-        {plan.cta.label.replace("{n}", num(companies))}
+        {(hasOffer ? plan.cta.label : (plan.cta.afterOffer ?? plan.cta.label)).replace("{n}", num(companies))}
         <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1" aria-hidden />
       </Link>
-      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-[#64748B]">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> {CTA_NOTE(num(refundDays))}
-      </p>
+      {note ? (
+        <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-[#64748B]">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> {CTA_NOTE}
+        </p>
+      ) : null}
 
       <div className="mt-7 border-t border-[#EEF2F6] pt-6">
         {plan.includes ? (
@@ -118,9 +120,12 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
         <Feature>{firstLine}</Feature>
         {aiAvailable && plan.aiPerCompany ? <Feature>{num(companies)} تحليل ذكاء اصطناعي + رسالة بداية لكل عميل</Feature> : null}
         {aiAvailable && plan.deepResearchShare > 0 ? <Feature>{num(Math.floor(companies * plan.deepResearchShare))} بحث متعمق في مواقع العملاء</Feature> : null}
-        {plan.features.map((f) => (
-          <Feature key={f}>{f}</Feature>
-        ))}
+        {plan.features
+          .filter((f) => typeof f === "string" || exportOn)
+          .map((f) => {
+            const text = typeof f === "string" ? f : f.text
+            return <Feature key={text}>{text}</Feature>
+          })}
       </ul>
     </article>
   )
@@ -136,23 +141,27 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, signedIn, refundDays, p
 const STRIP_ICON = { search: Search, growth: TrendingUp, contacts: Contact } as const
 
 /**
- * The GomeXo pricing table. Plans, prices and copy come from content/plans.ts;
+ * The Gomexo pricing table. Plans, prices and copy come from content/plans.ts;
  * the countdown targets the real OFFER.endsAt, and the trust numbers are live.
  */
 export function PricingTable({
   plans,
   offerOn,
   aiAvailable,
+  exportOn = true,
   signedIn,
   stats,
   refundDays,
   planId = null,
   compact = false,
+  hideGuarantee = false,
   paymentNote = null,
 }: {
   plans: Plan[]
   offerOn: boolean
   aiAvailable: boolean
+  /** Excel export is live (gates the Excel feature lines). */
+  exportOn?: boolean
   signedIn: boolean
   stats: PricingStats
   refundDays: number
@@ -160,6 +169,8 @@ export function PricingTable({
   planId?: string | null
   /** Landing page: cards, billing note and refund only (no library strip / trust bar). */
   compact?: boolean
+  /** The landing trust band already shows the refund promise. */
+  hideGuarantee?: boolean
   /** One line about how payment works (only when checkout is live). */
   paymentNote?: string | null
 }) {
@@ -194,7 +205,7 @@ export function PricingTable({
       <ul className="mx-auto mt-6 grid max-w-6xl grid-cols-1 items-stretch gap-8 lg:grid-cols-3 lg:gap-6">
         {plans.map((p) => (
           <li key={p.key} className={cn("min-w-0", p.highlighted && "order-first lg:order-none")}>
-            <PlanCard plan={p} doubled={doubled} offerOn={offerOn} aiAvailable={aiAvailable} signedIn={signedIn} refundDays={refundDays} planId={planId} />
+            <PlanCard plan={p} doubled={doubled} offerOn={offerOn} aiAvailable={aiAvailable} exportOn={exportOn} signedIn={signedIn} planId={planId} note={!hideGuarantee} />
           </li>
         ))}
       </ul>
@@ -216,6 +227,7 @@ export function PricingTable({
       </div>
 
       {/* Guarantee */}
+      {hideGuarantee ? null : (
       <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-4 rounded-[24px] bg-white/75 p-6 text-center shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl sm:flex-row sm:text-start">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
           <ShieldCheck className="h-7 w-7" aria-hidden />
@@ -230,6 +242,7 @@ export function PricingTable({
           </p>
         </div>
       </div>
+      )}
 
       {compact ? null : (
         <>
@@ -255,7 +268,7 @@ export function PricingTable({
           </section>
 
           {/* Trust bar — live numbers only */}
-          <section aria-label="ليه تثق في GomeXo" className="mx-auto mt-16 max-w-6xl border-y border-[#E2E8F0] py-8">
+          <section aria-label="ليه تثق في جوميكسو" className="mx-auto mt-16 max-w-6xl border-y border-[#E2E8F0] py-8">
             {customers || db ? (
               <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-base font-bold text-[#101827]">
                 {customers ? (

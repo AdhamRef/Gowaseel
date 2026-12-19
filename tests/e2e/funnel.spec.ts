@@ -51,13 +51,13 @@ test("two short steps → one plan request → reveal with pricing; reopening ne
   await expect(page.getByRole("heading", { name: "عايز توصل لعملاء فين؟" })).toBeVisible()
   expect(await progress(page)).toBe("2")
   await pickGovernorate(page, "الجيزة")
-  await page.getByRole("radio", { name: /تحسين ظهورها الرقمي/ }).click()
+  await page.getByRole("radio", { name: /تحسين ظهورهم الرقمي/ }).click()
   await page.getByRole("button", { name: /جهّز خطتي/ }).click()
 
   // Reveal
   await page.waitForURL(/\/start\/plan\/[a-f0-9]{24}$/)
   await expect(page.getByRole("heading", { level: 1 })).toContainText("الجيزة")
-  await expect(page.getByText("أولوية للشركات اللي مفيش ليها موقع إلكتروني مسجّل")).toBeVisible()
+  await expect(page.getByText("أولوية للعملاء اللي مالهمش موقع إلكتروني مسجّل")).toBeVisible()
   await expect(page.getByRole("heading", { name: "خطتك جاهزة. اختار حجم الحملة اللي يناسبك." })).toBeVisible()
   const text = await page.locator("main, body").first().innerText()
   expect(text).not.toMatch(PROVIDER)
@@ -66,11 +66,11 @@ test("two short steps → one plan request → reveal with pricing; reopening ne
   expect(generated).toBe(1)
   // Reopening the saved plan: GET only.
   await page.reload()
-  await expect(page.getByText("أولوية للشركات اللي مفيش ليها موقع إلكتروني مسجّل")).toBeVisible()
+  await expect(page.getByText("أولوية للعملاء اللي مالهمش موقع إلكتروني مسجّل")).toBeVisible()
   expect(api.filter((c) => /POST \/api\/plans\/[a-f0-9]{24}\/generate/.test(c)).length).toBe(1)
 
   // A package CTA goes to signup and comes back to this plan.
-  await page.getByRole("link", { name: /ابدأ دلوقتي|احجز العرض|ابدأ التوسع/ }).first().click()
+  await page.getByRole("link", { name: /ابدأ دلوقتي|احجز العرض|اختار باقة النمو|ابدأ التوسع/ }).first().click()
   await page.waitForURL(/\/auth\/signup\?callbackUrl=/)
   expect(decodeURIComponent(new URL(page.url()).searchParams.get("callbackUrl") ?? "")).toMatch(/^\/start\/continue\?plan=[a-f0-9]{24}&package=/)
 

@@ -1034,6 +1034,34 @@ model ContactMessage {
   @@map("contact_messages")
 }
 
+// A paying customer's review of Gomexo (landing social proof). One per user.
+// Shown on the site ONLY when consentPublish = true AND an admin approved it.
+// status: PENDING | APPROVED | REJECTED | PRIVATE (no consent: feedback only, never shown)
+model CustomerReview {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String    @unique @db.ObjectId
+  jobId          String?   @db.ObjectId
+  rating         Int
+  quote          String
+  name           String
+  title          String?
+  company        String?
+  photoKey       String?
+  audioKey       String?
+  audioType      String?
+  // Written text of the voice note (required before approving a review with audio).
+  transcript     String?
+  consentPublish Boolean   @default(false)
+  consentAt      DateTime?
+  status         String    @default("PENDING")
+  reviewedAt     DateTime?
+  reviewedById   String?   @db.ObjectId
+  createdAt      DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@map("customer_reviews")
+}
+
 // =====================================================================
 // PHASE 1 — AI-assisted prospecting
 // =====================================================================

@@ -82,7 +82,7 @@ export function MkHeading({ id, eyebrow, title, lead, align = "center" }: { id: 
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-mk-pink" /> {eyebrow}
         </p>
       ) : null}
-      <h2 id={id} className="text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink sm:text-4xl sm:leading-[1.35] lg:text-[2.5rem]">
+      <h2 id={id} className="text-balance text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink sm:text-4xl sm:leading-[1.35] lg:text-[2.5rem]">
         {title}
       </h2>
       {lead ? <p className="mt-4 text-base leading-8 text-mk-body sm:text-lg sm:leading-9">{lead}</p> : null}

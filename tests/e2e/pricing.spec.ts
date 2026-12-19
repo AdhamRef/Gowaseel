@@ -49,7 +49,7 @@ test("a saved campaign gets a package recommendation based on its size", async (
   const { packages, creditsPerRecord, aiAvailable } = (await (await request.get("/api/packages")).json()) as { packages: (Pkg & { aiInsights: number })[]; creditsPerRecord: number; aiAvailable: boolean }
   await seedDraft(page, 50)
   await page.goto("/pricing")
-  await expect(page.getByText(/حملتك: مطاعم في الجيزة — 50 شركة/)).toBeVisible()
+  await expect(page.getByText(/حملتك: مطاعم في الجيزة — 50 عميل/)).toBeVisible()
   // Public pages only count AI allowances while AI can actually run.
   const sellsAi = aiAvailable && packages.some((p) => p.aiInsights > 0)
   const covering = packages
@@ -63,7 +63,7 @@ test("a saved campaign gets a package recommendation based on its size", async (
   }
   // ?count= overrides the draft size.
   await page.goto("/pricing?count=25")
-  await expect(page.getByText(/25 شركة/).first()).toBeVisible()
+  await expect(page.getByText(/25 عميل/).first()).toBeVisible()
 })
 
 test("pricing has no horizontal scroll at 320/375/1440", async ({ page }) => {

@@ -11,6 +11,8 @@ import { GLOSSARY } from "@/content/copy"
  */
 const ROOT = path.resolve(__dirname, "../..")
 const INCLUDE = ["app", "components", "content/copy", "lib/public"]
+/** Single customer-facing files outside those folders (pricing cards, social proof). */
+const INCLUDE_FILES = ["content/plans.ts", "content/social-proof.ts", "content/social-proof-mocks.ts"]
 const EXCLUDE = [/[\\/]_legacy[\\/]/, /[\\/]app[\\/]admin[\\/]/, /[\\/]app[\\/]api[\\/]/, /[\\/]admin-app[\\/]/, /[\\/]admin-console[\\/]/, /[\\/]components[\\/]ui[\\/]/, /[\\/]app[\\/](terms|privacy|acceptable-use)[\\/]/, /glossary\.ts$/]
 
 function files(dir: string): string[] {
@@ -23,7 +25,7 @@ function files(dir: string): string[] {
   return out
 }
 
-const SOURCES = INCLUDE.flatMap((d) => files(path.join(ROOT, d))).map((f) => ({ f: path.relative(ROOT, f), text: readFileSync(f, "utf8") }))
+const SOURCES = [...INCLUDE.flatMap((d) => files(path.join(ROOT, d))), ...INCLUDE_FILES.map((f) => path.join(ROOT, f))].map((f) => ({ f: path.relative(ROOT, f), text: readFileSync(f, "utf8") }))
 
 /** Customer-visible Arabic only: string literals and JSX text (skips code identifiers). */
 const arabicLines = (text: string) =>
@@ -74,7 +76,7 @@ describe("honest-claims checklist", () => {
     expect(findings(/آراء العملاء|قالوا عننا|شركة بتثق فينا|أكتر من\s+[0-9٠-٩]+\s+(عميل|شركة بتستخدم)|عملاءنا بيقولوا/)).toEqual([])
   })
   it("every illustrative sample in the funnel is labelled", () => {
-    const funnel = SOURCES.filter((s) => /components[\\/](funnel|public[\\/]landing)[\\/](preview-view|results-showcase|lead-anatomy|step-journey)/.test(s.f))
+    const funnel = SOURCES.filter((s) => /components[\\/](funnel|public[\\/]landing)[\\/](preview-view|lead-anatomy|step-journey|hero)\.tsx$/.test(s.f))
     expect(funnel.length).toBeGreaterThanOrEqual(4)
     for (const s of funnel) expect(s.text, s.f).toMatch(/ExampleBadge|exampleBadge|exampleLabel|مثال توضيحي/)
   })

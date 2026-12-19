@@ -86,8 +86,8 @@ describe("deriveCapabilities (what public pages may claim)", () => {
 
 describe("faqFor", () => {
   it("only answers that hold right now", () => {
-    expect(faqFor(NO_CAPABILITIES).map((f) => f.id)).toEqual(["intent", "contacts", "failure", "expiry"])
-    expect(faqFor({ ...NO_CAPABILITIES, trial: true, checkout: true }).map((f) => f.id)).toEqual(["intent", "contacts", "failure", "expiry", "topup", "try"])
+    expect(faqFor(NO_CAPABILITIES).map((f) => f.id)).toEqual(["intent", "expiry", "contacts", "failure"])
+    expect(faqFor({ ...NO_CAPABILITIES, trial: true, checkout: true }).map((f) => f.id)).toEqual(["intent", "try", "expiry", "contacts", "failure", "topup"])
   })
 })
 

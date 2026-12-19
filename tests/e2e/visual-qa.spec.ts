@@ -159,7 +159,7 @@ for (const profile of PROFILES) {
       await page.locator("#offer").fill("إدارة صفحات السوشيال ميديا للمطاعم")
       await shot("start-2-offer")
       await next()
-      await expect(page.getByRole("heading", { name: /مين الشركات/ })).toBeVisible()
+      await expect(page.getByRole("heading", { name: /مين العملاء/ })).toBeVisible()
       await page.getByRole("radio", { name: /مطاعم/ }).first().click()
       await shot("start-3-target")
       await next()

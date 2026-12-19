@@ -1,54 +1,77 @@
 import { PublicShell } from "@/components/public/sections"
 import { HOME } from "@/content/copy"
 import type { PublicCapabilities } from "@/server/public/capabilities"
+import { getSocialProof } from "@/server/public/social-proof"
+import { CATEGORIES } from "@/server/taxonomy/categories"
+import { GOVERNORATES } from "@/server/taxonomy/geo"
 import { Audiences } from "./audiences"
 import { Faq } from "./faq"
 import { FinalCta } from "./final-cta"
-import { Hero } from "./hero"
-import { LeadAnatomy } from "./lead-anatomy"
-import { Pains, TargetsStrip } from "./pains"
+import { Hero, NumbersBand } from "./hero"
+import { Shift } from "./pains"
 import { Pricing } from "./pricing"
 import { Reveal } from "./reveal"
-import { Partners, Testimonials } from "./social-proof"
+import { Partners, PreviewBanner } from "./social-proof"
 import { StepJourney } from "./step-journey"
+import { StickyCta } from "./sticky-cta"
 import { Trust } from "./trust"
+
+/** Capability numbers come from the taxonomy itself: «+150» is 159 types floored to tens. */
+const TYPES = Math.floor(CATEGORIES.length / 10) * 10
+const GOVS = GOVERNORATES.length
 
 /**
  * The landing template shared by the homepage and the industry ad pages
- * (/for/[industry]), ordered by the visitor's decision (docs/LANDING_CRO.md):
- * hero → business types → pain → cure → how it works → product proof (dark)
- * → who it's for → why you can rely on it → pricing → FAQ → final CTA.
- * Every claim is gated on `caps`. One primary action everywhere: `ctaLabel` → `ctaHref` (/start).
+ * (/for/[industry]), landing v3 (docs/LANDING_CRO.md):
+ * dark hero + numbers band (+ partners) → the shift → how it works → who it's for
+ * → promises + social proof (the one dark band) → pricing → FAQ → final CTA,
+ * plus a sticky CTA on phones. Every claim is gated on `caps`.
+ * One primary action everywhere: `ctaLabel` → `ctaHref` (/start).
  */
-export function LandingPage({
+export async function LandingPage({
   caps,
-  signedIn,
   hero,
   ctaLabel,
   ctaHref = "/start",
+  proofPreview = false,
 }: {
   caps: PublicCapabilities
-  signedIn: boolean
-  hero: { eyebrow?: string; lead: string; accent?: string; subheadline: string }
+  hero: { lead: string; accent?: string; subheadline: string }
   ctaLabel: string
   /** Builder entry; industry pages preselect their audience. */
   ctaHref?: string
+  /** Show labelled placeholders where real social proof is missing (lib/public/proof-preview.ts). */
+  proofPreview?: boolean
 }) {
-  const checks = caps.trial ? [HOME.hero.checkTrial(caps.trialSize), ...HOME.hero.checks] : HOME.hero.checks
+  const proof = await getSocialProof(proofPreview)
+  const anyMock = !!(proof.founder?.mock || proof.contact?.mock || proof.reviews.some((r) => r.mock) || proof.partners.some((p) => p.mock))
   return (
     <PublicShell>
-      <Hero {...hero} ctaLabel={ctaLabel} ctaHref={ctaHref} checks={checks} ai={caps.ai} />
-      <TargetsStrip />
-      <Partners />
-      <Pains />
+      {anyMock ? <PreviewBanner /> : null}
+      <Hero
+        badge={
+          <>
+            <span dir="ltr">+{TYPES}</span> {HOME.hero.badge.types} · {GOVS} {HOME.hero.badge.governorates}
+          </>
+        }
+        {...hero}
+        ctaLabel={ctaLabel}
+        ctaHref={ctaHref}
+        trial={caps.trial ? HOME.hero.trial(caps.trialSize) : null}
+        exportOn={caps.export}
+      />
+      {/* Marks the hero's bottom edge: the header turns light and the phone sticky CTA appears past it. */}
+      <div id="hero-sentinel" aria-hidden />
+      <NumbersBand types={TYPES} governorates={GOVS} />
+      <Partners items={proof.partners} />
+      <Shift />
       <StepJourney caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
-      <LeadAnatomy caps={caps} />
       <Audiences />
-      <Trust caps={caps} />
-      <Testimonials />
-      <Pricing signedIn={signedIn} />
+      <Trust caps={caps} proof={proof} />
+      <Pricing ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <Faq caps={caps} />
       <FinalCta caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
+      <StickyCta ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <Reveal />
     </PublicShell>
   )
