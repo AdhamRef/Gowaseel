@@ -125,7 +125,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
           <div key={formKey} className="divide-y divide-border">
             {children({ value: data.value, builder })}
           </div>
-          <div className="grid gap-4 border-t border-border bg-[#F8FAFC] px-4 py-4 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
+          <div className="grid gap-4 border-t border-border bg-muted px-4 py-4 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
             <div>
               <h3 className="text-[0.8125rem] font-semibold text-foreground">حفظ نسخة جديدة</h3>
               <p className="mt-0.5 text-xs leading-5 text-muted-foreground">كل حفظ بيعمل نسخة جديدة مع سببه.</p>
@@ -133,7 +133,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
             <div className="max-w-xl space-y-3">
               <Field label="سبب التغيير" required error={reasonError} hint="بيتسجّل في سجل الإصدارات وسجل التدقيق.">
                 {({ id, describedBy, invalid }) => (
-                  <Textarea id={id} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="bg-white" />
+                  <Textarea id={id} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="bg-card" />
                 )}
               </Field>
               <Button type="submit" disabled={busy}>

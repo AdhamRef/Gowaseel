@@ -25,7 +25,7 @@ export const SectionHead = MkHeading
 /** App-window frame around product UI. */
 export function ProductFrame({ title, badge, children, className }: { title: string; badge?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <figure className={cn("w-full min-w-0 overflow-hidden rounded-mk-frame border border-mk-line bg-white shadow-mk-frame", className)}>
+    <figure className={cn("w-full min-w-0 overflow-hidden rounded-mk-frame border border-mk-line bg-card shadow-mk-frame", className)}>
       <div className="flex items-center gap-3 border-b border-mk-line bg-mk-canvas/70 px-4 py-2.5">
         <figcaption className="min-w-0 flex-1 truncate text-xs font-semibold text-mk-body">{title}</figcaption>
         {badge}

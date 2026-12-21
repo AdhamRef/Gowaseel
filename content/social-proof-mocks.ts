@@ -2,12 +2,13 @@ import type { Partner, Testimonial } from "./social-proof"
 
 /**
  * ============================================================
- *  PLACEHOLDERS — preview mode only (lib/public/proof-preview.ts)
+ *  SAMPLES — shown until real entries exist (server/public/social-proof.ts)
  * ============================================================
- * These show how the founder card, reviews, partner strip and contact strip
- * will look. They render ONLY in local development, on Vercel preview builds
- * or with ?proof=preview, each with a «تجريبي» tag and a page banner. They are
- * never shown to normal visitors of the live site.
+ * Owner decision (Dec 21 2026): the page shows sample reviews, partner slots
+ * and a founder card to every visitor, each clearly tagged «نموذج», so the
+ * page looks complete. They never carry a purchase badge, invented personal
+ * names or real company logos. Sample CONTACT details (fake phone/email) only
+ * render in preview mode, never to visitors.
  *
  * Replace them with real entries: reviews come from /admin/reviews (or
  * TESTIMONIALS in content/social-proof.ts), partners from PARTNERS, the
@@ -15,7 +16,7 @@ import type { Partner, Testimonial } from "./social-proof"
  */
 
 export const MOCK_FOUNDER = {
-  name: "اسمك هنا",
+  name: "مؤسس جوميكسو",
   photo: undefined as string | undefined,
 }
 
@@ -28,8 +29,8 @@ export const MOCK_CONTACT = {
 export const MOCK_REVIEWS: (Testimonial & { rating: number; verified: boolean })[] = [
   {
     id: "mock-1",
-    name: "اسم العميل",
-    title: "صاحب وكالة تسويق",
+    name: "صاحب نشاط",
+    title: "القاهرة",
     quote: "كنت بقضي ساعات أدوّر وأنسخ أرقام. دلوقتي بحدد النشاط والمنطقة والعملاء بيوصلوا في حملة واحدة منظمة.",
     audio: { src: "/social-proof/_mock/voice.wav", transcript: "ده مكان نص الرسالة الصوتية بعد ما العميل يسجلها." },
     consent: "placeholder",
@@ -38,9 +39,8 @@ export const MOCK_REVIEWS: (Testimonial & { rating: number; verified: boolean })
   },
   {
     id: "mock-2",
-    name: "اسم العميل",
-    title: "مدير مبيعات",
-    company: "اسم النشاط",
+    name: "مدير مبيعات",
+    title: "الجيزة",
     quote: "أكتر حاجة عجبتني إن المكرر مش بيتحسب، وكل عميل معاه مصدره. بقيت أبدأ الكلام وأنا عارف أنا بكلم مين.",
     consent: "placeholder",
     rating: 5,
@@ -48,9 +48,9 @@ export const MOCK_REVIEWS: (Testimonial & { rating: number; verified: boolean })
   },
   {
     id: "mock-3",
-    name: "اسم العميل",
-    title: "مورد وموزع",
-    quote: "دفعت مرة واحدة والرصيد لسه معايا. بستخدمه كل ما أفتح منطقة توزيع جديدة.",
+    name: "مسؤول تطوير أعمال",
+    title: "الإسكندرية",
+    quote: "دفعت مرة واحدة والرصيد لسه معايا. بستخدمه كل ما أبدأ في منطقة جديدة.",
     consent: "placeholder",
     rating: 4,
     verified: true,

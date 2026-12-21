@@ -23,7 +23,7 @@ export function ResumeBanner() {
   return (
     <section
       aria-label={PAYMENT.approvedBanner(r.label)}
-      className="relative isolate flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-l from-white to-emerald-50 p-4 sm:p-5"
+      className="relative isolate flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-l from-card to-emerald-500/10 p-4 sm:p-5"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-[0_8px_20px_-10px_rgba(16,185,129,0.9)]">
         <PartyPopper className="h-5 w-5" aria-hidden />

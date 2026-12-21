@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next"
+import type { Metadata } from "next"
 import { cookies } from "next/headers"
 import { EXP_COOKIE } from "@/server/analytics/events"
 import { parseVariants } from "@/lib/experiments"
@@ -21,10 +21,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: A.headline, description: HERO_SUB.data },
 }
 
-/** The browser bar matches the dark hero. */
-export const viewport: Viewport = { themeColor: "#081333" }
-
-/** Homepage (landing v3). One journey: every primary CTA opens the campaign builder (/start). */
+/** Homepage (landing v4, all light). One journey: every primary CTA opens the campaign builder (/start). */
 export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [jar, caps, sp] = await Promise.all([cookies(), getPublicCapabilities(), searchParams])
   // A/B: variants assigned by the middleware cookie; control "A" when missing.

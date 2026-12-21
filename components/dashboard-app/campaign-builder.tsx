@@ -95,8 +95,8 @@ function ChoiceCard({ selected, onClick, icon, hue, title, text, badge, disabled
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "relative flex w-full items-start gap-3.5 rounded-xl border bg-white p-4 text-start transition-all disabled:cursor-not-allowed disabled:opacity-50",
-        selected ? "border-foreground shadow-[0_0_0_1px_#101827,0_12px_28px_-18px_rgba(16,24,39,0.4)]" : "border-border hover:border-[#CBD5E1]",
+        "relative flex w-full items-start gap-3.5 rounded-xl border bg-card p-4 text-start transition-all disabled:cursor-not-allowed disabled:opacity-50",
+        selected ? "border-link/70 bg-cta/[0.06] shadow-[0_0_0_1px_rgba(138,171,255,0.55),0_12px_28px_-18px_rgba(0,0,0,0.8)]" : "border-border hover:border-[#3A4E80]",
         focusRing,
       )}
     >
@@ -104,11 +104,11 @@ function ChoiceCard({ selected, onClick, icon, hue, title, text, badge, disabled
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-[0.9375rem] font-bold text-foreground">{title}</span>
-          {badge ? <span className="rounded-full bg-[#E8FBFA] px-2 py-0.5 text-[0.6875rem] font-semibold text-[#0A6B66]">{badge}</span> : null}
+          {badge ? <span className="rounded-full bg-mint/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-mint-ink">{badge}</span> : null}
         </span>
         <span className="mt-1 block text-[0.8125rem] leading-6 text-muted-foreground">{text}</span>
       </span>
-      <span aria-hidden className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", selected ? "border-foreground bg-foreground text-white" : "border-input bg-white")}>
+      <span aria-hidden className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", selected ? "border-cta bg-cta text-white" : "border-input bg-card")}>
         {selected ? <Check className="h-3 w-3" /> : null}
       </span>
     </button>
@@ -151,11 +151,11 @@ function PlaceSelect({ icon, hue, label, value, placeholder, disabled, onChange,
 }) {
   const groups = useMemo(() => [{ key: "all", options: options.map((o) => ({ value: o.key, label: o.ar, hint: o.en, keywords: o.aliases })) }], [options])
   return (
-    <div className={cn("rounded-2xl border bg-white p-4 transition-colors", disabled ? "border-border/70 opacity-60" : value ? "border-foreground/70 shadow-[0_10px_24px_-18px_rgba(16,24,39,0.4)]" : "border-border")}>
+    <div className={cn("rounded-2xl border bg-card p-4 transition-colors", disabled ? "border-border/70 opacity-60" : value ? "border-link/50 shadow-[0_10px_24px_-18px_rgba(0,0,0,0.8)]" : "border-border")}>
       <div className="mb-3 flex items-center gap-2.5">
         <HueDot hue={hue} icon={icon} />
         <span className="text-sm font-bold text-foreground">{label}</span>
-        {value ? <CheckCircle2 className="mr-auto h-4 w-4 text-emerald-600" aria-hidden /> : null}
+        {value ? <CheckCircle2 className="mr-auto h-4 w-4 text-emerald-400" aria-hidden /> : null}
       </div>
       <SearchSelect
         ariaLabel={label}
@@ -167,7 +167,7 @@ function PlaceSelect({ icon, hue, label, value, placeholder, disabled, onChange,
         searchPlaceholder={`دوّر في ${label === "المحافظة" ? "المحافظات" : label === "المدينة" ? "المدن" : "الأحياء"}…`}
         emptyText="مفيش مكان بالاسم ده."
         groups={groups}
-        triggerClassName="bg-[#F8FAFC] font-medium"
+        triggerClassName="bg-muted font-medium"
       />
     </div>
   )
@@ -398,7 +398,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
       {/* Compact header */}
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
-          <span className="rounded-[0.875rem] bg-white p-1.5 shadow-[0_0_0_1px_rgba(16,24,39,0.06),0_8px_20px_-10px_rgba(16,24,39,0.2)]">
+          <span className="rounded-[0.875rem] bg-card p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_8px_20px_-10px_rgba(0,0,0,0.6)]">
             <HueDot hue="magenta" icon={<Sparkles />} size="lg" />
           </span>
           <div>
@@ -423,7 +423,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]">
         {/* Step form (wide) */}
         <section className={cn(cardBase, "min-w-0 p-5 sm:p-7")}>
-          <p className="mb-2 text-[0.8125rem] font-semibold text-[#3B67D6]">
+          <p className="mb-2 text-[0.8125rem] font-semibold text-link-ink">
             خطوة {formatNumber(step + 1)} من {formatNumber(STEPS.length)}
           </p>
 
@@ -450,7 +450,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                                 type="button"
                                 aria-pressed={p.id === profileId}
                                 onClick={() => setProfileId(p.id)}
-                                className={cn("inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors", p.id === profileId ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-border bg-white hover:bg-[#F8FAFC]", focusRing)}
+                                className={cn("inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors", p.id === profileId ? "border-cta bg-cta/15 text-link-ink" : "border-border bg-card hover:bg-white/[0.04]", focusRing)}
                               >
                                 <Briefcase className="h-4 w-4" aria-hidden /> {p.businessName}
                               </button>
@@ -459,16 +459,16 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                         </Field>
                       ) : null}
                       <Field label={`إيه اللي عايز تبيعه في الحملة دي${list.length === 1 && profile ? ` (${profile.businessName})` : ""}؟`} htmlFor="offer" hint="بنبني عليها فكرة البيع والرسالة لكل شركة. تغييرها هنا بيأثر على الحملة دي بس.">
-                        <Textarea id="offer" rows={2} maxLength={300} className="bg-white text-[0.9375rem]" value={offer} onChange={(e) => setOffer(e.target.value)} />
+                        <Textarea id="offer" rows={2} maxLength={300} className="bg-card text-[0.9375rem]" value={offer} onChange={(e) => setOffer(e.target.value)} />
                       </Field>
                     </>
                   ) : (
                     <div className="grid gap-5 md:grid-cols-2">
                       <Field label="اسم شركتك" htmlFor="qname">
-                        <Input id="qname" maxLength={120} className="h-11 bg-white text-[0.9375rem]" placeholder="مثال: عين أمان" value={quickName} onChange={(e) => setQuickName(e.target.value)} />
+                        <Input id="qname" maxLength={120} className="h-11 bg-card text-[0.9375rem]" placeholder="مثال: عين أمان" value={quickName} onChange={(e) => setQuickName(e.target.value)} />
                       </Field>
                       <Field label="بتبيع إيه بالظبط؟" htmlFor="qoffer" hint="هنحفظها كملف لشركتك — تقدر تعدّله بعدين.">
-                        <Input id="qoffer" maxLength={300} className="h-11 bg-white text-[0.9375rem]" placeholder="مثال: تركيب كاميرات مراقبة للمحلات" value={quickOffer} onChange={(e) => setQuickOffer(e.target.value)} />
+                        <Input id="qoffer" maxLength={300} className="h-11 bg-card text-[0.9375rem]" placeholder="مثال: تركيب كاميرات مراقبة للمحلات" value={quickOffer} onChange={(e) => setQuickOffer(e.target.value)} />
                       </Field>
                     </div>
                   )}
@@ -495,7 +495,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                 >
                   <BusinessTypesPicker id="biz-type" categoryKeys={categoryKeys} customText={keywords} onChange={pickTypes} suggested={suggestedTypes} max={MAX_TYPES} />
                 </Field>
-                <div className="rounded-2xl border border-[#ece7fb] bg-[#fcfbff] p-4 sm:p-5">
+                <div className="rounded-2xl border border-cta/30 bg-cta/[0.07] p-4 sm:p-5">
                   <div className="mb-3 flex items-start gap-3">
                     <HueDot hue="violet" icon={<Search />} size="sm" />
                     <div className="min-w-0">
@@ -610,23 +610,23 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                   />
                 </div>
                 {cannotAfford ? (
-                  <p className="mt-4 rounded-xl border border-[#f3dfb6] bg-[#fffbf2] p-3.5 text-[0.8125rem] leading-6 text-[#7a5a1c]">
+                  <p className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-3.5 text-[0.8125rem] leading-6 text-amber-200/90">
                     رصيدك الحالي مش كافي للعدد ده. كمّل للخطوة الأخيرة وهتلاقي الباقة اللي بتغطي الناقص، وحملتك هتفضل محفوظة لحد ما الدفع يتفعّل.
                   </p>
                 ) : null}
                 {initial.fromFunnel && effectiveMode === "PREVIEW" ? (
-                  <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-[0.8125rem] leading-6 text-emerald-900">
+                  <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-[0.8125rem] leading-6 text-emerald-200">
                     اخترنالك المعاينة المجانية علشان تشوف نتايج حقيقية لنفس حملتك قبل ما تدفع — بيانات التواصل بتبان جزئيًا. لما تعجبك، اشتري باقة وكمّل الحملة كاملة.
                   </p>
                 ) : null}
                 {aiMode ? (
-                  <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[#e7dcfb] bg-[#F7F9FC] p-4">
+                  <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-cta/30 bg-cta/[0.08] p-4">
                     <HueDot hue="violet" icon={<Lightbulb />} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-foreground">بحث متعمق (اختياري)</p>
                       <p className="text-[0.8125rem] leading-5 text-muted-foreground">نقرا موقع الشركة نفسها عشان التحليل يبقى أدق — متاح عندك {formatNumber(wallet?.researchAvailable ?? 0)}.</p>
                       {(wallet?.researchAvailable ?? 0) === 0 ? (
-                        <p className="mt-1 text-xs leading-5 text-[#3B67D6]">
+                        <p className="mt-1 text-xs leading-5 text-link-ink">
                           {DASHBOARD.researchHint(researchPkg?.name ?? null)}{" "}
                           {researchPkg ? (
                             <a href={`/dashboard/credits?${new URLSearchParams({ package: researchPkg.key, returnTo: returnTo.path, campaign: returnTo.label })}#buy`} className="font-semibold underline">
@@ -636,7 +636,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                         </p>
                       ) : null}
                     </div>
-                    <Input aria-label="عدد البحث المتعمق" dir="ltr" inputMode="numeric" className="h-10 w-20 bg-white text-center font-semibold" value={String(research)} disabled={researchMax === 0} onChange={(e) => setResearch(Math.max(0, Math.min(researchMax, Number(e.target.value.replace(/\D/g, "")) || 0)))} />
+                    <Input aria-label="عدد البحث المتعمق" dir="ltr" inputMode="numeric" className="h-10 w-20 bg-card text-center font-semibold" value={String(research)} disabled={researchMax === 0} onChange={(e) => setResearch(Math.max(0, Math.min(researchMax, Number(e.target.value.replace(/\D/g, "")) || 0)))} />
                   </div>
                 ) : null}
               </div>
@@ -648,7 +648,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
               <StepHeading title="كله جاهز — ابدأ" text="راجع الملخص على الجنب، وتقدر ترجع لأي خطوة وتعدّل." />
               <div className="max-w-xl space-y-5">
                 <Field label="اسم الحملة" htmlFor="cname" optional hint="عشان تلاقيها بسهولة بعدين.">
-                  <Input id="cname" maxLength={120} className="h-11 bg-white text-[0.9375rem]" placeholder={whoLabel && whereLabel ? `${whoLabel} — ${whereLabel}` : "مثال: كاميرات — محلات الجيزة"} value={campaignName} onChange={(e) => setCampaignName(e.target.value)} />
+                  <Input id="cname" maxLength={120} className="h-11 bg-card text-[0.9375rem]" placeholder={whoLabel && whereLabel ? `${whoLabel} — ${whereLabel}` : "مثال: كاميرات — محلات الجيزة"} value={campaignName} onChange={(e) => setCampaignName(e.target.value)} />
                 </Field>
                 {estimate?.isDemo ? <Callout tone="demo">وضع تجريبي: النتايج والتحليلات بيانات وهمية للتجربة فقط.</Callout> : null}
                 {aiBlocked ? <Callout tone="warning">{estimate?.ai?.reason} تقدر تكمّل بـ«بيانات فقط».</Callout> : null}
@@ -658,7 +658,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                   <ul className="space-y-2 text-[0.8125rem] leading-6 text-muted-foreground">
                     {estimate.notes.map((n) => (
                       <li key={n} className="flex gap-2">
-                        <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden /> {n}
+                        <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden /> {n}
                       </li>
                     ))}
                   </ul>
@@ -709,12 +709,12 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                       disabled={!canVisit(i) || busy}
                       onClick={() => setStep(i)}
                       aria-current={current ? "step" : undefined}
-                      className={cn("relative flex w-full items-start gap-3 rounded-xl p-2.5 text-start transition-colors disabled:cursor-not-allowed", current ? "bg-[#f6f3ff]" : "hover:bg-[#F8FAFC]", focusRing)}
+                      className={cn("relative flex w-full items-start gap-3 rounded-xl p-2.5 text-start transition-colors disabled:cursor-not-allowed", current ? "bg-cta/10" : "hover:bg-white/[0.04]", focusRing)}
                     >
                       <span
                         className={cn(
                           "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
-                          done ? "bg-emerald-500 text-white shadow-[0_4px_10px_-4px_rgba(16,185,129,0.8)]" : current ? "bg-foreground text-white ring-4 ring-[#e9e3ff]" : "border border-input bg-white text-[#8592A6]",
+                          done ? "bg-emerald-500 text-white shadow-[0_4px_10px_-4px_rgba(16,185,129,0.8)]" : current ? "bg-cta text-white ring-4 ring-cta/25" : "border border-input bg-card text-muted-foreground",
                         )}
                       >
                         {done ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : formatNumber(i + 1)}
@@ -740,7 +740,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> بنحسب…
               </p>
             ) : estimateError ? (
-              <p className="mt-1.5 text-[0.8125rem] text-[#b4213f]">{estimateError}</p>
+              <p className="mt-1.5 text-[0.8125rem] text-rose-300">{estimateError}</p>
             ) : estimate ? (
               <div className="mt-2 space-y-3">
                 <div className="flex items-end justify-between gap-3">
@@ -750,14 +750,14 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                 </div>
                 <div className="flex items-center justify-between text-[0.8125rem]">
                   <span className="text-muted-foreground">رصيدك</span>
-                  <span className={cn("font-semibold tabular-nums", estimate.canAfford ? "text-[#11704a]" : "text-[#b4213f]")}>{formatNumber(estimate.availableCredits)}</span>
+                  <span className={cn("font-semibold tabular-nums", estimate.canAfford ? "text-emerald-300" : "text-rose-300")}>{formatNumber(estimate.availableCredits)}</span>
                 </div>
                 {aiMode && estimate.ai ? (
                   <div className="flex items-center justify-between text-[0.8125rem]">
                     <span className="flex items-center gap-1 text-muted-foreground">
-                      <Sparkles className="h-3.5 w-3.5 text-[#0A6B66]" aria-hidden /> تحليلات
+                      <Sparkles className="h-3.5 w-3.5 text-mint-ink" aria-hidden /> تحليلات
                     </span>
-                    <span className={cn("font-semibold tabular-nums", estimate.isDemo || estimate.ai.aiAvailable >= estimate.ai.aiNeeded ? "text-foreground" : "text-[#b4213f]")}>
+                    <span className={cn("font-semibold tabular-nums", estimate.isDemo || estimate.ai.aiAvailable >= estimate.ai.aiNeeded ? "text-foreground" : "text-rose-300")}>
                       {formatNumber(estimate.ai.aiNeeded)} / {formatNumber(estimate.ai.aiAvailable)}
                     </span>
                   </div>
@@ -767,7 +767,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
             ) : null}
           </div>
 
-          <p className="flex gap-2 rounded-xl border border-[#f3dfb6] bg-[#fffbf2] p-3.5 text-[0.8125rem] leading-6 text-[#7a5a1c]">
+          <p className="flex gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-3.5 text-[0.8125rem] leading-6 text-amber-200/90">
             <Lightbulb className="mt-1 h-4 w-4 shrink-0" aria-hidden /> {TIPS[STEPS[step].key]}
           </p>
         </aside>

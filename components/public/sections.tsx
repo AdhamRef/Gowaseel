@@ -9,9 +9,9 @@ import { UtmCapture } from "./utm-capture"
 import { SiteFooter } from "./site-footer"
 
 /**
- * Shared building blocks for the public (marketing / legal) pages — Clay-style:
- * cream and white sections, big confident type, black primary CTAs, hairline
- * white cards and pastel icon tiles, lifted by the light "premium layer"
+ * Shared building blocks for the public (marketing / legal) pages — dark navy
+ * canvas, big confident type, blue primary CTAs, raised navy cards with
+ * hairline edges and tinted icon tiles, lifted by the "premium layer"
  * (faded grid/dot textures, soft pastel glows, card sheen, one gradient ring
  * per screen). See docs/ui-guidelines.md. Server-safe.
  */
@@ -19,11 +19,11 @@ import { SiteFooter } from "./site-footer"
 export const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1"
 
 /** Inline text link inside marketing copy. */
-export const textLink = `font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground ${focusRing}`
+export const textLink = `font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground ${focusRing}`
 
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-mk-navy text-foreground">
       <UtmCapture />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
@@ -83,7 +83,7 @@ export function Section({
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={cn("scroll-mt-16 py-20 sm:py-28", texture && "relative isolate overflow-hidden", tone === "cream" ? "bg-cream" : "bg-white", className)}
+      className={cn("scroll-mt-16 py-20 sm:py-28", texture && "relative isolate overflow-hidden", tone === "cream" ? "bg-cream" : "bg-mk-navy", className)}
     >
       {texture ? <SectionTexture variant={texture} /> : null}
       <Container>{children}</Container>
@@ -139,7 +139,7 @@ export function CtaLink({
       href={href}
       className={cn(
         buttonVariants({ variant: v, size }),
-        variant === "light" && "border-white bg-white text-foreground hover:border-white hover:bg-white/90",
+        variant === "light" && "border-border bg-card text-foreground hover:border-border hover:bg-card/90",
         className,
       )}
     >
@@ -160,7 +160,7 @@ export function CtaRow({ children, note, center = false, className }: { children
 
 export function FaqList({ items }: { items: { q: string; a: ReactNode }[] }) {
   return (
-    <div className="card-sheen divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
+    <div className="card-sheen divide-y divide-white/[0.07] overflow-hidden rounded-xl border border-white/[0.07] bg-card">
       {items.map((it) => (
         <details key={it.q} className="group px-4 sm:px-6">
           <summary className={cn("flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-5 text-[0.9375rem] font-semibold text-foreground [&::-webkit-details-marker]:hidden", focusRing)}>
@@ -233,14 +233,14 @@ export interface FlowStep {
   visual?: ReactNode
 }
 
-/** Pastel number tiles for step cards (same palette as HueDot). */
+/** Tinted number tiles for step cards (same palette as HueDot). */
 const STEP_TILES = [
-  "bg-[#efebfe] text-[#5b3fd6] ring-[#e2dafd]",
-  "bg-[#e9f1fe] text-[#2563c9] ring-[#d6e5fc]",
-  "bg-[#e6f6ee] text-[#137a4a] ring-[#cdeedc]",
-  "bg-[#fdf3dc] text-[#94600a] ring-[#f6e4b8]",
-  "bg-[#feece6] text-[#b4472a] ring-[#fbd9cd]",
-  "bg-[#e3f5f4] text-[#127369] ring-[#c9ecea]",
+  "bg-violet-500/15 text-violet-300 ring-violet-500/25",
+  "bg-blue-500/15 text-blue-300 ring-blue-500/25",
+  "bg-emerald-500/15 text-emerald-300 ring-emerald-500/25",
+  "bg-amber-500/15 text-amber-300 ring-amber-500/25",
+  "bg-orange-500/15 text-orange-300 ring-orange-500/25",
+  "bg-teal-500/15 text-teal-300 ring-teal-500/25",
 ]
 
 /** Classes for a pastel numbered step badge (index-based colour). */
@@ -254,7 +254,7 @@ export function StepFlow({ steps, className }: { steps: FlowStep[]; tone?: "ligh
   return (
     <ol className={cn("grid gap-4", cols, className)}>
       {steps.map((s, i) => (
-        <li key={i} className="card-sheen flex flex-col rounded-xl border border-border bg-white p-5 sm:p-6">
+        <li key={i} className="card-sheen flex flex-col rounded-xl border border-white/[0.07] bg-card p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <span className={stepTileClass(i)}>{i + 1}</span>
             {s.icon ? <span aria-hidden className="inline-flex">{s.icon}</span> : null}
@@ -283,7 +283,7 @@ export function BenefitGrid({ items, cols = 2, className }: { items: Benefit[]; 
   return (
     <ul className={cn("grid gap-4", colCls, className)}>
       {items.map((b, i) => (
-        <li key={i} className="card-sheen hover-gradient rounded-xl border border-border bg-white p-5 sm:p-6">
+        <li key={i} className="card-sheen hover-gradient rounded-xl border border-white/[0.07] bg-card p-5 sm:p-6">
           {b.icon ? <HueDot hue={b.hue ?? HUE_CYCLE[i % HUE_CYCLE.length]} icon={b.icon} /> : null}
           {b.title ? <h3 className={cn("text-[0.9375rem] font-semibold text-foreground", b.icon && "mt-4")}>{b.title}</h3> : null}
           <p className={cn("text-sm leading-7 text-muted-foreground", (b.title || b.icon) && "mt-1.5")}>{b.body}</p>
@@ -296,8 +296,8 @@ export function BenefitGrid({ items, cols = 2, className }: { items: Benefit[]; 
 /** Closing call-to-action band: ink surface with pastel glows + a faded dark grid. */
 export function CtaBand({ id, title, lead, children }: { id: string; title: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="bg-white px-4 py-20 sm:px-6 sm:py-28">
-      <div className="surface-ink relative isolate mx-auto max-w-6xl overflow-hidden rounded-2xl px-6 py-14 text-center shadow-[0_24px_60px_-30px_rgba(16,24,39,0.45)] sm:px-16 sm:py-20">
+    <section aria-labelledby={id} className="bg-mk-navy px-4 py-20 sm:px-6 sm:py-28">
+      <div className="surface-ink relative isolate mx-auto max-w-6xl overflow-hidden rounded-2xl px-6 py-14 text-center shadow-mk-frame ring-1 ring-white/[0.08] sm:px-16 sm:py-20">
         <div aria-hidden className="bg-grid-lines-dark mask-radial pointer-events-none absolute inset-0 -z-10" />
         <h2 id={id} className="mx-auto max-w-2xl text-[1.75rem] font-bold leading-[1.2] tracking-tight text-white sm:text-[2.75rem]">
           {title}
@@ -329,7 +329,7 @@ export function NoteBox({ title, children, tone = "info" }: { title?: string; ch
       role="note"
       className={cn(
         "rounded-xl border px-4 py-3 text-sm leading-7",
-        tone === "warning" ? "border-[#f3dfb6] bg-[#fefaf0] text-[#6e4709]" : "border-border bg-white text-foreground/85",
+        tone === "warning" ? "border-amber-500/25 bg-amber-500/10 text-amber-100" : "border-white/[0.07] bg-card text-foreground/85",
       )}
     >
       {title ? <p className="font-semibold">{title}</p> : null}
@@ -382,7 +382,7 @@ export function LegalSection({ id, title, children }: { id: string; title: strin
       <h2 id={id} className="mb-3 text-xl font-bold tracking-tight text-foreground">
         {title}
       </h2>
-      <div className="space-y-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pr-5 [&_ul]:marker:text-[#A9B4C4]">{children}</div>
+      <div className="space-y-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pr-5 [&_ul]:marker:text-link/70">{children}</div>
     </section>
   )
 }

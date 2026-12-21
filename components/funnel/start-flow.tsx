@@ -18,7 +18,7 @@ import { track } from "@/lib/client/track"
 const TOTAL = 2
 const F = PLAN.flow
 const field =
-  "w-full rounded-xl border border-gray-200 bg-white px-4 text-base text-zinc-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-mk-plum/50 focus:ring-4 focus:ring-mk-plum/10"
+  "w-full rounded-xl border border-border bg-card px-4 text-base text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-cta/70 focus:ring-4 focus:ring-cta/20"
 
 type Objective = NonNullable<CampaignDraft["objective"]>
 const OBJECTIVES: { key: Objective; icon: LucideIcon }[] = [
@@ -109,7 +109,7 @@ function Block({ title, hint, htmlFor, children }: { title: string; hint?: strin
       <label htmlFor={htmlFor} className="block text-lg font-bold text-mk-ink">
         {title}
       </label>
-      {hint ? <p className="mt-1 text-sm leading-6 text-gray-600">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
       <div className="mt-3">{children}</div>
     </div>
   )
@@ -169,7 +169,7 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
   if (!d) {
     return (
       <FunnelShell>
-        <div className="h-64 w-full max-w-2xl animate-pulse rounded-3xl bg-gray-50" aria-busy="true" aria-label="جاري التحميل" />
+        <div className="h-64 w-full max-w-2xl animate-pulse rounded-3xl bg-muted" aria-busy="true" aria-label="جاري التحميل" />
       </FunnelShell>
     )
   }
@@ -245,7 +245,7 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
                         }}
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
-                          on ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-gray-200 bg-white text-zinc-700 hover:border-mk-plum/40",
+                          on ? "border-cta/80 bg-cta/15 text-[#D3DFFF] shadow-[0_0_18px_-6px_rgba(59,103,214,0.8)]" : "border-border bg-card text-foreground hover:border-mk-plum/40",
                         )}
                       >
                         {on ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : null}
@@ -285,7 +285,7 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
                         onClick={() => toggleQuick(k)}
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors",
-                          on ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-dashed border-gray-300 bg-white text-zinc-700 hover:border-mk-plum/40",
+                          on ? "border-cta/80 bg-cta/15 text-[#D3DFFF]" : "border-dashed border-border bg-card text-foreground hover:border-mk-plum/40",
                         )}
                       >
                         {on ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : <Sparkles className="h-3.5 w-3.5 text-mk-pink-ink" aria-hidden />}
@@ -301,7 +301,7 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
                   suggested={[]}
                   max={MAX_TYPES}
                   onChange={(v) => setTypes(v.categoryKeys, v.customText)}
-                  triggerClassName="h-14 rounded-2xl border-gray-200 text-base shadow-sm"
+                  triggerClassName="h-14 rounded-2xl border-border text-base shadow-sm"
                 />
               </Block>
             </div>
@@ -314,7 +314,7 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
             </h1>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="gov" className="mb-2 block text-sm font-semibold text-gray-700">
+                <label htmlFor="gov" className="mb-2 block text-sm font-semibold text-foreground">
                   {F.area.governorate}
                 </label>
                 <SearchSelect
@@ -325,11 +325,11 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
                   placeholder="اختار المحافظة"
                   searchPlaceholder="دوّر في المحافظات…"
                   emptyText="مفيش محافظة بالاسم ده."
-                  triggerClassName="h-14 rounded-xl border-gray-200 text-base shadow-sm"
+                  triggerClassName="h-14 rounded-xl border-border text-base shadow-sm"
                 />
               </div>
               <div>
-                <label htmlFor="city" className="mb-2 block text-sm font-semibold text-gray-700">
+                <label htmlFor="city" className="mb-2 block text-sm font-semibold text-foreground">
                   {F.area.city}
                 </label>
                 <SearchSelect
@@ -342,7 +342,7 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
                   placeholder={F.area.anyCity}
                   searchPlaceholder="دوّر في المدن…"
                   emptyText="مفيش مدينة بالاسم ده."
-                  triggerClassName="h-14 rounded-xl border-gray-200 text-base shadow-sm"
+                  triggerClassName="h-14 rounded-xl border-border text-base shadow-sm"
                 />
               </div>
             </div>
@@ -361,16 +361,16 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
                       aria-checked={on}
                       onClick={() => update({ objective: key })}
                       className={cn(
-                        "flex items-start gap-3 rounded-2xl border bg-white p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
-                        on ? "border-cta shadow-[0_0_0_1px_var(--cta)]" : "border-gray-200 hover:border-mk-plum/40",
+                        "flex items-start gap-3 rounded-2xl border bg-card p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
+                        on ? "border-cta bg-cta/[0.08] shadow-[0_0_0_1px_var(--cta),0_18px_40px_-20px_rgba(59,103,214,0.7)]" : "border-border hover:border-mk-plum/40",
                       )}
                     >
-                      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", on ? "bg-cta text-white" : "bg-[#EEF2FA] text-[#2B4FB5]")}>
+                      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", on ? "bg-cta text-white" : "bg-white/[0.05] text-link ring-1 ring-white/[0.08]")}>
                         <Icon className="h-5 w-5" aria-hidden />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[0.9375rem] font-bold text-zinc-800">{o.label}</span>
-                        <span className="mt-0.5 block text-sm leading-6 text-gray-600">{o.hint}</span>
+                        <span className="block text-[0.9375rem] font-bold text-foreground">{o.label}</span>
+                        <span className="mt-0.5 block text-sm leading-6 text-muted-foreground">{o.hint}</span>
                       </span>
                     </button>
                   )
@@ -381,24 +381,24 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
         )}
 
         {error ? (
-          <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p role="alert" className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </p>
         ) : null}
 
-        <div className="mt-10 flex items-center gap-3 border-t border-gray-100 pt-6">
+        <div className="mt-10 flex items-center gap-3 border-t border-border pt-6">
           {step > 0 ? (
             <button type="button" onClick={() => go(0)} className={`${SECONDARY_CTA} shrink-0 px-4 py-3 text-base sm:px-5`}>
               <ArrowRight className="h-4 w-4" aria-hidden /> {F.back}
             </button>
           ) : null}
-          <span className="hidden flex-1 text-xs text-gray-500 sm:block">{F.saved}</span>
+          <span className="hidden flex-1 text-xs text-muted-foreground sm:block">{F.saved}</span>
           <button type="submit" disabled={!ready[step] || busy} className={`${PRIMARY_CTA} min-w-0 flex-1 px-4 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:whitespace-nowrap sm:px-6`}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
             {step === 0 ? F.next : F.area.cta} {busy ? null : <ArrowLeft className="h-4 w-4" aria-hidden />}
           </button>
         </div>
-        <p className="mt-3 text-center text-xs text-gray-500 sm:hidden">{F.saved}</p>
+        <p className="mt-3 text-center text-xs text-muted-foreground sm:hidden">{F.saved}</p>
       </form>
     </FunnelShell>
   )

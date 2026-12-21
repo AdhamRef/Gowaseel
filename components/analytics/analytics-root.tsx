@@ -118,17 +118,17 @@ export function AnalyticsRoot({ pixelId }: { pixelId: string | null }) {
       role="dialog"
       aria-modal="false"
       aria-labelledby="consent-title"
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-3.5 text-start shadow-[0_24px_60px_-20px_rgba(13,17,100,0.35)] sm:inset-x-6 sm:p-5"
+      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-2xl rounded-2xl border border-border bg-card p-3.5 text-start shadow-[0_24px_60px_-20px_rgba(13,17,100,0.35)] sm:inset-x-6 sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <Cookie className="mt-0.5 hidden h-5 w-5 shrink-0 text-[#0A6B66] sm:block" aria-hidden />
+        <Cookie className="mt-0.5 hidden h-5 w-5 shrink-0 text-[#7ECFC8] sm:block" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 id="consent-title" className="text-[0.9375rem] font-bold text-zinc-800 sm:text-base">
+          <h2 id="consent-title" className="text-[0.9375rem] font-bold text-foreground sm:text-base">
             {CONSENT.title}
           </h2>
-          <p className="mt-1 text-[0.8125rem] leading-[1.35rem] text-gray-600 sm:text-sm sm:leading-6">
+          <p className="mt-1 text-[0.8125rem] leading-[1.35rem] text-muted-foreground sm:text-sm sm:leading-6">
             {CONSENT.body}{" "}
-            <Link href="/privacy" className="font-semibold text-[#0A6B66] underline-offset-2 hover:underline">
+            <Link href="/privacy" className="font-semibold text-[#7ECFC8] underline-offset-2 hover:underline">
               {CONSENT.privacyLink}
             </Link>
           </p>
@@ -137,7 +137,7 @@ export function AnalyticsRoot({ pixelId }: { pixelId: string | null }) {
               <li className="flex items-start gap-2 text-sm">
                 <input type="checkbox" checked disabled className="mt-1 h-4 w-4" aria-label={CONSENT.essential.title} />
                 <span>
-                  <strong className="text-zinc-800">{CONSENT.essential.title}</strong> — <span className="text-gray-600">{CONSENT.essential.body}</span>
+                  <strong className="text-foreground">{CONSENT.essential.title}</strong> — <span className="text-muted-foreground">{CONSENT.essential.body}</span>
                 </span>
               </li>
               {(["analytics", "marketing"] as const).map((k) => (
@@ -145,7 +145,7 @@ export function AnalyticsRoot({ pixelId }: { pixelId: string | null }) {
                   <label className="flex cursor-pointer items-start gap-2 text-sm">
                     <input type="checkbox" checked={choice[k]} onChange={(e) => setChoice((c) => ({ ...c, [k]: e.target.checked }))} className="mt-1 h-4 w-4 accent-[#16D3CA]" />
                     <span>
-                      <strong className="text-zinc-800">{CONSENT[k].title}</strong> — <span className="text-gray-600">{CONSENT[k].body}</span>
+                      <strong className="text-foreground">{CONSENT[k].title}</strong> — <span className="text-muted-foreground">{CONSENT[k].body}</span>
                     </span>
                   </label>
                 </li>
@@ -154,18 +154,18 @@ export function AnalyticsRoot({ pixelId }: { pixelId: string | null }) {
           ) : null}
           <div className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
             {custom ? (
-              <button type="button" onClick={() => save(choice)} className="rounded-xl bg-zinc-900 px-3 py-2 text-[0.8125rem] font-bold sm:px-4 sm:text-sm text-white hover:bg-zinc-800">
+              <button type="button" onClick={() => save(choice)} className="rounded-xl bg-popover px-3 py-2 text-[0.8125rem] font-bold sm:px-4 sm:text-sm text-white hover:bg-popover">
                 {CONSENT.save}
               </button>
             ) : (
               <>
-                <button type="button" onClick={() => save({ analytics: true, marketing: true })} className="rounded-xl bg-zinc-900 px-3 py-2 text-[0.8125rem] font-bold sm:px-4 sm:text-sm text-white hover:bg-zinc-800">
+                <button type="button" onClick={() => save({ analytics: true, marketing: true })} className="rounded-xl bg-popover px-3 py-2 text-[0.8125rem] font-bold sm:px-4 sm:text-sm text-white hover:bg-popover">
                   {CONSENT.acceptAll}
                 </button>
-                <button type="button" onClick={() => save({ analytics: false, marketing: false })} className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-[0.8125rem] font-bold sm:px-4 sm:text-sm text-zinc-800 hover:bg-gray-50">
+                <button type="button" onClick={() => save({ analytics: false, marketing: false })} className="rounded-xl border border-border bg-card px-3 py-2 text-[0.8125rem] font-bold sm:px-4 sm:text-sm text-foreground hover:bg-muted">
                   {CONSENT.essentialOnly}
                 </button>
-                <button type="button" onClick={() => setCustom(true)} className="rounded-xl px-2 py-2 text-[0.8125rem] font-semibold text-gray-600 sm:px-3 sm:text-sm underline-offset-2 hover:underline">
+                <button type="button" onClick={() => setCustom(true)} className="rounded-xl px-2 py-2 text-[0.8125rem] font-semibold text-muted-foreground sm:px-3 sm:text-sm underline-offset-2 hover:underline">
                   {CONSENT.customize}
                 </button>
               </>

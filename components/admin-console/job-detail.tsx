@@ -177,7 +177,7 @@ export function JobDetail({ id }: { id: string }) {
         }
         actions={
           cancellable ? (
-            <Button variant="outline" className="text-rose-700 hover:text-rose-800" onClick={cancel} disabled={job.cancelRequested}>
+            <Button variant="outline" className="text-rose-300 hover:text-rose-200" onClick={cancel} disabled={job.cancelRequested}>
               <XCircle aria-hidden /> {job.cancelRequested ? "طلب الإلغاء اتبعت" : "ألغِ البحث (إدارة)"}
             </Button>
           ) : null
@@ -204,7 +204,7 @@ export function JobDetail({ id }: { id: string }) {
           <JobQualityPanel jobId={job.id} />
           <Panel title="نسخة المصادر الثابتة (snapshot)" description="الإعدادات اللي البحث ده اشتغل بيها وقت إنشائه — تعديلات المصادر بعد كده مش بتأثر عليه." padded={false}>
             {snap.policy ? (
-              <p className="border-b border-border bg-[#F8FAFC] px-4 py-2 text-xs text-muted-foreground">
+              <p className="border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
                 السياسة: نسخة {snap.policy.version} · الوضع <span className="font-mono">{snap.policy.mode}</span> · الكاش الأول: {snap.policy.useCacheFirst ? "أيوه" : "لا"} · الهامش المستهدف {snap.policy.targetGrossMarginPct}%
                 {snap.createdAt ? ` · اتعملت ${formatDate(snap.createdAt)}` : ""}
                 {snap.isDemo ? " · تجريبي" : ""}
@@ -216,7 +216,7 @@ export function JobDetail({ id }: { id: string }) {
               <ol className="divide-y divide-border">
                 {snap.chain.map((c, i) => (
                   <li key={`${c.key}-${i}`} className="flex gap-3 px-4 py-3 text-[0.8125rem]">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-white text-[0.6875rem] font-semibold text-muted-foreground shadow-xs tabular-nums">{i + 1}</span>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-card text-[0.6875rem] font-semibold text-muted-foreground shadow-xs tabular-nums">{i + 1}</span>
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
                         {c.name}
@@ -281,7 +281,7 @@ export function JobDetail({ id }: { id: string }) {
               <ol className="relative space-y-3 border-r border-border pr-4">
                 {events.map((e) => (
                   <li key={e.id} className="relative">
-                    <span className="absolute -right-[1.2813rem] top-1.5 h-2 w-2 rounded-full bg-[#A9B4C4] ring-2 ring-white" aria-hidden />
+                    <span className="absolute -right-[1.2813rem] top-1.5 h-2 w-2 rounded-full bg-cta ring-2 ring-border" aria-hidden />
                     <p className="text-[0.8125rem] text-foreground">
                       <span dir="ltr" className="font-mono text-xs text-muted-foreground">
                         {e.type}
@@ -292,7 +292,7 @@ export function JobDetail({ id }: { id: string }) {
                     {e.data ? (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">البيانات</summary>
-                        <pre dir="ltr" className="mt-1 overflow-x-auto rounded-md border border-border bg-[#F8FAFC] p-2 text-left font-mono text-[0.6875rem]">
+                        <pre dir="ltr" className="mt-1 overflow-x-auto rounded-md border border-border bg-canvas p-2 text-left font-mono text-[0.6875rem]">
                           {JSON.stringify(e.data, null, 2)}
                         </pre>
                       </details>

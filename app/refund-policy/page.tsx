@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "إمتى تقدر تسترجع فلوسك من جوميكسو، وإزاي تطلب الاسترجاع، والمدة اللي بياخدها.",
 }
 
-const link = `font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground ${focusRing}`
+const link = `font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground ${focusRing}`
 
 export default function RefundPolicyPage() {
   const days = formatNumber(REFUND_TERMS.unusedRefundDays)

@@ -183,7 +183,7 @@ export default function AdminUserDetailPage() {
               )
             ) : null}
             <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
-            <Button variant="outline" className={status === "SUSPENDED" ? undefined : "text-rose-700 hover:text-rose-800"} onClick={() => open("status")}>
+            <Button variant="outline" className={status === "SUSPENDED" ? undefined : "text-rose-300 hover:text-rose-200"} onClick={() => open("status")}>
               {status === "SUSPENDED" ? <RotateCcw aria-hidden /> : <Ban aria-hidden />}
               {status === "SUSPENDED" ? "إعادة تفعيل" : "تعليق الحساب"}
             </Button>
@@ -218,7 +218,7 @@ export default function AdminUserDetailPage() {
                   <tr key={t.id}>
                     <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(t.createdAt)}</td>
                     <td className="text-foreground">{TX_TYPE[t.type] ?? t.type}</td>
-                    <td className={t.amount < 0 ? "text-end font-medium tabular-nums text-rose-700" : "text-end font-medium tabular-nums text-emerald-700"}>
+                    <td className={t.amount < 0 ? "text-end font-medium tabular-nums text-rose-300" : "text-end font-medium tabular-nums text-emerald-300"}>
                       <span dir="ltr">
                         {t.amount > 0 ? "+" : ""}
                         {t.amount}
@@ -249,15 +249,15 @@ export default function AdminUserDetailPage() {
               ) : (
                 <ul className="divide-y divide-border text-[0.8125rem]">
                   {orders.map((o) => (
-                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-[#F8FAFC]">
+                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-muted">
                       <div className="min-w-0">
-                        <Link href={`/admin/payments/${o.id}`} className="font-mono font-medium text-[#2B4FB5] hover:underline" dir="ltr">
+                        <Link href={`/admin/payments/${o.id}`} className="font-mono font-medium text-link hover:underline" dir="ltr">
                           {o.reference}
                         </Link>
                         <span className="mx-2 text-xs text-muted-foreground">
                           {KIND_LABELS[o.kind] ?? o.kind} · {formatDate(o.createdAt, false)}
                         </span>
-                        <span className="block font-mono text-[0.625rem] text-[#8592A6]" dir="ltr">
+                        <span className="block font-mono text-[0.625rem] text-muted-foreground" dir="ltr">
                           {o.id}
                         </span>
                       </div>
@@ -276,9 +276,9 @@ export default function AdminUserDetailPage() {
               ) : (
                 <ul className="divide-y divide-border text-[0.8125rem]">
                   {jobs.map((j) => (
-                    <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-[#F8FAFC]">
+                    <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-muted">
                       <div className="min-w-0">
-                        <Link href={`/admin/jobs/${j.id}`} className="font-mono text-xs text-[#2B4FB5] hover:underline" dir="ltr">
+                        <Link href={`/admin/jobs/${j.id}`} className="font-mono text-xs text-link hover:underline" dir="ltr">
                           {j.id}
                         </Link>
                         <span className="mx-2 text-xs text-muted-foreground">{formatDate(j.createdAt)}</span>

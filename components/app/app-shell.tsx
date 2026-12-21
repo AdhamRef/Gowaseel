@@ -26,8 +26,8 @@ const ROLE_LABEL: Record<ShellUser["role"], string> = { CLIENT: "حساب شخص
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
 const W_FULL = "w-[15.5rem]"
 const W_MINI = "w-[4.25rem]"
-const row = "flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm text-[#334155] transition-colors hover:bg-[#EEF2F6] hover:text-foreground"
-const iconBtn = "flex h-9 w-9 items-center justify-center rounded-lg text-[#5A6678] transition-colors hover:bg-[#EEF2F6] hover:text-foreground"
+const row = "flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm text-foreground/80 transition-colors hover:bg-white/[0.05] hover:text-foreground"
+const iconBtn = "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground"
 
 interface Notice {
   id: string
@@ -67,7 +67,7 @@ function Tip({ show, label, children }: { show: boolean; label: ReactNode; child
   return (
     <Tooltip delayDuration={80}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="left" sideOffset={10} className="rounded-lg bg-foreground px-3 py-2 text-[0.8125rem] font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]">
+      <TooltipContent side="left" sideOffset={10} className="rounded-lg px-3 py-2 text-[0.8125rem] font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)]">
         {label}
       </TooltipContent>
     </Tooltip>
@@ -147,7 +147,7 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
       <div className={cn("flex h-14 shrink-0 items-center gap-1.5 border-b border-border/70", mini ? "justify-center px-2" : "pl-2 pr-3.5")}>
         {mini ? (
           <Tip show label="الرئيسية">
-            <Link href={home} className={cn("flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-[0_0_0_1px_#E2E8F0,0_2px_6px_rgba(0,0,0,0.05)]", focus)} aria-label="الرئيسية">
+            <Link href={home} className={cn("flex h-9 w-9 items-center justify-center rounded-xl bg-card shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_2px_6px_rgba(0,0,0,0.4)]", focus)} aria-label="الرئيسية">
               <Logo href={null} size="xs" showWordmark={false} />
             </Link>
           </Tip>
@@ -181,10 +181,10 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
           ) : null}
           <Tip show={mini} label={<span>بحث سريع <span dir="ltr" className="opacity-70">Ctrl K</span></span>}>
             <button onClick={() => setPaletteOpen(true)} className={cn(mini ? iconBtn : row, focus)}>
-              <Search className="h-4 w-4 shrink-0 text-[#64748B]" aria-hidden />
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
               {mini ? <span className="sr-only">بحث</span> : <span className="flex-1 text-start">بحث سريع</span>}
               {!mini ? (
-                <kbd className="rounded-[0.3rem] border border-border bg-white px-1.5 font-sans text-[0.6875rem] leading-5 text-muted-foreground" dir="ltr">
+                <kbd className="rounded-[0.3rem] border border-border bg-card px-1.5 font-sans text-[0.6875rem] leading-5 text-muted-foreground" dir="ltr">
                   Ctrl K
                 </kbd>
               ) : null}
@@ -195,7 +195,7 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
         <nav aria-label="القائمة الرئيسية" className={cn("flex-1 space-y-5", mini && "flex flex-col items-center")}>
           {groups.map((g: NavGroup, gi) => (
             <div key={gi} className={cn(mini && "flex flex-col items-center")}>
-              {g.title && !mini ? <p className="mb-2 px-2.5 text-xs font-semibold text-[#8592A6]">{g.title}</p> : null}
+              {g.title && !mini ? <p className="mb-2 px-2.5 text-xs font-semibold text-muted-foreground">{g.title}</p> : null}
               {g.title && mini && gi > 0 ? <div aria-hidden className="mb-4 h-px w-7 bg-border" /> : null}
               <ul className="space-y-1">
                 {g.items.map((i) => {
@@ -208,7 +208,7 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
                         label={
                           <span className="flex items-center gap-2">
                             {i.label}
-                            {badge > 0 ? <span className="rounded-full bg-brand-magenta px-1.5 text-[0.6875rem] tabular-nums">{badge}</span> : null}
+                            {badge > 0 ? <span className="rounded-full bg-brand-magenta px-1.5 text-[0.6875rem] font-semibold text-mint-foreground tabular-nums">{badge}</span> : null}
                           </span>
                         }
                       >
@@ -218,18 +218,18 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
                           className={cn(
                             "group relative flex h-9 items-center gap-3 rounded-lg text-sm transition-colors",
                             mini ? "w-9 justify-center" : "px-2.5",
-                            active ? "bg-white font-semibold text-foreground shadow-[0_0_0_1px_#e6e6e2,0_2px_6px_rgba(0,0,0,0.05)]" : "text-[#334155] hover:bg-[#EEF2F6] hover:text-foreground",
+                            active ? "bg-white/[0.07] font-semibold text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]" : "text-foreground/80 hover:bg-white/[0.05] hover:text-foreground",
                             focus,
                           )}
                         >
-                          {active && !mini ? <span aria-hidden className="absolute -right-3 top-1.5 h-6 w-1 rounded-l-full bg-foreground" /> : null}
-                          <i.icon className={cn("h-4 w-4 shrink-0", active ? "text-foreground" : "text-[#64748B] group-hover:text-foreground")} aria-hidden />
+                          {active && !mini ? <span aria-hidden className="absolute -right-3 top-1.5 h-6 w-1 rounded-l-full bg-link" /> : null}
+                          <i.icon className={cn("h-4 w-4 shrink-0", active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} aria-hidden />
                           {mini ? <span className="sr-only">{i.label}</span> : <span className="flex-1 truncate">{i.label}</span>}
                           {badge > 0 ? (
                             mini ? (
                               <span aria-label={`${badge}`} className="absolute left-1.5 top-1.5 h-2 w-2 rounded-full bg-brand-magenta ring-2 ring-sidebar" />
                             ) : (
-                              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E8FBFA] px-1.5 text-xs font-semibold text-[#0A6B66] tabular-nums">{badge}</span>
+                              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-mint/10 px-1.5 text-xs font-semibold text-mint-ink tabular-nums">{badge}</span>
                             )
                           ) : null}
                         </Link>
@@ -255,24 +255,24 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
                 </span>
               }
             >
-              <Link href="/dashboard/credits" className={cn(iconBtn, "relative mt-4 bg-white shadow-[0_0_0_1px_#E2E8F0]", isActive({ href: "/dashboard/credits", label: "", icon: Coins, alsoActive: ["/dashboard/billing"] }) && "ring-2 ring-foreground/70", focus)} aria-label="رصيدك والباقات">
-                <Coins className="h-4 w-4 text-[#d4561f]" aria-hidden />
-                {wallet?.openOrder ? <span aria-hidden className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white" /> : null}
+              <Link href="/dashboard/credits" className={cn(iconBtn, "relative mt-4 bg-card shadow-[0_0_0_1px_rgba(255,255,255,0.08)]", isActive({ href: "/dashboard/credits", label: "", icon: Coins, alsoActive: ["/dashboard/billing"] }) && "ring-2 ring-link/70", focus)} aria-label="رصيدك والباقات">
+                <Coins className="h-4 w-4 text-orange-300" aria-hidden />
+                {wallet?.openOrder ? <span aria-hidden className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-sidebar" /> : null}
               </Link>
             </Tip>
           ) : (
             <Link
               href="/dashboard/credits"
               className={cn(
-                "card-sheen relative isolate mt-4 block overflow-hidden rounded-xl border bg-white px-3.5 py-3 transition-colors hover:border-[#CBD5E1]",
-                isActive({ href: "/dashboard/credits", label: "", icon: Coins, alsoActive: ["/dashboard/billing"] }) ? "border-foreground" : "border-border",
+                "card-sheen relative isolate mt-4 block overflow-hidden rounded-xl border bg-card px-3.5 py-3 transition-colors hover:border-[#3A4E80]",
+                isActive({ href: "/dashboard/credits", label: "", icon: Coins, alsoActive: ["/dashboard/billing"] }) ? "border-link/60" : "border-border",
                 focus,
               )}
             >
               <div aria-hidden className="glow-pastel pointer-events-none absolute inset-0 -z-10 opacity-90" />
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-muted-foreground">
-                  <Coins className="h-4 w-4 text-[#d4561f]" aria-hidden /> رصيدك والباقات
+                  <Coins className="h-4 w-4 text-orange-300" aria-hidden /> رصيدك والباقات
                 </span>
                 <span className="rounded-md bg-cta px-2 py-0.5 text-xs font-semibold text-white">اشحن</span>
               </div>
@@ -281,12 +281,12 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
               </p>
               <div className="mt-1.5 space-y-1 text-xs text-muted-foreground">
                 {wallet?.aiAvailable ? (
-                  <p className="flex items-center gap-1 tabular-nums text-[#0A6B66]">
+                  <p className="flex items-center gap-1 tabular-nums text-mint-ink">
                     <Sparkles className="h-3 w-3" aria-hidden /> {formatNumber(wallet.aiAvailable)} تحليل ذكاء اصطناعي
                   </p>
                 ) : null}
                 {wallet && wallet.reservedCredits > 0 ? <p className="tabular-nums">{formatNumber(wallet.reservedCredits)} محجوز لحملة شغالة</p> : null}
-                {wallet && wallet.trialRemaining > 0 ? <p className="text-[#12804f] tabular-nums">+ {formatNumber(wallet.trialRemaining)} معاينة مجانية</p> : null}
+                {wallet && wallet.trialRemaining > 0 ? <p className="text-emerald-300 tabular-nums">+ {formatNumber(wallet.trialRemaining)} معاينة مجانية</p> : null}
               </div>
             </Link>
           )
@@ -295,7 +295,7 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
         {variant === "user" && !mini && wallet?.openOrder ? (
           <Link
             href={`/dashboard/billing/${wallet.openOrder.id}`}
-            className={cn("mt-2 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100", focus)}
+            className={cn("mt-2 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/15", focus)}
           >
             <span aria-hidden className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500 motion-reduce:animate-none" />
             <span className="min-w-0 flex-1 truncate">{PAYMENT.openOrder[wallet.openOrder.status]}</span>
@@ -310,11 +310,11 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
           <WorkspaceMenu user={user} variant={variant} mini={mini} onGo={go} />
           <Tip show={mini} label="وسّع القائمة">
             <button onClick={toggleCollapsed} aria-label={mini ? "وسّع القائمة" : "صغّر القائمة"} className={cn("hidden lg:flex", mini ? iconBtn : row, focus)}>
-              {mini ? <ChevronLeft className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4 text-[#64748B]" aria-hidden />}
+              {mini ? <ChevronLeft className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />}
               {!mini ? (
                 <>
                   <span className="flex-1 text-start">صغّر القائمة</span>
-                  <kbd className="rounded-[0.3rem] border border-border bg-white px-1.5 font-sans text-[0.6875rem] leading-5 text-muted-foreground" dir="ltr">
+                  <kbd className="rounded-[0.3rem] border border-border bg-card px-1.5 font-sans text-[0.6875rem] leading-5 text-muted-foreground" dir="ltr">
                     Ctrl \
                   </kbd>
                 </>
@@ -330,16 +330,16 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
 
   return (
     <div className="app-canvas min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:right-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-foreground focus:px-3 focus:py-1.5 focus:text-sm focus:text-white">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:right-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-cta focus:px-3 focus:py-1.5 focus:text-sm focus:text-white">
         تخطي للمحتوى
       </a>
 
       {/* Desktop sidebar: expands over the page (content keeps the rail's width) */}
-      {!collapsed ? <div aria-hidden className="fixed inset-0 z-30 hidden bg-[rgba(16,24,39,0.08)] backdrop-blur-[1px] lg:block" onClick={() => setCollapsed(true)} /> : null}
+      {!collapsed ? <div aria-hidden className="fixed inset-0 z-30 hidden bg-black/40 backdrop-blur-[1px] lg:block" onClick={() => setCollapsed(true)} /> : null}
       <aside
         className={cn(
-          "group/side fixed inset-y-0 right-0 z-40 hidden overflow-hidden border-l border-border bg-[#F8FAFC] transition-[width,box-shadow] duration-200 ease-out lg:block",
-          collapsed ? W_MINI : cn(W_FULL, "shadow-[-24px_0_48px_-24px_rgba(16,24,39,0.35)]"),
+          "group/side fixed inset-y-0 right-0 z-40 hidden overflow-hidden border-l border-sidebar-border bg-sidebar transition-[width,box-shadow] duration-200 ease-out lg:block",
+          collapsed ? W_MINI : cn(W_FULL, "shadow-[-24px_0_48px_-24px_rgba(0,0,0,0.8)]"),
         )}
       >
         {renderSidebar(collapsed)}
@@ -348,9 +348,9 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
       {/* Mobile drawer */}
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 right-0 w-[17.5rem] border-l border-border bg-sidebar shadow-2xl">
-            <button onClick={() => setMobileOpen(false)} aria-label="اقفل القائمة" className={cn("absolute -left-11 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white text-foreground shadow-md", focus)}>
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
+          <div className="absolute inset-y-0 right-0 w-[17.5rem] border-l border-sidebar-border bg-sidebar shadow-2xl">
+            <button onClick={() => setMobileOpen(false)} aria-label="اقفل القائمة" className={cn("absolute -left-11 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-card text-foreground shadow-md", focus)}>
               <X className="h-4 w-4" />
             </button>
             {renderSidebar(false)}
@@ -360,13 +360,13 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
 
       <div className="lg:pr-[4.25rem]">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-white/95 px-3 backdrop-blur lg:hidden">
-          <button onClick={() => setMobileOpen(true)} aria-label="افتح القائمة" className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-muted", focus)}>
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-card/95 px-3 backdrop-blur lg:hidden">
+          <button onClick={() => setMobileOpen(true)} aria-label="افتح القائمة" className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-white/[0.06]", focus)}>
             <Menu className="h-5 w-5" />
           </button>
           <Logo href={home} size="xs" />
           <div className="mr-auto flex items-center gap-1">
-            <button onClick={() => setPaletteOpen(true)} aria-label="بحث" className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted", focus)}>
+            <button onClick={() => setPaletteOpen(true)} aria-label="بحث" className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-white/[0.06]", focus)}>
               <Search className="h-[1.125rem] w-[1.125rem]" />
             </button>
             {variant === "user" ? (
@@ -413,8 +413,8 @@ function WorkspaceMenu({ user, variant, mini, onGo }: { user: ShellUser; variant
   return (
     <DropdownMenu>
       <Tip show={mini} label={user.name || user.email}>
-        <DropdownMenuTrigger className={cn("flex min-w-0 items-center gap-2.5 rounded-lg text-right hover:bg-[#EEF2F6]", mini ? "h-9 w-9 justify-center" : "h-11 w-full px-2", focus)} aria-label="حسابك">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#101827] text-xs font-bold text-white">{initials(user)}</span>
+        <DropdownMenuTrigger className={cn("flex min-w-0 items-center gap-2.5 rounded-lg text-right hover:bg-white/[0.05]", mini ? "h-9 w-9 justify-center" : "h-11 w-full px-2", focus)} aria-label="حسابك">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cta/20 text-xs font-bold text-link-ink ring-1 ring-inset ring-cta/30">{initials(user)}</span>
           {!mini ? (
             <>
               <span className="min-w-0 flex-1">
@@ -428,7 +428,7 @@ function WorkspaceMenu({ user, variant, mini, onGo }: { user: ShellUser; variant
       </Tip>
       <DropdownMenuContent side="top" align="start" className="w-64">
         <div className="flex items-center gap-2.5 px-2 py-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-xs font-semibold text-white">{initials(user)}</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cta/20 text-xs font-semibold text-link-ink ring-1 ring-inset ring-cta/30">{initials(user)}</span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-foreground">{user.name || user.email}</span>
             <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
@@ -466,7 +466,7 @@ function HelpMenu({ mini, onPalette, onGo }: { mini: boolean; onPalette: () => v
     <DropdownMenu>
       <Tip show={mini} label="المساعدة">
         <DropdownMenuTrigger className={cn(mini ? iconBtn : row, focus)}>
-          <HelpCircle className="h-4 w-4 shrink-0 text-[#64748B]" aria-hidden />
+          <HelpCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           {mini ? <span className="sr-only">المساعدة</span> : <span className="flex-1 text-start">المساعدة</span>}
         </DropdownMenuTrigger>
       </Tip>
@@ -501,7 +501,7 @@ function NotificationsMenu({ variant, notes, overview, onReadAll, mini = false }
   return (
     <DropdownMenu>
       <Tip show={mini} label={count ? `الإشعارات (${count} جديد)` : "الإشعارات"}>
-        <DropdownMenuTrigger className={cn("relative shrink-0", mini ? iconBtn : "flex h-9 w-9 items-center justify-center rounded-lg text-[#5A6678] hover:bg-[#EEF2F6] hover:text-foreground", focus)} aria-label={count ? `الإشعارات (${count} جديد)` : "الإشعارات"}>
+        <DropdownMenuTrigger className={cn("relative shrink-0", mini ? iconBtn : "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-white/[0.05] hover:text-foreground", focus)} aria-label={count ? `الإشعارات (${count} جديد)` : "الإشعارات"}>
           <Bell className="h-4 w-4" />
           {count > 0 ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand-magenta ring-2 ring-sidebar" /> : null}
         </DropdownMenuTrigger>
@@ -520,7 +520,7 @@ function NotificationsMenu({ variant, notes, overview, onReadAll, mini = false }
             adminItems.length ? (
               adminItems.map((x) => (
                 <DropdownMenuItem key={x.href} onSelect={() => router.push(x.href)} className="py-2">
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E8FBFA] px-1.5 text-[0.6875rem] font-semibold text-[#0A6B66] tabular-nums">{x.n}</span>
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-mint/10 px-1.5 text-[0.6875rem] font-semibold text-mint-ink tabular-nums">{x.n}</span>
                   <span className="text-sm text-foreground">{x.label}</span>
                 </DropdownMenuItem>
               ))
@@ -536,7 +536,7 @@ function NotificationsMenu({ variant, notes, overview, onReadAll, mini = false }
                     <span className="truncate text-sm font-medium text-foreground">{n.title}</span>
                   </span>
                   <span className="line-clamp-2 text-xs text-muted-foreground">{n.body}</span>
-                  <span className="text-[0.6875rem] text-[#8592A6]">{formatDate(n.createdAt)}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{formatDate(n.createdAt)}</span>
                 </DropdownMenuItem>
               ))}
             </div>

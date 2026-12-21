@@ -157,7 +157,7 @@ export function ProviderSimulator() {
                     </p>
                   </td>
                   <td className="max-w-56 whitespace-normal text-xs">
-                    {r.eligibility.eligible ? <Pill tone="success">مؤهل</Pill> : <span className="text-rose-700">{r.eligibility.reasons.map((x) => ELIGIBILITY_LABELS[x] ?? x).join("، ")}</span>}
+                    {r.eligibility.eligible ? <Pill tone="success">مؤهل</Pill> : <span className="text-rose-300">{r.eligibility.reasons.map((x) => ELIGIBILITY_LABELS[x] ?? x).join("، ")}</span>}
                   </td>
                   <td className="text-xs text-muted-foreground">
                     {RIGHTS_STATUS[r.rightsStatus]?.label ?? r.rightsStatus} · {r.exportable ? "تصدير مسموح" : "تصدير ممنوع"}
@@ -170,7 +170,7 @@ export function ProviderSimulator() {
                     {egp(r.estimatedCostPerQualifiedEgp)}
                     <p className="text-xs text-muted-foreground">متوقع: {egp(r.expectedCostPerQualifiedEgp)}</p>
                   </td>
-                  <td className={cn("text-end tabular-nums", r.projectedGrossMarginPct !== null && r.projectedGrossMarginPct < 0 && "font-semibold text-rose-700")}>{pct(r.projectedGrossMarginPct)}</td>
+                  <td className={cn("text-end tabular-nums", r.projectedGrossMarginPct !== null && r.projectedGrossMarginPct < 0 && "font-semibold text-rose-300")}>{pct(r.projectedGrossMarginPct)}</td>
                 </tr>
               ))}
             </DataTable>
@@ -266,9 +266,9 @@ export function ProviderBenchmark({ providers, onDone }: { providers: ProviderCo
               <Input id="bm-budget" type="number" min={0.01} max={500} step="any" value={f.maxBudgetEgp} onChange={(e) => setF((x) => ({ ...x, maxBudgetEgp: e.target.value }))} />
             </Field>
           </div>
-          <div className="flex flex-col gap-3 rounded-md border border-[#f6cdd6] bg-[#fef5f7] p-3 sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex items-start gap-2 text-[0.8125rem] text-[#7c1530]">
-              <Checkbox checked={ack} onCheckedChange={(c) => setAck(c === true)} className="mt-0.5 bg-white" />
+          <div className="flex flex-col gap-3 rounded-md border border-rose-500/30 bg-rose-500/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <label className="flex items-start gap-2 text-[0.8125rem] text-rose-200">
+              <Checkbox checked={ack} onCheckedChange={(c) => setAck(c === true)} className="mt-0.5 bg-card" />
               <span>
                 فاهم إن الاختبار ده بيعمل طلب حقيقي للمورد وممكن يصرف لحد <strong>{egp(Number(f.maxBudgetEgp) || 0)}</strong>، وإنه بيحترم سقوف الصرف اليومية والشهرية.
               </span>

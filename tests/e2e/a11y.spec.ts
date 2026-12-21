@@ -44,6 +44,8 @@ for (const p of PAGES) {
   test(`${p}: WCAG 2.1 AA — no serious/critical axe violations`, async ({ page, baseURL }) => {
     await prepare(page, baseURL!)
     await page.setViewportSize({ width: 1440, height: 900 })
+    // Final state of every entrance animation, so contrast is never measured mid-fade.
+    await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto(p)
     await page.waitForLoadState("networkidle").catch(() => {})
     const v = await axe(page)

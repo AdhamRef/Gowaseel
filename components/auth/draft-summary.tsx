@@ -20,13 +20,13 @@ export function useCampaignDraft() {
 export function DraftSummary({ draft, mode }: { draft: CampaignDraft; mode: "signup" | "signin" }) {
   const { target, area } = draftLabels(draft)
   return (
-    <section aria-label={AUTH.draftEyebrow} className="mb-6 rounded-xl border border-border bg-[#F8FAFC] p-4">
-      <p className="flex items-center gap-1.5 text-xs font-bold text-[#0A6B66]">
+    <section aria-label={AUTH.draftEyebrow} className="mb-6 rounded-xl border border-mint/20 bg-mint-tint/60 p-4">
+      <p className="flex items-center gap-1.5 text-xs font-bold text-mint-ink">
         <Sparkles className="h-3.5 w-3.5" aria-hidden /> {AUTH.draftEyebrow}
       </p>
       <p className="mt-1.5 text-[0.9375rem] font-semibold leading-7 text-foreground">{mode === "signup" ? AUTH.draftLine(target, area) : AUTH.draftSigninLine(target, area)}</p>
       <p className="mt-0.5 truncate text-[0.8125rem] text-muted-foreground">{AUTH.draftOffer(draft.offer)}</p>
-      <Link href="/start" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+      <Link href="/start" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link underline-offset-2 hover:text-foreground hover:underline">
         <Pencil className="h-3 w-3" aria-hidden /> {AUTH.draftEdit}
       </Link>
     </section>

@@ -121,7 +121,7 @@ export function ContinueView({ planId = null, packageKey = null }: { planId?: st
         ) : null}
 
         {state.kind === "notice" ? (
-          <div role="status" className="rounded-mk-card border border-mk-line bg-white p-6 text-start shadow-mk-card sm:p-8">
+          <div role="status" className="rounded-mk-card border border-white/[0.07] bg-card p-6 text-start shadow-mk-card sm:p-8">
             <Info className="h-8 w-8 text-mk-plum" aria-hidden />
             <h1 className="mt-4 text-2xl font-extrabold text-mk-ink">{C.noticeTitle}</h1>
             <p className="mt-2 text-base leading-8 text-mk-body">{state.message}</p>
@@ -142,7 +142,7 @@ export function ContinueView({ planId = null, packageKey = null }: { planId?: st
               e.preventDefault()
               if (agree) void apply(true)
             }}
-            className="rounded-mk-card border border-mk-line bg-white p-6 text-start shadow-mk-card sm:p-8"
+            className="rounded-mk-card border border-white/[0.07] bg-card p-6 text-start shadow-mk-card sm:p-8"
           >
             <ShieldCheck className="h-9 w-9 text-mk-plum" aria-hidden />
             <h1 className="mt-4 text-2xl font-extrabold text-mk-ink">{C.consentTitle}</h1>
@@ -183,7 +183,7 @@ export function ContinueView({ planId = null, packageKey = null }: { planId?: st
 
         {state.kind === "error" ? (
           <div role="alert">
-            <AlertCircle className="mx-auto h-10 w-10 text-red-500" aria-hidden />
+            <AlertCircle className="mx-auto h-10 w-10 text-red-400" aria-hidden />
             <h1 className="mt-4 text-xl font-bold text-mk-ink">{state.message}</h1>
             <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <button type="button" onClick={() => void apply()} className={`${PRIMARY_CTA} px-6 py-3 text-base`}>

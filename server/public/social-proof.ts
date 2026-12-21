@@ -22,7 +22,7 @@ export interface ContactView {
 }
 
 export interface SocialProof {
-  /** Preview mode is on (placeholders may be shown, with a banner). */
+  /** Preview mode is on (sample contact details too, with a banner). */
   preview: boolean
   founder: FounderView | null
   contact: ContactView | null
@@ -36,13 +36,17 @@ export function waLink(n: string): string {
 }
 
 /**
- * Everything the landing page shows as social proof. Real entries always win;
- * placeholders fill a gap ONLY in preview mode and are marked `mock`.
+ * Everything the landing page shows as social proof. Real entries always win.
+ * Until they exist, labelled SAMPLES fill the gap for every visitor (owner
+ * decision, Dec 21 2026): sample reviews, partner slots and the founder card,
+ * each marked `mock` and rendered with a «نموذج» tag, never a purchase badge.
+ * Contact details are never faked for visitors (a real person might call a
+ * fake number): sample contact info appears only in preview mode.
  */
 export async function getSocialProof(preview: boolean): Promise<SocialProof> {
   const real: ReviewView[] = [...TESTIMONIALS, ...(await approvedTestimonials())]
-  const reviews = real.length ? real : preview ? MOCK_REVIEWS.map((r) => ({ ...r, mock: true })) : []
-  const partners = PARTNERS.length ? PARTNERS : preview ? MOCK_PARTNERS.map((p) => ({ ...p, mock: true })) : []
+  const reviews = real.length ? real : MOCK_REVIEWS.map((r) => ({ ...r, verified: false, mock: true, audio: preview ? r.audio : undefined }))
+  const partners = PARTNERS.length ? PARTNERS : MOCK_PARTNERS.map((p) => ({ ...p, mock: true }))
 
   const wa = BUSINESS.whatsapp || BUSINESS.phone
   const realContact: ContactView | null =
@@ -68,9 +72,7 @@ export async function getSocialProof(preview: boolean): Promise<SocialProof> {
   const founder: FounderView | null =
     FOUNDER.enabled && BUSINESS.ownerName
       ? { name: BUSINESS.ownerName, photo: FOUNDER.photo, quote: FOUNDER.quote, audio: FOUNDER.audio, href: wa ? waLink(wa) : "/contact" }
-      : preview
-        ? { name: MOCK_FOUNDER.name, photo: MOCK_FOUNDER.photo, quote: FOUNDER.quote, href: "/contact", mock: true }
-        : null
+      : { name: MOCK_FOUNDER.name, photo: MOCK_FOUNDER.photo, quote: FOUNDER.quote, href: "/contact", mock: true }
 
   return { preview, founder, contact, reviews, partners }
 }

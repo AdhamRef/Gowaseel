@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "جوميكسو خدمة رقمية من غير شحن: إمتى الرصيد بيتضاف لحسابك وإزاي بتستلم نتايج حملاتك.",
 }
 
-const link = `font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground ${focusRing}`
+const link = `font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground ${focusRing}`
 
 export default function DeliveryPolicyPage() {
   return (

@@ -105,7 +105,7 @@ function Choice<T extends string>({ name, value, onChange, options }: { name: st
           role="radio"
           aria-checked={value === o.v}
           onClick={() => onChange(o.v)}
-          className={cn("h-8 rounded-md border px-2.5 text-xs font-semibold", value === o.v ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-border bg-white hover:bg-[#F8FAFC]")}
+          className={cn("h-8 rounded-md border px-2.5 text-xs font-semibold", value === o.v ? "border-cta bg-cta/15 text-link" : "border-border bg-card hover:bg-muted")}
         >
           {o.label}
         </button>
@@ -142,7 +142,7 @@ function ReviewCard({ item, onDone }: { item: SampleItem; onDone: () => void }) 
   }
 
   return (
-    <li className="rounded-xl border border-border bg-white p-4">
+    <li className="rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-foreground">{item.name}</p>
@@ -154,7 +154,7 @@ function ReviewCard({ item, onDone }: { item: SampleItem; onDone: () => void }) 
         </div>
       </div>
       <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
-        <div className="rounded-md bg-[#F8FAFC] p-2.5">
+        <div className="rounded-md bg-muted p-2.5">
           <p className="font-semibold">من المصدر</p>
           <p>{T.operatingStatus[item.provider.operatingStatus as keyof typeof T.operatingStatus] ?? item.provider.operatingStatus}</p>
           <p>
@@ -162,10 +162,10 @@ function ReviewCard({ item, onDone }: { item: SampleItem; onDone: () => void }) 
           </p>
           {item.checks.latestReviewAt ? <p>آخر تقييم اتجاب: {formatDate(item.checks.latestReviewAt)}</p> : null}
         </div>
-        <div className="rounded-md bg-[#F8FAFC] p-2.5">
+        <div className="rounded-md bg-muted p-2.5">
           <p className="font-semibold">للفحص اليدوي</p>
           {item.mapsUrl ? (
-            <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-[#2B4FB5] hover:underline">
+            <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-link hover:underline">
               افتح على خرائط جوجل <ExternalLink className="h-3 w-3" aria-hidden />
             </a>
           ) : null}
@@ -336,7 +336,7 @@ export function QualityConsole() {
             {overview.data.items.map((j) => (
               <tr key={j.id}>
                 <td>
-                  <Link href={`/admin/jobs/${j.id}`} className="text-[#2B4FB5] hover:underline">
+                  <Link href={`/admin/jobs/${j.id}`} className="text-link hover:underline">
                     {[j.target.categoryKey ?? j.target.keywords, j.target.governorateKey].filter(Boolean).join(" · ") || j.id.slice(-6)}
                   </Link>
                   {j.isDemo ? <StatusPill label="تجريبي" tone="warning" /> : null}

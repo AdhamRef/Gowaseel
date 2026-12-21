@@ -37,7 +37,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-white px-3 py-1.5 text-sm whitespace-nowrap transition-[border-color,box-shadow] outline-none hover:border-[#CBD5E1] data-[placeholder]:text-[#8592A6] [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-focus/60 focus-visible:ring-[0.1875rem] focus-visible:ring-focus/15 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-1.5 text-sm whitespace-nowrap transition-[border-color,box-shadow] outline-none hover:border-[#3A4E80] data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-focus/60 focus-visible:ring-[0.1875rem] focus-visible:ring-focus/15 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

@@ -32,7 +32,7 @@ export function CampaignStages({ stage, ai, className }: { stage: CampaignStage;
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium",
-                done ? "border-emerald-200 bg-emerald-50 text-emerald-800" : now ? "border-[#c4b5fd] bg-[#EEF2FA] text-[#2B4FB5]" : "border-border bg-white text-muted-foreground",
+                done ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : now ? "border-cta/40 bg-cta/10 text-link-ink" : "border-border bg-card text-muted-foreground",
               )}
             >
               {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : now ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <CircleDashed className="h-3.5 w-3.5" aria-hidden />}
@@ -48,13 +48,13 @@ export function CampaignStages({ stage, ai, className }: { stage: CampaignStage;
 
 function Shell({ icon, tone, eyebrow, title, children }: { icon: React.ReactNode; tone: "violet" | "emerald" | "amber" | "blue"; eyebrow?: string; title: string; children: React.ReactNode }) {
   const toneCls = {
-    violet: "from-[#EEF2FA] border-[#ddd6fe] [&_.ns-icon]:bg-[#3B67D6]",
-    emerald: "from-emerald-50 border-emerald-200 [&_.ns-icon]:bg-emerald-500",
-    amber: "from-[#fffbf2] border-[#f3dfb6] [&_.ns-icon]:bg-[#d97706]",
-    blue: "from-[#eff6ff] border-[#bfdbfe] [&_.ns-icon]:bg-[#3B67D6]",
+    violet: "from-cta/15 border-cta/30 [&_.ns-icon]:bg-cta",
+    emerald: "from-emerald-500/10 border-emerald-500/30 [&_.ns-icon]:bg-emerald-500",
+    amber: "from-amber-500/10 border-amber-500/25 [&_.ns-icon]:bg-amber-600",
+    blue: "from-cta/10 border-cta/25 [&_.ns-icon]:bg-cta",
   }[tone]
   return (
-    <section aria-labelledby="next-step-title" className={cn("rounded-2xl border bg-gradient-to-l to-white p-5 sm:p-6", toneCls)}>
+    <section aria-labelledby="next-step-title" className={cn("rounded-2xl border bg-card bg-gradient-to-l to-transparent p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-6", toneCls)}>
       <div className="flex items-start gap-4">
         <span className="ns-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm">{icon}</span>
         <div className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ function Shell({ icon, tone, eyebrow, title, children }: { icon: React.ReactNode
 
 function Stat({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) {
   return (
-    <div className="rounded-xl border border-white bg-white/80 p-3">
+    <div className="rounded-xl border border-border bg-card/80 p-3">
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {icon} {label}
       </p>

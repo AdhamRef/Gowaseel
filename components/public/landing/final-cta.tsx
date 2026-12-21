@@ -2,58 +2,64 @@ import Link from "next/link"
 import { ArrowLeft, Check } from "lucide-react"
 import { HOME } from "@/content/copy"
 import type { PublicCapabilities } from "@/server/public/capabilities"
+import { cn } from "@/lib/utils"
+import { BTN_PRIMARY, PANEL } from "./ui"
 
 /**
- * One closing invitation over a full-width Cairo photo with a half-circle echo
- * of the hero circle: one line, the primary action, short true chips. No new claims.
+ * One closing invitation in an inset photo panel (landing v5, dark): the text
+ * sits on a navy wash at the top; Cairo and the Nile at dusk show through at the
+ * bottom. One line, the primary action, short true chips. No new claims.
  */
 export function FinalCta({ caps, ctaLabel, ctaHref = "/start" }: { caps: PublicCapabilities; ctaLabel: string; ctaHref?: string }) {
   const f = HOME.final
   const chips = [...(caps.trial ? [f.trial(caps.trialSize)] : []), ...f.chips]
   return (
-    <section id="final" data-header-dark aria-labelledby="final-title" className="relative isolate overflow-hidden bg-[#081333] px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8">
-      {/* Cairo (Unsplash License), darkened under a navy wash so the text stays readable. */}
-      <img src={f.photo.src} alt="" aria-hidden loading="lazy" decoding="async" className="gw-kenburns absolute inset-0 -z-30 h-full w-full object-cover" />
-      <div aria-hidden className="absolute inset-0 -z-20 bg-gradient-to-t from-[#081333] via-[#081333]/85 to-[#163a8f]/70" />
-      {/* Half-circle echo of the hero's brand circle. */}
+    <section id="final" aria-labelledby="final-title" className={cn(PANEL, "gw-cv mb-3 scroll-mt-24 bg-[#070D1E] text-center after:ring-[#1C2A50] sm:mb-4 lg:mb-6")}>
+      {/* Cairo (Unsplash License), under a navy wash so the text stays readable. */}
+      <img
+        src={f.photo.src}
+        alt=""
+        aria-hidden
+        width={1600}
+        height={900}
+        loading="lazy"
+        decoding="async"
+        className="gw-drift absolute inset-0 -z-20 h-full w-full object-cover saturate-[0.85] object-[6%_100%] sm:object-[22%_100%] lg:object-[50%_100%]"
+      />
       <div
         aria-hidden
-        className="absolute left-1/2 top-full -z-10 aspect-square w-[46rem] max-w-[140vw] rounded-full bg-gradient-to-b from-mk-plum to-mk-pink opacity-40 sm:w-[60rem]"
-        style={{ transform: "translate(-50%, -52%)" }}
+        className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#070D1E_0%,rgba(7,13,30,0.94)_48%,rgba(7,13,30,0.6)_70%,rgba(7,13,30,0.25)_100%)] sm:bg-[linear-gradient(180deg,#070D1E_0%,rgba(7,13,30,0.92)_40%,rgba(7,13,30,0.55)_64%,rgba(7,13,30,0.2)_100%)]"
       />
-      <span dir="ltr" className="absolute bottom-3 left-4 text-[0.625rem] text-white/45">
-        {f.photo.credit}
-      </span>
-      <div data-reveal className="mx-auto max-w-3xl">
-        <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-white/90 ring-1 ring-inset ring-white/20">
-          <span aria-hidden className="relative flex h-2 w-2">
-            <span className="gw-ping absolute inline-flex h-full w-full rounded-full bg-mk-pink" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-mk-pink" />
-          </span>
-          {f.eyebrow}
-        </p>
-        <h2 id="final-title" className="mt-6 text-balance text-[2rem] font-extrabold leading-[1.35] text-white sm:text-5xl sm:leading-[1.3]">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_30%,rgba(59,103,214,0.28),transparent_70%)]" />
+      <div aria-hidden className="mk-grid mk-mask-top absolute inset-0 -z-10 opacity-50" />
+      <div aria-hidden className="absolute left-1/2 top-[34%] -z-10 hidden aspect-square w-[44rem] -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-[#8FB0FF]/10 sm:block" />
+      <div aria-hidden className="absolute left-1/2 top-[34%] -z-10 hidden aspect-square w-[58rem] -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-[#8FB0FF]/[0.06] sm:block" />
+      <div data-reveal className="relative mx-auto max-w-3xl px-5 pb-52 pt-14 sm:px-8 sm:pb-64 sm:pt-20 lg:pb-72 lg:pt-24">
+        <h2 id="final-title" className="text-balance text-[2rem] font-extrabold leading-[1.35] text-white sm:text-5xl sm:leading-[1.3]">
           {f.headline}
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-base leading-8 text-white/75 sm:text-lg">{f.lead}</p>
-        <p className="mt-10">
+        <p className="mx-auto mt-5 max-w-xl text-base leading-8 text-mk-body sm:text-lg">{f.lead}</p>
+        <p className="mt-9">
           <Link
             href={ctaHref}
             data-cta="final"
-            className="group inline-flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-white px-8 text-base font-bold text-mk-ink shadow-[0_20px_40px_-15px_rgba(0,0,0,0.5)] transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#081333] sm:w-auto sm:max-w-none"
+            className={cn(BTN_PRIMARY, "group h-14 w-full max-w-sm px-8 text-base shadow-[0_0_0_1px_rgba(143,176,255,0.25),0_18px_44px_-12px_color-mix(in_srgb,var(--cta)_85%,transparent)] sm:w-auto sm:max-w-none lg:text-lg")}
           >
             {ctaLabel}
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+            <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
           </Link>
         </p>
-        <ul className="mt-8 flex flex-wrap justify-center gap-3 text-sm text-white/85">
+        <ul className="mt-7 flex flex-wrap justify-center gap-2.5">
           {chips.map((x) => (
-            <li key={x} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 ring-1 ring-inset ring-white/15">
-              <Check className="h-3.5 w-3.5 text-mk-pink" strokeWidth={3} aria-hidden /> {x}
+            <li key={x} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-1.5 text-sm font-medium text-mk-ink ring-1 ring-inset ring-white/10 sm:backdrop-blur-sm">
+              <Check className="h-3.5 w-3.5 text-mk-pink-ink" strokeWidth={3} aria-hidden /> {x}
             </li>
           ))}
         </ul>
       </div>
+      <span dir="ltr" className="absolute bottom-3 start-4 rounded-full bg-black/50 px-2 py-0.5 text-[0.625rem] text-white/70">
+        {f.photo.credit}
+      </span>
     </section>
   )
 }

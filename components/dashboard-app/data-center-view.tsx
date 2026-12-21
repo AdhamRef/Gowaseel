@@ -135,12 +135,12 @@ export function DataCenterView() {
             : "شركات جاهزة من مكتبة جوميكسو. شوف الأنواع والمناطق والتقييم ووسايل التواصل المتاحة، وخد اللي يناسبك — بتتضاف لحسابك كحملة ببيانات التواصل المتاحة."
         }
       />
-      <p className="flex items-start gap-2 rounded-xl bg-[#F1F5F9] px-4 py-3 text-sm leading-6 text-[#334155]">
-        <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#2B4FB5]" aria-hidden />
+      <p className="flex items-start gap-2 rounded-xl bg-cta/[0.07] px-4 py-3 text-sm leading-6 text-foreground/85 ring-1 ring-inset ring-cta/20">
+        <Users className="mt-0.5 h-4 w-4 shrink-0 text-link-ink" aria-hidden />
         المكتبة مشتركة بين عملاء جوميكسو — مش حصرية لحساب واحد. بيانات الحملات والخطط الخاصة بكل عميل مش بتظهر لحد تاني.
       </p>
 
-      <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3 [&>*]:bg-white" aria-label="صلاحيتك">
+      <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3 [&>*]:bg-card" aria-label="صلاحيتك">
         <div className="p-5">
           <p className="text-sm text-muted-foreground">المتاح ليك</p>
           <p className="mt-2 text-sm font-semibold leading-6">{scope}</p>
@@ -157,8 +157,8 @@ export function DataCenterView() {
             </p>
           ) : used != null ? (
             <>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#EEF2F6]" aria-hidden>
-                <div className="h-full rounded-full bg-[#3B67D6]" style={{ width: `${used}%` }} />
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden>
+                <div className="h-full rounded-full bg-cta" style={{ width: `${used}%` }} />
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">خدت {formatNumber(access.leadsTaken)} من {formatNumber(access.leadLimit!)}</p>
             </>
@@ -274,7 +274,7 @@ export function DataCenterView() {
                     <tr key={r.id} className={r.owned ? "opacity-60" : "cursor-pointer"} onClick={() => !r.owned && toggle(r.id)}>
                       <td onClick={(e) => e.stopPropagation()}>
                         {r.owned ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-label="عندك بالفعل" />
+                          <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-label="عندك بالفعل" />
                         ) : (
                           <Checkbox checked={picked.has(r.id)} onCheckedChange={() => toggle(r.id)} aria-label={`اختار ${r.displayName}`} />
                         )}
@@ -306,7 +306,7 @@ export function DataCenterView() {
           </Panel>
 
           {picked.size ? (
-            <div className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-2xl border border-border bg-white px-4 py-3 shadow-[0_12px_32px_-12px_rgba(16,24,39,0.35)]" role="region" aria-label="الشركات المختارة">
+            <div className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-2xl border border-border bg-popover px-4 py-3 shadow-[0_0_0_1px_rgba(255,255,255,0.05),0_16px_36px_-12px_rgba(0,0,0,0.75)]" role="region" aria-label="الشركات المختارة">
               <span className="text-sm font-semibold tabular-nums">اخترت {formatNumber(picked.size)} شركة</span>
               <Button size="sm" disabled={busy} onClick={() => take({ businessIds: [...picked] })}>
                 {busy ? "بنضيفهم…" : paid ? `ضيفهم لحسابي (${formatNumber(picked.size)} من رصيدك)` : "ضيفهم لحسابي"}

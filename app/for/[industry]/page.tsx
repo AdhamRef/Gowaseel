@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next"
+import type { Metadata } from "next"
 import { cookies } from "next/headers"
 import { EXP_COOKIE } from "@/server/analytics/events"
 import { parseVariants } from "@/lib/experiments"
@@ -36,9 +36,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     twitter: { card: "summary_large_image", title: headline, description },
   }
 }
-
-/** The browser bar matches the dark hero. */
-export const viewport: Viewport = { themeColor: "#081333" }
 
 /**
  * Ad landing page per seller audience (message match): the shared template

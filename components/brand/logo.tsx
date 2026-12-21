@@ -35,7 +35,7 @@ export function Logo({
       <Image src="/GWLogo.png" alt="شعار جوميكسو" width={s.img} height={s.img} priority className="shrink-0" style={{ width: s.img, height: s.img }} />
       {showWordmark ? (
         <span className={cn("flex leading-tight", inline ? "items-center gap-1.5" : "flex-col")}>
-          <span className={cn("font-semibold tracking-tight transition-colors", tone === "light" ? "text-white" : "text-brand-navy", s.text)}>جوميكسو</span>
+          <span className={cn("font-semibold tracking-tight transition-colors", tone === "light" ? "text-white" : "text-foreground", s.text)}>جوميكسو</span>
           {subtitle ? (
             inline ? (
               <span className="rounded-[0.25rem] bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">{subtitle}</span>

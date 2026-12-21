@@ -152,16 +152,16 @@ export default function AdminPaymentDetailPage() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-5">
           {hasFlags ? (
-            <Panel title={<span className="flex items-center gap-2"><HueDot hue="coral" icon={<AlertTriangle />} size="xs" /> تنبيهات محتاجة تحقيق</span>} className="border-[#f6cdd6]">
+            <Panel title={<span className="flex items-center gap-2"><HueDot hue="coral" icon={<AlertTriangle />} size="xs" /> تنبيهات محتاجة تحقيق</span>} className="border-rose-500/30">
               <div className="space-y-3 text-[0.8125rem]">
                 <FlagBadges flags={order.flags} />
                 {investigation.duplicateScreenshot ? (
-                  <p className="flex items-center gap-2 text-[#7c1530]">
+                  <p className="flex items-center gap-2 text-rose-200">
                     <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> نفس الصورة (نفس البصمة) اترفعت على طلب تاني.
                   </p>
                 ) : null}
                 {investigation.duplicateReference ? (
-                  <p className="flex items-center gap-2 text-[#7c1530]">
+                  <p className="flex items-center gap-2 text-rose-200">
                     <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> رقم العملية اللي كتبه العميل اتكتب على طلب تاني.
                   </p>
                 ) : null}
@@ -171,7 +171,7 @@ export default function AdminPaymentDetailPage() {
                     <ul className="flex flex-wrap gap-2">
                       {investigation.relatedOrderIds.map((id) => (
                         <li key={id}>
-                          <Link href={`/admin/payments/${id}`} className="font-mono text-xs text-[#2B4FB5] hover:underline" dir="ltr">
+                          <Link href={`/admin/payments/${id}`} className="font-mono text-xs text-link hover:underline" dir="ltr">
                             {id}
                           </Link>
                         </li>
@@ -271,7 +271,7 @@ export default function AdminPaymentDetailPage() {
                     ["مسجّل من", formatDate(user.createdAt, false)],
                   ]}
                 />
-                <Link href={`/admin/users/${user.id}`} className="mt-3 inline-flex items-center gap-0.5 text-[0.8125rem] font-medium text-foreground hover:underline">
+                <Link href={`/admin/users/${user.id}`} className="mt-3 inline-flex items-center gap-0.5 text-[0.8125rem] font-medium text-link hover:underline">
                   افتح ملف العميل والمحفظة <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               </>

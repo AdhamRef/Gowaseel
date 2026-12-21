@@ -96,7 +96,7 @@ export default function AdminUsersPage() {
                     <tr key={u.id}>
                       <td>
                         <div className="flex items-center gap-2.5">
-                          <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EEF2FA] text-[0.6875rem] font-semibold text-[#3B67D6]">
+                          <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cta/15 text-[0.6875rem] font-semibold text-link ring-1 ring-cta/25">
                             {initialsOf(u.name, u.email)}
                           </span>
                           <div className="min-w-0">

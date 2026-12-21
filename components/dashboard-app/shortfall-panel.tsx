@@ -67,21 +67,21 @@ export function ShortfallPanel({ gap, returnTo, onReduce }: { gap: Shortfall; re
   }
 
   return (
-    <section aria-labelledby="shortfall-title" className="rounded-xl border border-[#f3dfb6] bg-[#fffbf2] p-4 sm:p-5">
-      <h3 id="shortfall-title" className="flex items-center gap-2 text-[0.9375rem] font-bold text-[#6e4709]">
+    <section aria-labelledby="shortfall-title" className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-4 sm:p-5">
+      <h3 id="shortfall-title" className="flex items-center gap-2 text-[0.9375rem] font-bold text-amber-100">
         <Wallet className="h-4 w-4" aria-hidden /> {ERRORS.INSUFFICIENT_CREDITS}
       </h3>
-      <p className="mt-1.5 text-[0.8125rem] leading-6 text-[#7a5a1c]">ناقصك للحملة دي: {parts.join(" · ")}.</p>
+      <p className="mt-1.5 text-[0.8125rem] leading-6 text-amber-200/90">ناقصك للحملة دي: {parts.join(" · ")}.</p>
 
       {!pkgs.data ? (
         <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> بنجيب الباقات…
         </p>
       ) : !pkgs.data.checkoutEnabled ? (
-        <p className="mt-3 text-[0.8125rem] text-[#7a5a1c]">{ERRORS.CHECKOUT_DISABLED}</p>
+        <p className="mt-3 text-[0.8125rem] text-amber-200/90">{ERRORS.CHECKOUT_DISABLED}</p>
       ) : fit ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-white p-3.5">
-          <Target className="h-5 w-5 shrink-0 text-[#0A6B66]" aria-hidden />
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3.5">
+          <Target className="h-5 w-5 shrink-0 text-mint-ink" aria-hidden />
           {/* min basis: on narrow screens the button wraps under the text instead of squeezing it */}
           <div className="min-w-[12rem] flex-1">
             <p className="text-sm font-bold text-foreground">
@@ -98,7 +98,7 @@ export function ShortfallPanel({ gap, returnTo, onReduce }: { gap: Shortfall; re
           </Button>
         </div>
       ) : (
-        <p className="mt-3 text-[0.8125rem] text-[#7a5a1c]">{PRICING.recommended.none}</p>
+        <p className="mt-3 text-[0.8125rem] text-amber-200/90">{PRICING.recommended.none}</p>
       )}
 
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]">
@@ -109,7 +109,7 @@ export function ShortfallPanel({ gap, returnTo, onReduce }: { gap: Shortfall; re
           أو قلّل عدد الشركات
         </button>
       </p>
-      <p className="mt-2 text-xs leading-5 text-[#7a5a1c]">{PAYMENT.afterApproval}</p>
+      <p className="mt-2 text-xs leading-5 text-amber-200/90">{PAYMENT.afterApproval}</p>
     </section>
   )
 }

@@ -87,7 +87,7 @@ export function ChannelIcons({ has, className }: { has: { phone: boolean; websit
         <span
           key={label}
           title={on ? `فيه ${label}` : `مفيش ${label}`}
-          className={cn("inline-flex h-6 w-6 items-center justify-center rounded-md", on ? "bg-emerald-50 text-emerald-700" : "bg-muted/60 text-[#B4BFCE]")}
+          className={cn("inline-flex h-6 w-6 items-center justify-center rounded-md", on ? "bg-emerald-500/10 text-emerald-300" : "bg-muted/60 text-muted-foreground")}
         >
           <Icon className="h-3.5 w-3.5" aria-hidden />
         </span>

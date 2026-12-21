@@ -43,7 +43,7 @@ function ReviewItem({ r, busy, onSet }: { r: Review; busy: boolean; onSet: (r: R
     <li className="space-y-3 px-4 py-4">
       <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
         <StatusPill label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
-        <span className="flex items-center gap-0.5 text-amber-500" aria-label={`${r.rating} من 5`}>
+        <span className="flex items-center gap-0.5 text-amber-400" aria-label={`${r.rating} من 5`}>
           {Array.from({ length: 5 }, (_, i) => (
             <Star key={i} className={i < r.rating ? "h-3.5 w-3.5 fill-current" : "h-3.5 w-3.5 opacity-30"} aria-hidden />
           ))}
@@ -52,7 +52,7 @@ function ReviewItem({ r, busy, onSet }: { r: Review; busy: boolean; onSet: (r: R
         {r.consentPublish ? <StatusPill label="وافق على النشر" tone="info" /> : null}
       </div>
       <div className="flex items-start gap-3">
-        {r.photoUrl ? <img src={r.photoUrl} alt={r.name} className="h-12 w-12 shrink-0 rounded-full object-cover" /> : null}
+        {r.photoUrl ? <img src={r.photoUrl} alt={r.name} className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-border" /> : null}
         <div className="min-w-0">
           <p className="font-medium text-foreground">
             {r.name}

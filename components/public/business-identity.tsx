@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { BUSINESS, digitsOnly } from "@/content/business"
 import { cn } from "@/lib/utils"
 
-const link = "font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground"
+const link = "font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground"
 
 /**
  * Who runs the site and how to reach them (content/business.ts). Shown on the
@@ -21,7 +21,7 @@ export function BusinessIdentity({ className, compact = false }: { className?: s
   if (!compact && BUSINESS.taxNumber) rows.push({ icon: <User />, label: "رقم التسجيل الضريبي", value: <span dir="ltr">{BUSINESS.taxNumber}</span> })
   if (!rows.length) return null
   return (
-    <dl className={cn("grid gap-3 rounded-xl border border-border bg-white p-5 text-sm", className)}>
+    <dl className={cn("grid gap-3 rounded-xl border border-white/[0.07] bg-card p-5 text-sm shadow-mk-card", className)}>
       {rows.map((r) => (
         <div key={r.label} className="flex items-start gap-3">
           <span className="mt-0.5 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4" aria-hidden>

@@ -43,8 +43,8 @@ export function ChoiceChips<T extends string>({
             value={o.v}
             title={o.hint}
             className={cn(
-              "flex-none rounded-lg! border bg-white font-semibold text-foreground shadow-none data-[variant=outline]:border-l",
-              "hover:bg-[#F8FAFC] hover:text-foreground data-[state=on]:border-cta data-[state=on]:bg-[#EEF2FA] data-[state=on]:text-[#2B4FB5]",
+              "flex-none rounded-lg! border bg-card font-semibold text-foreground shadow-none data-[variant=outline]:border-l",
+              "hover:bg-white/[0.04] hover:text-foreground data-[state=on]:border-cta data-[state=on]:bg-cta/15 data-[state=on]:text-link-ink",
               size === "sm" ? "h-9 px-3 text-xs" : "h-10 px-3.5 text-sm",
             )}
           >

@@ -148,8 +148,8 @@ function Meter({ icon, label, n, total, extra, onClick }: { icon: ReactNode; lab
           <span className="font-semibold text-foreground">{p}%</span> · {formatNumber(n)}
         </span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#EEF2F6]" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={`${label}: ${p}%`}>
-        <div className="h-full rounded-full bg-[#3B67D6] transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${p}%` }} />
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={`${label}: ${p}%`}>
+        <div className="h-full rounded-full bg-cta transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${p}%` }} />
       </div>
     </>
   )
@@ -165,8 +165,8 @@ function BarList({ items }: { items: { key: string; label: string; count: number
       {items.map((i) => {
         const inner = (
           <span className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg px-2.5 py-2">
-            <span aria-hidden className="absolute inset-y-0 start-0 rounded-lg bg-[#EEF2FA]" style={{ width: `${Math.max(3, (i.count / max) * 100)}%` }} />
-            <span className="relative flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-[#3B67D6]">
+            <span aria-hidden className="absolute inset-y-0 start-0 rounded-lg bg-cta/15" style={{ width: `${Math.max(3, (i.count / max) * 100)}%` }} />
+            <span className="relative flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-link">
               {i.icon}
               <span className="truncate">{i.label}</span>
             </span>
@@ -189,13 +189,13 @@ function BarList({ items }: { items: { key: string; label: string; count: number
   )
 }
 
-const TONE_BG: Record<string, string> = { success: "bg-emerald-500", info: "bg-sky-500", neutral: "bg-zinc-400", warning: "bg-amber-500", danger: "bg-rose-500", none: "bg-[#E2E8F0]" }
+const TONE_BG: Record<string, string> = { success: "bg-emerald-500", info: "bg-sky-500", neutral: "bg-muted-foreground/60", warning: "bg-amber-500", danger: "bg-rose-500", none: "bg-muted-foreground/25" }
 
 function Stacked({ parts, total, onPick }: { parts: { key: string; label: string; count: number; tone: string }[]; total: number; onPick: (k: string) => void }) {
   if (!total) return <p className="text-sm text-muted-foreground">لسه مفيش بيانات.</p>
   return (
     <div className="space-y-4">
-      <div className="flex h-3 overflow-hidden rounded-full bg-[#EEF2F6]" aria-hidden>
+      <div className="flex h-3 gap-px overflow-hidden rounded-full bg-secondary" aria-hidden>
         {parts.map((p) => (
           <div key={p.key} className={cn("h-full", TONE_BG[p.tone])} style={{ width: `${(p.count / total) * 100}%` }} />
         ))}

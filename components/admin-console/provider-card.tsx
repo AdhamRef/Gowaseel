@@ -131,14 +131,14 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
           <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">الحقوق وبيانات الدخول</h4>
           <p className="text-foreground">
             الاستخدامات المسموحة:{" "}
-            {p.permittedUses.length ? p.permittedUses.map((u) => USE_LABELS[u] ?? u).join("، ") : <span className="text-rose-700">مفيش</span>}
+            {p.permittedUses.length ? p.permittedUses.map((u) => USE_LABELS[u] ?? u).join("، ") : <span className="text-rose-300">مفيش</span>}
           </p>
           {p.rightsReviewedAt ? <p className="text-xs text-muted-foreground">آخر مراجعة: {formatDate(p.rightsReviewedAt)}</p> : null}
-          {p.rightsNotes ? <p className="whitespace-pre-wrap rounded-md border border-border bg-[#F8FAFC] p-2 text-xs text-foreground">{p.rightsNotes}</p> : null}
+          {p.rightsNotes ? <p className="whitespace-pre-wrap rounded-md border border-border bg-muted p-2 text-xs text-foreground">{p.rightsNotes}</p> : null}
           {row.adapter?.rightsSummary ? <p className="text-xs text-muted-foreground">ملخص الـ adapter: {row.adapter.rightsSummary}</p> : null}
-          {row.adapter?.displayRestricted ? <p className="text-xs text-amber-800">شروط عرض مقيدة: مينفعش EXPORT أو REUSE (السيرفر بيمنعها).</p> : null}
+          {row.adapter?.displayRestricted ? <p className="text-xs text-amber-200">شروط عرض مقيدة: مينفعش EXPORT أو REUSE (السيرفر بيمنعها).</p> : null}
           {row.adapter?.docsUrl ? (
-            <a href={row.adapter.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline">
+            <a href={row.adapter.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-link hover:underline">
               توثيق المورد <ExternalLink className="h-3 w-3" aria-hidden />
             </a>
           ) : null}
@@ -150,8 +150,8 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
               <ul className="space-y-1">
                 {row.credentials.map((c) => (
                   <li key={c.envVar} className="flex items-center gap-2 text-xs">
-                    {c.present ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="موجود" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" aria-label="ناقص" />}
-                    <code className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[0.6875rem]" dir="ltr">
+                    {c.present ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="موجود" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-label="ناقص" />}
+                    <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.6875rem]" dir="ltr">
                       {c.envVar}
                     </code>
                     <span dir="ltr" className="truncate font-mono text-[0.6875rem] text-muted-foreground">
@@ -176,7 +176,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
               زمن الاستجابة: {p.lastLatencyMs !== null ? `${formatNumber(p.lastLatencyMs)}ms` : "—"} (متوسط 30 يوم: {m.avgLatencyMs !== null ? `${num(m.avgLatencyMs, 0)}ms` : "—"})
             </li>
             <li>
-              أعطال آخر 24 ساعة: <strong className={row.failures24h ? "text-rose-700" : undefined}>{formatNumber(row.failures24h)}</strong>
+              أعطال آخر 24 ساعة: <strong className={row.failures24h ? "text-rose-300" : undefined}>{formatNumber(row.failures24h)}</strong>
             </li>
             <li>
               الـ circuit breaker: {CIRCUIT_LABELS[p.circuitState] ?? p.circuitState}
@@ -184,7 +184,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
             </li>
           </ul>
           {health ? (
-            <p className={`text-xs ${health.ok ? "text-emerald-700" : "text-rose-700"}`}>
+            <p className={`text-xs ${health.ok ? "text-emerald-300" : "text-rose-300"}`}>
               نتيجة الاختبار: {health.ok ? "سليم" : "فشل"} — {health.message} ({health.latencyMs}ms)
             </p>
           ) : null}
@@ -195,14 +195,14 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
             </div>
             <UsageBar label="النهارده" value={row.spend.today} cap={p.dailySpendCapEgp} />
             <UsageBar label="الشهر ده" value={row.spend.month} cap={p.monthlySpendCapEgp} />
-            <p className="text-xs text-muted-foreground">أقصى صرف لكل بحث: {p.maxSpendPerJobEgp > 0 ? egp(p.maxSpendPerJobEgp) : <span className="text-rose-700">مش متحدد</span>}</p>
-            {external && (p.dailySpendCapEgp <= 0 || p.monthlySpendCapEgp <= 0 || p.maxSpendPerJobEgp <= 0) ? <p className="text-xs text-rose-700">مصدر خارجي من غير سقوف صرف = غير مؤهل.</p> : null}
+            <p className="text-xs text-muted-foreground">أقصى صرف لكل بحث: {p.maxSpendPerJobEgp > 0 ? egp(p.maxSpendPerJobEgp) : <span className="text-rose-300">مش متحدد</span>}</p>
+            {external && (p.dailySpendCapEgp <= 0 || p.monthlySpendCapEgp <= 0 || p.maxSpendPerJobEgp <= 0) ? <p className="text-xs text-rose-300">مصدر خارجي من غير سقوف صرف = غير مؤهل.</p> : null}
           </div>
           <div className="text-xs text-muted-foreground">
             <p>
               العملة <span className="font-mono">{p.currency}</span> · سعر الصرف {num(p.fxRateToEgp, 4)} ج.م · اتحدث {formatDate(p.fxRateUpdatedAt, false)}
             </p>
-            {row.fxStale && p.currency !== "EGP" ? <p className="mt-1 font-semibold text-amber-800">سعر الصرف قديم (أكتر من 30 يوم) — حدّثه.</p> : null}
+            {row.fxStale && p.currency !== "EGP" ? <p className="mt-1 font-semibold text-amber-200">سعر الصرف قديم (أكتر من 30 يوم) — حدّثه.</p> : null}
             {row.latestObservedCost ? (
               <p className="mt-1">
                 آخر تكلفة ملاحظة: {num(row.latestObservedCost.costVendor, 4)} {row.latestObservedCost.currency} ({row.latestObservedCost.kind === "INVOICE" ? "فاتورة فعلية" : "تقدير USAGE"}) · {formatDate(row.latestObservedCost.at, false)}
@@ -344,7 +344,7 @@ function PricingBlock({ pricing }: { pricing: NonNullable<ProviderConsoleRow["pr
       <p className="text-xs leading-5 text-muted-foreground">
         {pricing.summary}{" "}
         {pricing.pricingUrl ? (
-          <a href={pricing.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-[#2B4FB5] hover:underline">
+          <a href={pricing.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
             صفحة الأسعار
           </a>
         ) : null}

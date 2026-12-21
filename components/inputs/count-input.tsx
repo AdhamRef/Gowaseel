@@ -43,7 +43,7 @@ export function CountInput({
             dir="ltr"
             inputMode="numeric"
             aria-label={label}
-            className="h-11 w-24 rounded-xl bg-white text-center text-lg font-bold tabular-nums"
+            className="h-11 w-24 rounded-xl bg-card text-center text-lg font-bold tabular-nums"
             value={String(value)}
             onChange={(e) => onChange(clamp(Number(e.target.value.replace(/\D/g, "")) || min))}
           />

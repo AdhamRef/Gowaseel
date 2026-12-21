@@ -97,7 +97,7 @@ function VoiceNote({ value, onChange }: { value: Blob | null; onChange: (b: Blob
           </Button>
         )
       ) : null}
-      <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted">
+      <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-white/[0.06]">
         <Upload className="h-4 w-4" aria-hidden /> ارفع ملف صوتي
         <input
           type="file"
@@ -166,9 +166,9 @@ export function ReviewRequest() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[#FFFBEB] px-4 py-2.5 text-[0.8125rem] lg:px-5">
-        <span className="flex items-center gap-2 text-[#713F12]">
-          <Heart className="h-4 w-4 text-amber-500" aria-hidden />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-amber-500/10 px-4 py-2.5 text-[0.8125rem] lg:px-5">
+        <span className="flex items-center gap-2 text-amber-100">
+          <Heart className="h-4 w-4 text-amber-400" aria-hidden />
           <strong className="font-semibold">رأيك يفرق معانا.</strong> قولنا تجربتك مع جوميكسو في دقيقة.
         </span>
         <Button size="sm" variant="outline" className="h-7" onClick={() => setOpen(true)}>
@@ -247,7 +247,7 @@ export function ReviewRequest() {
             </label>
 
             <label className="flex items-start gap-2.5 rounded-lg bg-muted/60 p-3 text-sm leading-6">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#3B67D6]" />
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-cta" />
               <span>موافق إن جوميكسو ينشر رأيي وتقييمي على الموقع (الاسم والوظيفة واسم الشغل والكلام والصوت والصورة). من غير الموافقة دي، رأيك بيوصلنا إحنا بس.</span>
             </label>
           </div>

@@ -91,12 +91,12 @@ export function KeywordInput({
     <div className={cn("space-y-2.5", className)} dir={dir}>
       <div
         onClick={() => inputRef.current?.focus()}
-        className="flex min-h-12 w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-input bg-white p-1.5 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+        className="flex min-h-12 w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card p-1.5 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
       >
         {value.map((k, i) => (
-          <span key={`${k}-${i}`} className="inline-flex h-8 max-w-full items-center gap-1 rounded-lg bg-[#EEF2FA] ps-2 pe-0.5 text-[0.8125rem] font-semibold text-[#2B4FB5]">
+          <span key={`${k}-${i}`} className="inline-flex h-8 max-w-full items-center gap-1 rounded-lg bg-cta/15 ps-2 pe-0.5 text-[0.8125rem] font-semibold text-link-ink">
             {ordered ? (
-              <span aria-hidden className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[0.625rem] font-bold text-[#3B67D6]">
+              <span aria-hidden className="flex h-4 min-w-4 items-center justify-center rounded-full bg-card px-1 text-[0.625rem] font-bold text-link-ink">
                 {formatNumber(i + 1)}
               </span>
             ) : null}
@@ -110,7 +110,7 @@ export function KeywordInput({
                 remove(i)
               }}
               aria-label={`شيل «${k}»`}
-              className="rounded-md p-1 text-[#3B67D6]/70 hover:bg-white hover:text-[#2B4FB5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="rounded-md p-1 text-link-ink/70 hover:bg-card hover:text-link-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <X className="h-3 w-3" aria-hidden />
             </button>
@@ -142,24 +142,24 @@ export function KeywordInput({
               type="button"
               disabled={full}
               onClick={() => add(s)}
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-[#cfc4f5] bg-white px-2.5 text-xs font-medium text-[#2B4FB5] transition-colors hover:border-[#a78bfa] hover:bg-[#F7F9FC] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-cta/30 bg-card px-2.5 text-xs font-medium text-link-ink transition-colors hover:border-cta/50 hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <Plus className="h-3 w-3" aria-hidden />
               <span dir="auto">{s}</span>
             </button>
           ))}
           {rest.length > SHOWN ? (
-            <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="inline-flex h-7 items-center rounded-full px-2 text-xs font-semibold text-[#2B4FB5] hover:bg-[#F7F9FC]">
+            <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="inline-flex h-7 items-center rounded-full px-2 text-xs font-semibold text-link-ink hover:bg-white/[0.05]">
               {showAll ? "أقل" : `عرض الكل (${formatNumber(rest.length)})`}
             </button>
           ) : null}
           {rest.length > 1 && !full ? (
-            <button type="button" onClick={() => add(rest.join("|"))} className="inline-flex h-7 items-center gap-1 rounded-full bg-[#EEF2FA] px-2.5 text-xs font-semibold text-[#2B4FB5] hover:bg-[#ede7ff]">
+            <button type="button" onClick={() => add(rest.join("|"))} className="inline-flex h-7 items-center gap-1 rounded-full bg-cta/15 px-2.5 text-xs font-semibold text-link-ink hover:bg-cta/20">
               <Plus className="h-3 w-3" aria-hidden /> ضيف الكل
             </button>
           ) : null}
           {changed ? (
-            <button type="button" onClick={() => onChange(defaults!)} className="ms-auto inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <button type="button" onClick={() => onChange(defaults!)} className="ms-auto inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
               <RotateCcw className="h-3 w-3" aria-hidden /> رجّع المقترح
             </button>
           ) : null}

@@ -27,7 +27,7 @@ export const PAYMENT_FLAG_LABELS: Record<string, string> = {
 }
 
 export function FlagBadges({ flags }: { flags?: string[] | null }) {
-  if (!flags?.length) return <span className="text-xs text-[#8592A6]">—</span>
+  if (!flags?.length) return <span className="text-xs text-muted-foreground">—</span>
   return (
     <div className="flex flex-wrap gap-1">
       {flags.map((f) => (
@@ -73,12 +73,12 @@ export function Field({
     <div className={cn("space-y-1.5", className)}>
       <Label htmlFor={id} className="text-[0.8125rem] font-medium text-foreground">
         {label}
-        {required ? <span className="text-rose-600" aria-hidden> *</span> : null}
+        {required ? <span className="text-rose-400" aria-hidden> *</span> : null}
       </Label>
       {children({ id, describedBy, invalid: !!error })}
       {hint ? <p id={hintId} className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
       {error ? (
-        <p id={errId} role="alert" className="text-xs font-medium text-rose-600">
+        <p id={errId} role="alert" className="text-xs font-medium text-rose-400">
           {error}
         </p>
       ) : null}
@@ -136,7 +136,7 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <AlertDialogContent dir="rtl" className="rounded-xl p-5 sm:max-w-md">
         <AlertDialogHeader className="text-right sm:text-right">
-          <AlertDialogTitle className={cn("text-base font-semibold", destructive ? "text-rose-700" : "text-foreground")}>{title}</AlertDialogTitle>
+          <AlertDialogTitle className={cn("text-base font-semibold", destructive ? "text-rose-300" : "text-foreground")}>{title}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="text-[0.8125rem] leading-6 text-muted-foreground">{description}</div>
           </AlertDialogDescription>
@@ -163,7 +163,7 @@ export function ConfirmDialog({
 
 /** Compact JSON viewer inside a disclosure. */
 export function JsonDetails({ value, summary = "التفاصيل" }: { value: unknown; summary?: string }) {
-  if (value === null || value === undefined) return <span className="text-xs text-[#8592A6]">—</span>
+  if (value === null || value === undefined) return <span className="text-xs text-muted-foreground">—</span>
   let text: string
   try {
     text = JSON.stringify(value, null, 2)
@@ -176,7 +176,7 @@ export function JsonDetails({ value, summary = "التفاصيل" }: { value: un
         <ChevronLeft aria-hidden className="h-3.5 w-3.5 transition-transform group-open:-rotate-90 motion-reduce:transition-none" />
         {summary}
       </summary>
-      <pre dir="ltr" className="mt-2 max-h-64 overflow-auto rounded-md border border-border bg-[#F8FAFC] p-2.5 text-left font-mono text-[0.6875rem] leading-snug text-foreground">
+      <pre dir="ltr" className="mt-2 max-h-64 overflow-auto rounded-md border border-border bg-canvas p-2.5 text-left font-mono text-[0.6875rem] leading-snug text-foreground">
         {text}
       </pre>
     </details>

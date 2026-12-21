@@ -96,7 +96,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
                 <tr key={g.id}>
                   <td>
                     <span className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EEF2FA] text-xs font-semibold text-[#3B67D6]">{initialsOf(g.user?.name, g.user?.email)}</span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cta/15 text-xs font-semibold text-link ring-1 ring-cta/25">{initialsOf(g.user?.name, g.user?.email)}</span>
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{g.user?.name || g.user?.email || "مستخدم محذوف"}</span>
                         <span className="block truncate text-xs text-muted-foreground" dir="ltr">
@@ -113,8 +113,8 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
                       {g.leadLimit != null ? ` / ${formatNumber(g.leadLimit)}` : " · من غير حد"}
                     </span>
                     {used != null ? (
-                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#EEF2F6]" aria-hidden>
-                        <span className="block h-full rounded-full bg-[#3B67D6]" style={{ width: `${used}%` }} />
+                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+                        <span className="block h-full rounded-full bg-cta" style={{ width: `${used}%` }} />
                       </span>
                     ) : null}
                   </td>
@@ -130,7 +130,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
                           {g.state === "REVOKED" ? "افتح تاني" : "عدّل"}
                         </Button>
                         {g.state !== "REVOKED" ? (
-                          <Button size="sm" variant="ghost" className="gap-1 text-rose-700 hover:text-rose-800" onClick={() => setRevoking(g)}>
+                          <Button size="sm" variant="ghost" className="gap-1 text-rose-300 hover:text-rose-200" onClick={() => setRevoking(g)}>
                             <ShieldOff className="h-3.5 w-3.5" aria-hidden />
                             الغِ
                           </Button>
@@ -229,7 +229,7 @@ function GrantDialog({ grant, onClose, onSaved }: { grant: Grant | null; onClose
           <section className="space-y-2">
             <Label className="text-sm font-semibold">العميل</Label>
             {user ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#F8FAFC] px-3 py-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-secondary/70 px-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{user.name || user.email}</span>
                   <span className="block truncate text-xs text-muted-foreground" dir="ltr">
@@ -260,7 +260,7 @@ function GrantDialog({ grant, onClose, onSaved }: { grant: Grant | null; onClose
               <ul className="flex flex-wrap gap-1.5" aria-label="المحافظات المختارة">
                 {govs.map((k) => (
                   <li key={k}>
-                    <button type="button" onClick={() => setGovs(govs.filter((x) => x !== k))} className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-2.5 py-1 text-xs font-medium hover:bg-muted" aria-label={`شيل ${getGovernorate(k)?.ar ?? k}`}>
+                    <button type="button" onClick={() => setGovs(govs.filter((x) => x !== k))} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted" aria-label={`شيل ${getGovernorate(k)?.ar ?? k}`}>
                       <MapPin className="h-3 w-3" aria-hidden />
                       {getGovernorate(k)?.ar ?? k}
                       <X className="h-3 w-3" aria-hidden />
@@ -281,7 +281,7 @@ function GrantDialog({ grant, onClose, onSaved }: { grant: Grant | null; onClose
             />
           </section>
 
-          <div className="rounded-xl border border-dashed border-[#CBD7EE] bg-[#F7F9FC] px-4 py-3 text-sm" aria-live="polite">
+          <div className="rounded-xl border border-dashed border-input bg-secondary/40 px-4 py-3 text-sm" aria-live="polite">
             {preview ? (
               <>
                 النطاق ده فيه <span className="font-semibold tabular-nums">{formatNumber(preview.shareable)}</span> شركة العميل يقدر يشوفها

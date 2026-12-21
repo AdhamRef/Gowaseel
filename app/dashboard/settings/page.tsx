@@ -137,14 +137,14 @@ export default function SettingsPage() {
                       "flex h-9 w-full items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-[0.8125rem] transition-colors",
                       focusRing,
                       on
-                        ? "bg-white font-medium text-foreground shadow-[0_1px_2px_rgba(16,24,39,0.06),0_0_0_1px_rgba(16,24,39,0.07)]"
-                        : "text-muted-foreground hover:bg-[#F1F5F9] hover:text-foreground",
+                        ? "bg-card font-medium text-foreground shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_1px_2px_rgba(0,0,0,0.35)]"
+                        : "text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
                     )}
                   >
                     <HueDot hue={s.hue} icon={s.icon} size="sm" />
                     <span className="flex-1">{s.label}</span>
                     {s.key === "notifications" && unread > 0 ? (
-                      <span className="rounded-full bg-foreground px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-white tabular-nums">{formatNumber(unread)}</span>
+                      <span className="rounded-full bg-cta px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-white tabular-nums">{formatNumber(unread)}</span>
                     ) : null}
                   </button>
                 </li>
@@ -173,7 +173,7 @@ export default function SettingsPage() {
                     </div>
                     <span
                       aria-hidden
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EEF2FA] text-base font-semibold text-[#3B67D6] shadow-[0_0_0_4px_#fff,0_0_0_5px_rgba(16,24,39,0.07)]"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cta/20 text-base font-semibold text-link-ink shadow-[0_0_0_4px_var(--card),0_0_0_5px_rgba(255,255,255,0.1)]"
                     >
                       {(me.data.user.name || me.data.user.email).trim().charAt(0).toUpperCase() || "؟"}
                     </span>
@@ -219,13 +219,13 @@ export default function SettingsPage() {
                   <LoadingRows rows={3} />
                 </div>
               ) : notes.data.items.length === 0 ? (
-                <EmptyState title="مفيش إشعارات" description="تحديثات البحث والدفع هتظهر هنا أول بأول." icon={<Bell className="text-[#b26b00]" />} />
+                <EmptyState title="مفيش إشعارات" description="تحديثات البحث والدفع هتظهر هنا أول بأول." icon={<Bell className="text-amber-300" />} />
               ) : (
                 <ul className="divide-y divide-border">
                   {notes.data.items.map((n) => {
                     const href = safeLink(n.link)
                     return (
-                      <li key={n.id} className={cn("flex flex-wrap items-start justify-between gap-2 px-4 py-3", !n.readAt && "bg-[#F8FAFC]")}>
+                      <li key={n.id} className={cn("flex flex-wrap items-start justify-between gap-2 px-4 py-3", !n.readAt && "bg-cta/[0.06]")}>
                         <div className="min-w-0 flex-1">
                           <p className="text-[0.8125rem] font-medium text-foreground">
                             {!n.readAt ? <span className="me-1.5 inline-block h-1.5 w-1.5 rounded-full bg-focus align-middle" aria-label="جديد" /> : null}
@@ -281,9 +281,9 @@ export default function SettingsPage() {
                 </Row>
               </Panel>
 
-              <section aria-labelledby="danger-title" className="rounded-xl border border-[#f0bcc8] bg-white">
-                <div className="border-b border-[#f6cdd6] px-4 py-2.5">
-                  <h2 id="danger-title" className="text-sm font-semibold text-[#9b1b3a]">
+              <section aria-labelledby="danger-title" className="rounded-xl border border-rose-500/30 bg-card">
+                <div className="border-b border-rose-500/30 px-4 py-2.5">
+                  <h2 id="danger-title" className="text-sm font-semibold text-rose-300">
                     مسح الحساب
                   </h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">منطقة خطر — الخطوة دي مينفعش ترجع فيها.</p>

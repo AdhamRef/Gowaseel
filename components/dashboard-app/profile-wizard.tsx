@@ -55,7 +55,7 @@ function Q({ label, hint, htmlFor, required, children }: { label: string; hint?:
     <div className="space-y-1.5">
       <Label htmlFor={htmlFor} className="text-[0.875rem] font-semibold text-foreground">
         {label}
-        {required ? <span className="mr-1 text-[#be123c]">*</span> : <span className="mr-1.5 text-xs font-normal text-muted-foreground">(اختياري)</span>}
+        {required ? <span className="mr-1 text-rose-300">*</span> : <span className="mr-1.5 text-xs font-normal text-muted-foreground">(اختياري)</span>}
       </Label>
       {hint ? <p className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
       {children}
@@ -76,7 +76,7 @@ function Chips({ options, value, onChange, label }: { options: { key: string; ar
             onClick={() => onChange(on ? value.filter((v) => v !== o.key) : [...value, o.key])}
             className={cn(
               "inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[0.8125rem] transition-colors",
-              on ? "border-cta bg-[#EEF2FA] text-[#2B4FB5]" : "border-border bg-white text-foreground hover:bg-[#F8FAFC]",
+              on ? "border-cta bg-cta/15 text-link-ink" : "border-border bg-card text-foreground hover:bg-white/[0.04]",
             )}
           >
             {on ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
@@ -119,7 +119,7 @@ function ServicesInput({ value, onChange }: { value: string[]; onChange: (v: str
       {value.length ? (
         <ul className="flex flex-wrap gap-1.5">
           {value.map((s) => (
-            <li key={s} className="inline-flex h-7 items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 text-[0.8125rem]">
+            <li key={s} className="inline-flex h-7 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 text-[0.8125rem]">
               {s}
               <button type="button" aria-label={`شيل ${s}`} onClick={() => onChange(value.filter((v) => v !== s))} className="rounded-full p-0.5 text-muted-foreground hover:text-foreground">
                 <X className="h-3 w-3" aria-hidden />
@@ -213,7 +213,7 @@ export function ProfileWizard({
           <>
             <Q label="اسم شركتك" htmlFor="businessName" required>
               <Input id="businessName" maxLength={120} value={d.businessName} onChange={(e) => set("businessName", e.target.value)} aria-invalid={!!errors.businessName} />
-              {errors.businessName ? <p className="text-xs font-medium text-rose-600">{errors.businessName}</p> : null}
+              {errors.businessName ? <p className="text-xs font-medium text-rose-400">{errors.businessName}</p> : null}
             </Q>
             <Q label="مجال شغلك" htmlFor="industry" hint="مثال: أنظمة أمان، تسويق رقمي، توريدات مكتبية">
               <Input id="industry" maxLength={120} value={d.industry} onChange={(e) => set("industry", e.target.value)} />
@@ -231,7 +231,7 @@ export function ProfileWizard({
           <>
             <Q label="إنت بتبيع إيه بالظبط؟ إيه أهم خدمة أو منتج عايز تجيبله عملاء؟" htmlFor="mainOffer" required hint="دي اللي هنبني عليها فكرة البيع والرسالة لكل شركة.">
               <Textarea id="mainOffer" rows={2} maxLength={300} placeholder="مثال: تركيب كاميرات مراقبة للمحلات والمخازن" value={d.mainOffer} onChange={(e) => set("mainOffer", e.target.value)} aria-invalid={!!errors.mainOffer} />
-              {errors.mainOffer ? <p className="text-xs font-medium text-rose-600">{errors.mainOffer}</p> : null}
+              {errors.mainOffer ? <p className="text-xs font-medium text-rose-400">{errors.mainOffer}</p> : null}
             </Q>
             <Q label="خدمات أو منتجات تانية" htmlFor="services" hint="لحد 10. بنستخدمها نختار الخدمة الأنسب لكل شركة.">
               <ServicesInput value={d.services} onChange={(v) => set("services", v)} />

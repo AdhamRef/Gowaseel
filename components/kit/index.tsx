@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils"
  * Server-safe: no hooks here (interactive pieces live in ./chart, ./tabs).
  */
 
-export const cardBase = "rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,39,0.04),0_10px_28px_-16px_rgba(16,24,39,0.10)]"
+export const cardBase = "rounded-2xl border border-border bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_1px_2px_rgba(0,0,0,0.3),0_12px_28px_-16px_rgba(0,0,0,0.55)]"
 
-export const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1"
+export const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
 
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
@@ -69,7 +69,7 @@ export function PageHeader({
       <div className="flex min-w-0 items-start gap-3.5">
         {icon ? (
           <span className={cn("mt-0.5 hidden sm:inline-flex", back || eyebrow ? "sm:mt-7" : "")}>
-            <span className="rounded-[0.875rem] bg-white p-1.5 shadow-[0_1px_2px_rgba(16,24,39,0.06),0_0_0_1px_rgba(16,24,39,0.06),0_8px_20px_-10px_rgba(16,24,39,0.2)]">
+            <span className="rounded-[0.875rem] bg-card p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_1px_2px_rgba(0,0,0,0.35),0_8px_20px_-10px_rgba(0,0,0,0.6)]">
               <HueDot hue={hue} icon={icon} size="lg" />
             </span>
           </span>
@@ -82,7 +82,7 @@ export function PageHeader({
                 <Link href={back.href} className={cn("rounded-sm hover:text-foreground", focusRing)}>
                   {back.label}
                 </Link>
-                <ChevronLeft className="h-3.5 w-3.5 text-[#A9B4C4]" aria-hidden />
+                <ChevronLeft className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
               </>
             ) : null}
             {eyebrow ? <span className="font-medium">{eyebrow}</span> : null}
@@ -165,16 +165,16 @@ export type Hue = "coral" | "emerald" | "navy" | "magenta" | "plum" | "amber" | 
 /** Pastel icon tiles — the main source of colour in the workspace. */
 const TILE: Record<Hue, string> = {
   // Muted on purpose: navy/blue/teal families plus quiet semantic tones.
-  coral: "bg-[#FBF1EC] text-[#A8502B]",
-  emerald: "bg-[#EAF5EF] text-[#1F7A55]",
-  navy: "bg-[#EEF2F7] text-[#1E293B]",
-  violet: "bg-[#EEF2FA] text-[#2B4FB5]",
-  blue: "bg-[#EEF2FA] text-[#2B4FB5]",
-  teal: "bg-[#E8FBFA] text-[#0A6B66]",
-  magenta: "bg-[#E8FBFA] text-[#0A6B66]",
-  plum: "bg-[#EEF1F6] text-[#3C4A63]",
-  amber: "bg-[#FAF3E3] text-[#8A5D0C]",
-  slate: "bg-[#F1F5F9] text-[#475569]",
+  coral: "bg-orange-500/10 text-orange-300 ring-1 ring-inset ring-orange-400/15",
+  emerald: "bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/15",
+  navy: "bg-white/[0.06] text-foreground/85 ring-1 ring-inset ring-white/[0.08]",
+  violet: "bg-cta/15 text-link-ink ring-1 ring-inset ring-cta/25",
+  blue: "bg-cta/15 text-link-ink ring-1 ring-inset ring-cta/25",
+  teal: "bg-mint/10 text-mint-ink ring-1 ring-inset ring-mint/20",
+  magenta: "bg-mint/10 text-mint-ink ring-1 ring-inset ring-mint/20",
+  plum: "bg-white/[0.06] text-foreground/85 ring-1 ring-inset ring-white/[0.08]",
+  amber: "bg-amber-500/10 text-amber-300 ring-1 ring-inset ring-amber-400/15",
+  slate: "bg-white/[0.06] text-foreground/80 ring-1 ring-inset ring-white/[0.08]",
 }
 
 /** Small tinted icon tile. */
@@ -195,7 +195,7 @@ export function HueDot({ hue, icon, size = "md" }: { hue: Hue; icon?: ReactNode;
 }
 
 export function TrendChip({ value, direction, label }: { value: ReactNode; direction: "up" | "down" | "flat"; label?: string }) {
-  const cls = direction === "up" ? "text-emerald-600" : direction === "down" ? "text-rose-600" : "text-muted-foreground"
+  const cls = direction === "up" ? "text-emerald-400" : direction === "down" ? "text-rose-400" : "text-muted-foreground"
   const Icon = direction === "up" ? ArrowUpLeft : direction === "down" ? ArrowDownLeft : Minus
   return (
     <span className={cn("inline-flex items-center gap-0.5 text-xs font-medium tabular-nums", cls)} aria-label={label}>
@@ -218,7 +218,7 @@ export interface KpiItem {
 /** One bordered strip split into KPI cells. */
 export function KpiStrip({ items, className }: { items: KpiItem[]; className?: string }) {
   return (
-    <section aria-label="ملخص سريع" className={cn(cardBase, "grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4 [&>*]:bg-[linear-gradient(180deg,#fff,#FBFCFD)]", className)}>
+    <section aria-label="ملخص سريع" className={cn(cardBase, "grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4 [&>*]:bg-[linear-gradient(180deg,#111C3A,#0D1630)]", className)}>
       {items.map((k) => {
         const body = (
           <>
@@ -234,7 +234,7 @@ export function KpiStrip({ items, className }: { items: KpiItem[]; className?: s
           </>
         )
         return k.href ? (
-          <Link key={k.label} href={k.href} className={cn("block min-w-0 p-5 transition-colors hover:bg-[#F8FAFC]", focusRing)}>
+          <Link key={k.label} href={k.href} className={cn("block min-w-0 p-5 transition-colors hover:bg-secondary hover:bg-none", focusRing)}>
             {body}
           </Link>
         ) : (
@@ -286,11 +286,11 @@ export function PromoCard({
     <section className={cn(cardBase, "relative isolate flex flex-col overflow-hidden p-4", className)}>
       <div aria-hidden className="glow-pastel pointer-events-none absolute inset-0 -z-10 opacity-80" />
       <div aria-hidden className="bg-dots mask-radial-top pointer-events-none absolute inset-0 -z-10 opacity-60" />
-      <span className="w-fit rounded-full bg-[#EEF2FA] px-2 py-0.5 text-[0.6875rem] font-medium text-[#3B67D6]">{badge}</span>
+      <span className="w-fit rounded-full bg-cta/15 px-2 py-0.5 text-[0.6875rem] font-medium text-link-ink">{badge}</span>
       <h2 className="mt-3 text-[0.9375rem] font-semibold leading-snug text-foreground">{title}</h2>
       {text ? <p className="mt-1.5 text-[0.8125rem] leading-6 text-muted-foreground">{text}</p> : null}
       {cta ? (
-        <Link href={cta.href} className={cn("mt-4 inline-flex h-8 w-fit items-center gap-1 rounded-md border border-input bg-white px-3 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-muted", focusRing)}>
+        <Link href={cta.href} className={cn("mt-4 inline-flex h-8 w-fit items-center gap-1 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-white/[0.06]", focusRing)}>
           {cta.label}
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
         </Link>
@@ -317,7 +317,7 @@ const DOTC: Record<string, string> = {
   amber: "bg-amber-500",
   magenta: "bg-brand-magenta",
   navy: "bg-focus",
-  slate: "bg-[#A9B4C4]",
+  slate: "bg-muted-foreground/50",
 }
 
 export function ActivityFeed({ items, empty }: { items: ActivityItem[]; empty?: ReactNode }) {
@@ -339,7 +339,7 @@ export function ActivityFeed({ items, empty }: { items: ActivityItem[]; empty?: 
         return (
           <li key={a.id} className="relative flex gap-3">
             {i < items.length - 1 ? <span aria-hidden className="absolute right-[0.2188rem] top-4 h-[calc(100%-8px)] w-px bg-border" /> : null}
-            <span aria-hidden className={cn("relative z-10 mt-2 h-2 w-2 shrink-0 rounded-full ring-2 ring-white", DOTC[hue])} />
+            <span aria-hidden className={cn("relative z-10 mt-2 h-2 w-2 shrink-0 rounded-full ring-[3px] ring-card", DOTC[hue])} />
             {a.href ? (
               <Link href={a.href} className={cn("min-w-0 flex-1 rounded-sm hover:[&_p:first-child]:underline", focusRing)}>
                 {body}
@@ -361,12 +361,12 @@ export function ActivityFeed({ items, empty }: { items: ActivityItem[]; empty?: 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "brand"
 
 const PILL: Record<Tone, string> = {
-  neutral: "bg-[#F1F5F9] text-[#475569]",
-  info: "bg-[#EEF2FA] text-[#2B4FB5]",
-  success: "bg-[#e3f6ec] text-[#11704a]",
-  warning: "bg-[#fdf3dc] text-[#94590b]",
-  danger: "bg-[#fde8ec] text-[#b4213f]",
-  brand: "bg-[#E8FBFA] text-[#0A6B66]",
+  neutral: "bg-white/[0.06] text-foreground/80 ring-1 ring-inset ring-white/[0.08]",
+  info: "bg-cta/15 text-link-ink ring-1 ring-inset ring-cta/25",
+  success: "bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/25",
+  warning: "bg-amber-500/10 text-amber-300 ring-1 ring-inset ring-amber-500/25",
+  danger: "bg-rose-500/15 text-rose-300 ring-1 ring-inset ring-rose-500/25",
+  brand: "bg-mint/10 text-mint-ink ring-1 ring-inset ring-mint/25",
 }
 
 /** Soft rounded status tag with an optional dot. */
@@ -392,13 +392,13 @@ export function DataTable({ caption, head, children, className }: { caption: str
         <thead>
           <tr>
             {head.map((h, i) => (
-              <th key={i} scope="col" className="h-11 border-b border-border bg-[#F8FAFC] px-3 text-start text-[0.8125rem] font-semibold text-muted-foreground first:pr-5 last:pl-5">
+              <th key={i} scope="col" className="h-11 border-b border-border bg-muted px-3 text-start text-[0.8125rem] font-semibold text-muted-foreground first:pr-5 last:pl-5">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="[&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle [&_td:first-child]:pr-5 [&_td:last-child]:pl-5 [&_tr:last-child_td]:border-b-0 [&_tr]:transition-colors [&_tr:hover]:bg-[#F8FAFC]">
+        <tbody className="[&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle [&_td:first-child]:pr-5 [&_td:last-child]:pl-5 [&_tr:last-child_td]:border-b-0 [&_tr]:transition-colors [&_tr:hover]:bg-muted">
           {children}
         </tbody>
       </table>
@@ -414,7 +414,7 @@ export function EmptyState({ title, description, action, icon }: { title: string
   return (
     <div className="relative isolate flex flex-col items-center justify-center overflow-hidden px-6 py-14 text-center">
       <div aria-hidden className="bg-dots mask-radial pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-44 max-w-md" />
-      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-white text-[#64748B] shadow-[0_1px_2px_rgba(16,24,39,0.05),0_10px_24px_-10px_rgba(16,24,39,0.18)] [&_svg]:h-6 [&_svg]:w-6">{icon ?? <Inbox aria-hidden />}</span>
+      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_2px_rgba(0,0,0,0.35),0_10px_24px_-10px_rgba(0,0,0,0.6)] [&_svg]:h-6 [&_svg]:w-6">{icon ?? <Inbox aria-hidden />}</span>
       <p className="text-base font-bold text-foreground">{title}</p>
       {description ? <p className="mt-1.5 max-w-md text-sm leading-7 text-muted-foreground">{description}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
@@ -424,14 +424,14 @@ export function EmptyState({ title, description, action, icon }: { title: string
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-lg border border-[#f6cdd6] bg-[#fef5f7] px-3.5 py-3 text-[#7c1530]">
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#d1294f]" aria-hidden />
+    <div role="alert" className="flex items-start gap-3 rounded-lg border border-rose-500/30 bg-rose-500/[0.08] px-3.5 py-3 text-rose-100">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden />
       <div className="flex-1 text-[0.8125rem] leading-6">
         <p className="font-semibold">حصلت مشكلة</p>
         <p>{message}</p>
       </div>
       {onRetry ? (
-        <button onClick={onRetry} className={cn("h-7 rounded-md border border-[#f0bcc8] bg-white px-2.5 text-[0.8125rem] font-medium text-[#9b1b3a] hover:bg-[#fde8ec]", focusRing)}>
+        <button onClick={onRetry} className={cn("h-7 rounded-md border border-rose-500/30 bg-card px-2.5 text-[0.8125rem] font-medium text-rose-300 hover:bg-rose-500/15", focusRing)}>
           جرّب تاني
         </button>
       ) : null}
@@ -440,7 +440,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 export function SkeletonBlock({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-[#F1F5F9] motion-reduce:animate-none", className)} />
+  return <div className={cn("animate-pulse rounded-md bg-white/[0.06] motion-reduce:animate-none", className)} />
 }
 
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
@@ -455,11 +455,11 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
 
 export function Callout({ tone = "info", title, children, icon }: { tone?: "info" | "warning" | "success" | "danger" | "demo"; title?: ReactNode; children: ReactNode; icon?: ReactNode }) {
   const cls = {
-    info: "border-[#e2e1fb] bg-[#F7F9FC] text-[#2B4FB5]",
-    warning: "border-[#f3dfb6] bg-[#fefaf0] text-[#6e4709]",
-    success: "border-[#c9ead9] bg-[#f3fbf7] text-[#0f5539]",
-    danger: "border-[#f6cdd6] bg-[#fef5f7] text-[#7c1530]",
-    demo: "border-[#fad7c6] bg-[#fff8f4] text-[#7a3413]",
+    info: "border-cta/25 bg-cta/[0.08] text-link-ink",
+    warning: "border-amber-500/25 bg-amber-500/10 text-amber-100",
+    success: "border-emerald-500/25 bg-emerald-500/[0.07] text-emerald-100",
+    danger: "border-rose-500/30 bg-rose-500/[0.08] text-rose-100",
+    demo: "border-orange-500/25 bg-orange-500/[0.07] text-orange-100",
   }[tone]
   const DefaultIcon = tone === "demo" ? FlaskConical : tone === "warning" || tone === "danger" ? AlertTriangle : Info
   return (
@@ -490,9 +490,9 @@ export function DetailList({ items, cols = 2 }: { items: Array<[ReactNode, React
 /** Thin progress bar. */
 export function ProgressBar({ value, max = 100, label, tone = "brand" }: { value: number; max?: number; label?: string; tone?: "brand" | "navy" | "emerald" | "amber" | "danger" }) {
   const pct = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0))
-  const bar = { brand: "bg-focus", navy: "bg-foreground", emerald: "bg-emerald-500", amber: "bg-amber-500", danger: "bg-rose-500" }[tone]
+  const bar = { brand: "bg-focus", navy: "bg-link", emerald: "bg-emerald-500", amber: "bg-amber-500", danger: "bg-rose-500" }[tone]
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label} className="h-1.5 w-full overflow-hidden rounded-full bg-[#E9EEF4]">
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label} className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
       <div className={cn("h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none", bar)} style={{ width: `${pct}%` }} />
     </div>
   )
@@ -511,7 +511,7 @@ export function Steps({ steps, current }: { steps: string[]; current: number }) 
                 "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
                 state === "done" && "bg-emerald-500 text-white",
                 state === "current" && "bg-cta text-white",
-                state === "todo" && "border border-input bg-white text-muted-foreground",
+                state === "todo" && "border border-input bg-card text-muted-foreground",
               )}
             >
               {state === "done" ? "✓" : i + 1}

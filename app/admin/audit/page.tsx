@@ -131,7 +131,7 @@ export default function AdminAuditPage() {
                         <span className="text-muted-foreground">النظام</span>
                       )}
                       {a.actorRole ? (
-                        <div className="text-[#8592A6]" dir="ltr">
+                        <div className="text-muted-foreground" dir="ltr">
                           {a.actorRole}
                         </div>
                       ) : null}

@@ -46,29 +46,29 @@ function PlanLoading() {
     <section aria-live="polite" aria-busy="true" className="mx-auto w-full max-w-xl py-10 text-center">
       <span className="relative mx-auto flex h-16 w-16 items-center justify-center">
         <span aria-hidden className="absolute inset-0 rounded-2xl bg-cta/15 motion-safe:animate-ping" />
-        <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-[#101827] text-[#16D3CA]">
+        <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-mint-tint text-mint-ink ring-1 ring-mint/25 shadow-[0_0_40px_-10px_rgba(22,211,202,0.5)]">
           <Sparkles className="h-7 w-7" aria-hidden />
         </span>
       </span>
       <h1 className="mt-6 text-2xl font-black text-mk-ink">{PLAN.loading.title}</h1>
       <ol className="mx-auto mt-6 max-w-sm space-y-3 text-start">
         {PLAN.loading.stages.map((s, i) => (
-          <li key={s} className={cn("flex items-center gap-3 rounded-xl px-4 py-3 text-[0.9375rem] transition-all duration-500", i < stage ? "bg-emerald-50 text-emerald-800" : i === stage ? "bg-[#EEF2FA] font-semibold text-[#2B4FB5]" : "text-gray-400")}>
-            {i < stage ? <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> : i === stage ? <Loader2 className="h-5 w-5 shrink-0 motion-safe:animate-spin" aria-hidden /> : <span className="h-5 w-5 shrink-0 rounded-full border-2 border-gray-200" aria-hidden />}
+          <li key={s} className={cn("flex items-center gap-3 rounded-xl px-4 py-3 text-[0.9375rem] transition-all duration-500", i < stage ? "bg-emerald-500/10 text-emerald-200" : i === stage ? "bg-cta/15 font-semibold text-[#C7D6FF] ring-1 ring-cta/30" : "text-muted-foreground")}>
+            {i < stage ? <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> : i === stage ? <Loader2 className="h-5 w-5 shrink-0 motion-safe:animate-spin" aria-hidden /> : <span className="h-5 w-5 shrink-0 rounded-full border-2 border-border" aria-hidden />}
             {s}
           </li>
         ))}
       </ol>
-      <p className="mt-6 text-sm text-gray-500">{PLAN.loading.note}</p>
+      <p className="mt-6 text-sm text-muted-foreground">{PLAN.loading.note}</p>
     </section>
   )
 }
 
 function Card({ icon, title, children, className }: { icon: ReactNode; title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-[20px] bg-white p-5 shadow-[0_12px_32px_-18px_rgba(16,24,39,0.18)] ring-1 ring-black/[0.06] sm:p-6", className)}>
-      <h2 className="flex items-center gap-2 text-sm font-bold text-[#64748B]">
-        <span className="text-[#2B4FB5] [&>svg]:h-4 [&>svg]:w-4" aria-hidden>
+    <section className={cn("rounded-[20px] bg-card p-5 shadow-mk-card ring-1 ring-white/[0.07] sm:p-6", className)}>
+      <h2 className="flex items-center gap-2 text-sm font-bold text-mk-body">
+        <span className="text-link [&>svg]:h-4 [&>svg]:w-4" aria-hidden>
           {icon}
         </span>
         {title}
@@ -189,20 +189,20 @@ export function PlanView({ id, trialAvailable, signedIn, editHref, pricing }: { 
   return (
     <div className="w-full">
       <section aria-labelledby="plan-title" className="mx-auto max-w-4xl motion-safe:animate-fade-up">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-[#101827] px-3 py-1 text-xs font-bold text-white">
-          <Sparkles className="h-3.5 w-3.5 text-[#16D3CA]" aria-hidden /> {R.eyebrow}
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-mint-tint px-3 py-1 text-xs font-bold text-mint-ink ring-1 ring-mint/25">
+          <Sparkles className="h-3.5 w-3.5 text-mint" aria-hidden /> {R.eyebrow}
         </p>
         <h1 id="plan-title" className="mt-4 text-[1.75rem] font-black leading-tight text-mk-ink sm:text-4xl">
           {p.headline}
         </h1>
-        <p className="mt-4 max-w-3xl text-base leading-8 text-[#475569] sm:text-lg">{p.summary}</p>
+        <p className="mt-4 max-w-3xl text-base leading-8 text-mk-ink/80 sm:text-lg">{p.summary}</p>
 
         {p.clarification && !purchased ? (
-          <div className="mt-6 rounded-2xl border border-cta/30 bg-[#EEF2FA] p-4 sm:p-5">
+          <div className="mt-6 rounded-2xl border border-cta/30 bg-cta/10 p-4 sm:p-5">
             <p className="font-bold text-mk-ink">{p.clarification.question}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {p.clarification.options.map((o) => (
-                <button key={o.objective} type="button" disabled={busy} onClick={() => void clarify(o.objective)} className="inline-flex h-10 items-center rounded-xl bg-white px-4 text-sm font-bold text-[#2B4FB5] ring-1 ring-cta/40 hover:bg-[#E2E9F8] disabled:opacity-60">
+                <button key={o.objective} type="button" disabled={busy} onClick={() => void clarify(o.objective)} className="inline-flex h-10 items-center rounded-xl bg-card px-4 text-sm font-bold text-[#C7D6FF] ring-1 ring-cta/40 hover:bg-cta/15 disabled:opacity-60">
                   {o.label}
                 </button>
               ))}
@@ -215,12 +215,12 @@ export function PlanView({ id, trialAvailable, signedIn, editHref, pricing }: { 
             <ul className="flex flex-wrap gap-2">
               {p.categories.length ? (
                 p.categories.map((c) => (
-                  <li key={c.key} className="rounded-full bg-[#EEF2FA] px-3.5 py-1.5 text-sm font-bold text-[#2B4FB5]">
+                  <li key={c.key} className="rounded-full bg-cta/15 px-3.5 py-1.5 text-sm font-bold text-[#C7D6FF] ring-1 ring-cta/30">
                     {c.label}
                   </li>
                 ))
               ) : (
-                <li className="text-sm font-semibold text-[#475569]">{R.customTypes}</li>
+                <li className="text-sm font-semibold text-mk-body">{R.customTypes}</li>
               )}
             </ul>
           </Card>
@@ -231,7 +231,7 @@ export function PlanView({ id, trialAvailable, signedIn, editHref, pricing }: { 
             <ul className="space-y-2.5">
               {p.criteria.map((c) => (
                 <li key={c} className="flex items-start gap-2.5 text-[0.9375rem] font-semibold text-mk-ink">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100" aria-hidden>
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint/15 text-mint-ink ring-1 ring-mint/30" aria-hidden>
                     <Check className="h-3 w-3" strokeWidth={3.5} />
                   </span>
                   {c}
@@ -240,14 +240,14 @@ export function PlanView({ id, trialAvailable, signedIn, editHref, pricing }: { 
             </ul>
           </Card>
           <Card icon={<Sparkles />} title={R.whyTitle}>
-            <ul className="list-disc space-y-1.5 ps-5 text-[0.9375rem] leading-7 text-[#475569]">
+            <ul className="list-disc space-y-1.5 ps-5 text-[0.9375rem] leading-7 text-mk-body marker:text-link">
               {p.reasons.map((r) => (
                 <li key={r}>{r}</li>
               ))}
             </ul>
           </Card>
           <Card icon={<MessageSquareText />} title={R.openerTitle} className="md:col-span-2">
-            <p className="whitespace-pre-line rounded-xl bg-[#F8FAFC] p-4 text-[0.9375rem] leading-8 text-mk-ink ring-1 ring-[#E2E8F0]">{p.openingMessage}</p>
+            <p className="whitespace-pre-line rounded-xl bg-[#0A1229] p-4 text-[0.9375rem] leading-8 text-mk-ink ring-1 ring-white/[0.07]">{p.openingMessage}</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -260,20 +260,20 @@ export function PlanView({ id, trialAvailable, signedIn, editHref, pricing }: { 
                     /* clipboard blocked */
                   }
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-bold text-[#2B4FB5] ring-1 ring-[#D6E0F5] hover:bg-[#EEF2FA]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold bg-white/[0.05] text-[#C7D6FF] ring-1 ring-white/[0.12] hover:bg-white/[0.09]"
               >
                 {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />} {copied ? R.copied : R.copy}
               </button>
-              <span className="text-xs text-[#64748B]">{R.openerHint}</span>
+              <span className="text-xs text-mk-muted">{R.openerHint}</span>
             </div>
           </Card>
         </div>
 
-        <p className="mt-5 text-sm leading-7 text-[#64748B]">{R.honesty}</p>
+        <p className="mt-5 text-sm leading-7 text-mk-muted">{R.honesty}</p>
 
         {purchased ? (
-          <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-100">
-            <p className="flex-1 font-semibold text-emerald-800">{plan.status === "PAYMENT_PENDING" ? R.pendingNote : plan.needsLaunch ? R.needsLaunch : R.paidNote}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-500/10 px-4 py-3 ring-1 ring-emerald-500/20">
+            <p className="flex-1 font-semibold text-emerald-200">{plan.status === "PAYMENT_PENDING" ? R.pendingNote : plan.needsLaunch ? R.needsLaunch : R.paidNote}</p>
             {plan.campaignId ? (
               <Link href={`/dashboard/results/${plan.campaignId}`} className="inline-flex h-10 items-center rounded-lg bg-cta px-4 text-sm font-bold text-white hover:bg-cta-hover">
                 {R.openCampaign}
@@ -286,27 +286,27 @@ export function PlanView({ id, trialAvailable, signedIn, editHref, pricing }: { 
           </div>
         ) : (
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a href="#pricing-plans" className="inline-flex h-12 items-center gap-2 rounded-xl bg-cta px-6 text-base font-black text-white shadow-[0_8px_18px_-8px_rgba(16,24,39,0.35)] hover:bg-cta-hover">
+            <a href="#pricing-plans" className="inline-flex h-12 items-center gap-2 rounded-xl bg-cta px-6 text-base font-black text-white shadow-[0_12px_32px_-12px_rgba(59,103,214,0.85)] hover:bg-cta-hover">
               {R.toPricing} <ArrowDown className="h-4 w-4" aria-hidden />
             </a>
             {trialAvailable ? (
-              <Link href={signedIn ? "/start/continue" : `/auth/signup?callbackUrl=${encodeURIComponent(`/start/continue?plan=${plan.id}`)}`} className="inline-flex h-12 items-center rounded-xl bg-white px-5 font-bold text-[#2B4FB5] ring-1 ring-[#D6E0F5] hover:bg-[#EEF2FA]">
+              <Link href={signedIn ? "/start/continue" : `/auth/signup?callbackUrl=${encodeURIComponent(`/start/continue?plan=${plan.id}`)}`} className="inline-flex h-12 items-center rounded-xl px-5 font-bold bg-white/[0.05] text-[#C7D6FF] ring-1 ring-white/[0.12] hover:bg-white/[0.09]">
                 {R.freePreview}
               </Link>
             ) : null}
-            <Link href={editHref} className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 font-semibold text-[#475569] hover:bg-gray-100">
+            <Link href={editHref} className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 font-semibold text-mk-body hover:bg-white/[0.06] hover:text-mk-ink">
               <Pencil className="h-4 w-4" aria-hidden /> {R.edit}
             </Link>
             {plan.canRegenerate ? (
-              <button type="button" disabled={busy} onClick={() => void regenerate()} title={R.regenerateHint} className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 font-semibold text-[#475569] hover:bg-gray-100 disabled:opacity-60">
+              <button type="button" disabled={busy} onClick={() => void regenerate()} title={R.regenerateHint} className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 font-semibold text-mk-body hover:bg-white/[0.06] hover:text-mk-ink disabled:opacity-60">
                 <RefreshCcw className="h-4 w-4" aria-hidden /> {R.regenerate}
               </button>
             ) : null}
           </div>
         )}
-        {signedIn && !purchased ? <p className="mt-3 text-xs text-[#64748B]">{R.savedNote}</p> : null}
+        {signedIn && !purchased ? <p className="mt-3 text-xs text-mk-muted">{R.savedNote}</p> : null}
         {error ? (
-          <p role="alert" className="mt-3 text-sm text-red-700">
+          <p role="alert" className="mt-3 text-sm text-red-300">
             {error}
           </p>
         ) : null}
@@ -319,11 +319,11 @@ export function PlanView({ id, trialAvailable, signedIn, editHref, pricing }: { 
           </h2>
           <div className="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-2 text-sm">
             {p.categories.slice(0, 4).map((c) => (
-              <span key={c.key} className="rounded-full bg-[#EEF2FA] px-3 py-1 font-semibold text-[#2B4FB5]">
+              <span key={c.key} className="rounded-full bg-cta/15 px-3 py-1 font-semibold text-[#C7D6FF] ring-1 ring-cta/30">
                 {c.label}
               </span>
             ))}
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-3 py-1 font-semibold text-[#334155]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-3 py-1 font-semibold text-mk-body ring-1 ring-white/[0.1]">
               <MapPin className="h-3.5 w-3.5" aria-hidden /> {p.area}
             </span>
           </div>

@@ -240,7 +240,7 @@ function BuyCredits() {
   if (pkgs.data.packages.length === 0)
     return (
       <Panel>
-        <EmptyState title="مفيش باقات متاحة حاليًا" description="ارجع تاني قريب أو تواصل معانا." icon={<CreditCard className="text-[#d4561f]" />} />
+        <EmptyState title="مفيش باقات متاحة حاليًا" description="ارجع تاني قريب أو تواصل معانا." icon={<CreditCard className="text-orange-300" />} />
       </Panel>
     )
 
@@ -285,18 +285,18 @@ function BuyCredits() {
             <li
               key={p.key}
               className={cn(
-                "card-sheen relative flex flex-col rounded-xl border bg-white p-4 transition-shadow",
+                "card-sheen relative flex flex-col rounded-xl border bg-card p-4 transition-shadow",
                 isBest || isFit ? "border-gradient border-transparent" : "hover-gradient border-border",
-                on && "ring-2 ring-foreground ring-offset-2 ring-offset-canvas",
+                on && "ring-2 ring-link ring-offset-2 ring-offset-canvas",
               )}
             >
               {isBest || isFit ? <span aria-hidden className="glow-violet pointer-events-none absolute inset-0 -z-10 rounded-[inherit]" /> : null}
               <div className="flex items-start justify-between gap-2">
                 <p className="min-w-0 truncate text-sm font-semibold text-foreground">{p.name}</p>
                 {isFit ? (
-                  <span className="shrink-0 rounded-full bg-[#E8FBFA] px-2 py-0.5 text-[0.6875rem] font-semibold text-[#0A6B66]">{PRICING.recommended.badge}</span>
+                  <span className="shrink-0 rounded-full bg-mint/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-mint-ink">{PRICING.recommended.badge}</span>
                 ) : isBest ? (
-                  <span className="shrink-0 rounded-full bg-foreground px-2 py-0.5 text-[0.6875rem] font-medium text-white">أقل سعر للكريدت</span>
+                  <span className="shrink-0 rounded-full bg-cta/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-link-ink ring-1 ring-inset ring-cta/25">أقل سعر للكريدت</span>
                 ) : null}
               </div>
               <p className="mt-4 text-[1.75rem] font-semibold leading-none tracking-tight text-foreground tabular-nums">
@@ -376,7 +376,7 @@ function BuyCredits() {
                 ["4", "نراجع ونفعّل", "الباقة بتتفعل بعد ما نتأكد إن التحويل وصل — المراجعة يدوية ومش فورية."],
               ].map(([n, t, d]) => (
                 <li key={n} className="flex gap-2.5">
-                  <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-input bg-white text-[0.6875rem] font-semibold text-muted-foreground">
+                  <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-input bg-card text-[0.6875rem] font-semibold text-muted-foreground">
                     {formatNumber(Number(n))}
                   </span>
                   <div className="min-w-0">
@@ -405,7 +405,7 @@ function OrdersTable({ orders }: { orders: SWRResponse<{ items: OrderListItem[] 
         <EmptyState
           title="مفيش طلبات دفع"
           description="لما تختار باقة، طلب الدفع وحالته هيظهروا هنا."
-          icon={<Receipt className="text-[#b26b00]" />}
+          icon={<Receipt className="text-amber-300" />}
           action={
             <Button asChild variant="outline" size="sm">
               <a href="#buy">اختار باقة</a>
@@ -461,7 +461,7 @@ function Ledger() {
         <EmptyState
           title="مفيش حركات لسه"
           description="أول ما تشتري باقة أو تبدأ حملة، الحركات هتظهر هنا."
-          icon={<History className="text-[#3B67D6]" />}
+          icon={<History className="text-link-ink" />}
           action={
             <Button asChild variant="outline" size="sm">
               <Link href="/dashboard/campaigns/new">ابدأ حملة</Link>
@@ -478,7 +478,7 @@ function Ledger() {
                   {t.reason ? <p className="mt-0.5 text-xs text-muted-foreground">{t.reason}</p> : null}
                 </td>
                 <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(t.createdAt)}</td>
-                <td dir="ltr" className={`text-end font-semibold tabular-nums ${t.amount > 0 ? "text-emerald-600" : t.amount < 0 ? "text-rose-600" : "text-muted-foreground"}`}>
+                <td dir="ltr" className={`text-end font-semibold tabular-nums ${t.amount > 0 ? "text-emerald-400" : t.amount < 0 ? "text-rose-400" : "text-muted-foreground"}`}>
                   {signed(t.amount)}
                 </td>
                 <td dir="ltr" className="text-end tabular-nums text-muted-foreground">{signed(t.reservedDelta)}</td>
@@ -511,7 +511,7 @@ function BalanceEnables({ w }: { w: WalletResponse }) {
   const companies = Math.floor(w.availableCredits / Math.max(1, w.creditsPerRecord))
   const withAi = Math.min(companies, w.aiAvailable ?? 0)
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-white p-4">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
       <p className="min-w-0 flex-1 text-sm text-foreground">
         رصيدك الحالي يكفي حملة لحد <strong className="tabular-nums">{formatNumber(companies)}</strong> شركة
         {withAi ? (

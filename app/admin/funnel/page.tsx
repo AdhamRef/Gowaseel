@@ -81,7 +81,7 @@ export default function FunnelPage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="f-source">المصدر (utm_source)</Label>
-            <select id="f-source" value={source} onChange={(e) => setSource(e.target.value)} className="h-9 w-full rounded-md border border-input bg-white px-2 text-sm">
+            <select id="f-source" value={source} onChange={(e) => setSource(e.target.value)} className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground transition-colors hover:border-[#3A4E80] focus-visible:border-focus/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
               <option value="">كل المصادر</option>
               {(r?.sources ?? []).map((s) => (
                 <option key={s} value={s}>
@@ -92,7 +92,7 @@ export default function FunnelPage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="f-exp">تجربة A/B</Label>
-            <select id="f-exp" value={exp} onChange={(e) => setExp(e.target.value)} className="h-9 w-full rounded-md border border-input bg-white px-2 text-sm">
+            <select id="f-exp" value={exp} onChange={(e) => setExp(e.target.value)} className="h-9 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground transition-colors hover:border-[#3A4E80] focus-visible:border-focus/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
               <option value="">كل الزوار</option>
               {(Object.keys(EXPERIMENTS) as ExperimentKey[]).flatMap((k) => EXPERIMENTS[k].map((v) => `${k}:${v}`)).map((x) => (
                 <option key={x} value={x}>
@@ -192,7 +192,7 @@ export default function FunnelPage() {
                   <td className="tabular-nums">{formatEgp(v.revenueMinor)}</td>
                   <td className="tabular-nums">
                     {pct(v.conversion)}
-                    {v.smallSample ? <span className="ms-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-amber-900">عينة صغيرة</span> : null}
+                    {v.smallSample ? <span className="ms-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-amber-200 ring-1 ring-amber-500/25">عينة صغيرة</span> : null}
                   </td>
                 </tr>
               ))}

@@ -10,7 +10,7 @@ import { ExampleBadge } from "./ui"
 export function ClientRecord({ className }: { className?: string }) {
   const r = HOME.record
   return (
-    <div className={cn("rounded-xl bg-white p-3 text-start shadow-sm ring-1 ring-mk-line", className)}>
+    <div className={cn("rounded-xl bg-card p-3 text-start shadow-sm ring-1 ring-mk-line", className)}>
       <div className="flex items-center gap-2.5">
         <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-mk-plum/15 to-mk-pink/20 text-xs font-bold text-mk-plum">
           م
@@ -24,7 +24,7 @@ export function ClientRecord({ className }: { className?: string }) {
             <MapPin className="h-3 w-3" aria-hidden /> {r.area}
           </span>
         </span>
-        <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[0.625rem] font-bold text-emerald-700">{r.status}</span>
+        <span className="whitespace-nowrap rounded-full bg-mk-tint px-2 py-0.5 text-[0.625rem] font-bold text-mk-pink-ink">{r.status}</span>
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-mk-line pt-2.5">
         <span className="flex items-center gap-1.5 text-[0.6875rem] text-mk-body">

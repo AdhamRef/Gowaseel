@@ -73,8 +73,8 @@ export default function ForIndividualsPage() {
       />
 
       <Section labelledBy="warn-title" className="py-10 sm:py-14">
-        <div className="flex items-start gap-3 rounded-xl border border-[#f3dfb6] bg-[#fefaf0] p-5 text-[#6e4709] sm:p-6">
-          <AlertTriangle className="mt-1 h-5 w-5 shrink-0" aria-hidden />
+        <div className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-5 text-amber-100 sm:p-6">
+          <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-amber-300" aria-hidden />
           <div>
             <h2 id="warn-title" className="text-[0.9375rem] font-semibold">
               اكتشاف الشركة مش معناه إن عندها وظيفة فاضية
@@ -126,7 +126,7 @@ export default function ForIndividualsPage() {
       />
 
       <CtaBand id="ind-cta" title="ابدأ من مهارتك النهارده" lead="اعمل حساب مجاني وجرّب المعاينات، وشوف الجهات اللي ممكن تناسبك.">
-        <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding" variant="light">
+        <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding" className="shadow-[0_12px_32px_-12px_rgba(59,103,214,0.85)]">
           ابدأ بحساب مجاني
         </CtaLink>
       </CtaBand>

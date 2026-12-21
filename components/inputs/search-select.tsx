@@ -109,8 +109,8 @@ export function SearchSelect({
           aria-label={ariaLabel}
           aria-invalid={invalid || undefined}
           className={cn(
-            "flex h-12 w-full items-center gap-2.5 rounded-xl border border-input bg-white px-3.5 text-start text-[0.9375rem] shadow-xs outline-none transition-[color,box-shadow]",
-            "hover:border-[#CBD5E1] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+            "flex h-12 w-full items-center gap-2.5 rounded-xl border border-input bg-card px-3.5 text-start text-[0.9375rem] shadow-xs outline-none transition-[color,box-shadow]",
+            "hover:border-[#3A4E80] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
             "aria-invalid:border-destructive aria-invalid:ring-destructive/20",
             open && "border-ring ring-[3px] ring-ring/30",
             triggerClassName,
@@ -139,7 +139,7 @@ export function SearchSelect({
           <div className="relative">
             <CommandInput value={search} onValueChange={setSearch} placeholder={searchPlaceholder} className="h-11 text-[0.9375rem]" />
             {search ? (
-              <button type="button" onClick={() => setSearch("")} aria-label="امسح البحث" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted">
+              <button type="button" onClick={() => setSearch("")} aria-label="امسح البحث" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-white/[0.06]">
                 <X className="h-3.5 w-3.5" aria-hidden />
               </button>
             ) : null}

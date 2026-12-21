@@ -4,7 +4,6 @@ import type { PublicCapabilities } from "@/server/public/capabilities"
 import { getSocialProof } from "@/server/public/social-proof"
 import { CATEGORIES } from "@/server/taxonomy/categories"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
-import { Audiences } from "./audiences"
 import { Faq } from "./faq"
 import { FinalCta } from "./final-cta"
 import { Hero, NumbersBand } from "./hero"
@@ -22,10 +21,10 @@ const GOVS = GOVERNORATES.length
 
 /**
  * The landing template shared by the homepage and the industry ad pages
- * (/for/[industry]), landing v3 (docs/LANDING_CRO.md):
- * dark hero + numbers band (+ partners) → the shift → how it works → who it's for
- * → promises + social proof (the one dark band) → pricing → FAQ → final CTA,
- * plus a sticky CTA on phones. Every claim is gated on `caps`.
+ * (/for/[industry]), landing v5 — ALL DARK, like the rest of the product (docs/LANDING_CRO.md):
+ * hero panel with the Egypt map + numbers rail (+ partners) → the shift (photo) → how it works
+ * (panel) → promises + social proof → pricing (panel) → FAQ → final photo panel,
+ * plus a sticky CTA on phones. No light bands. Every claim is gated on `caps`.
  * One primary action everywhere: `ctaLabel` → `ctaHref` (/start).
  */
 export async function LandingPage({
@@ -40,14 +39,14 @@ export async function LandingPage({
   ctaLabel: string
   /** Builder entry; industry pages preselect their audience. */
   ctaHref?: string
-  /** Show labelled placeholders where real social proof is missing (lib/public/proof-preview.ts). */
+  /** Preview mode: also show sample contact details and the preview banner (lib/public/proof-preview.ts). */
   proofPreview?: boolean
 }) {
   const proof = await getSocialProof(proofPreview)
   const anyMock = !!(proof.founder?.mock || proof.contact?.mock || proof.reviews.some((r) => r.mock) || proof.partners.some((p) => p.mock))
   return (
     <PublicShell>
-      {anyMock ? <PreviewBanner /> : null}
+      {proof.preview && anyMock ? <PreviewBanner /> : null}
       <Hero
         badge={
           <>
@@ -59,17 +58,17 @@ export async function LandingPage({
         ctaHref={ctaHref}
         trial={caps.trial ? HOME.hero.trial(caps.trialSize) : null}
         exportOn={caps.export}
+        ai={caps.ai}
       />
-      {/* Marks the hero's bottom edge: the header turns light and the phone sticky CTA appears past it. */}
+      {/* Marks the hero's bottom edge: the phone sticky CTA appears past it. */}
       <div id="hero-sentinel" aria-hidden />
       <NumbersBand types={TYPES} governorates={GOVS} />
       <Partners items={proof.partners} />
       <Shift />
       <StepJourney caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
-      <Audiences />
-      <Trust caps={caps} proof={proof} />
+      <Trust proof={proof} />
       <Pricing ctaLabel={ctaLabel} ctaHref={ctaHref} />
-      <Faq caps={caps} />
+      <Faq caps={caps} contact={proof.contact} />
       <FinalCta caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <StickyCta ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <Reveal />

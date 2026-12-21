@@ -56,8 +56,8 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
 
   if (status === "sent") {
     return (
-      <div role="status" className="card-sheen self-start rounded-xl border border-border bg-white p-6 text-foreground sm:p-8">
-        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-[0.625rem] bg-[#e3f6ec] text-[#12804f]">
+      <div role="status" className="card-sheen self-start rounded-xl border border-white/[0.07] bg-card p-6 text-foreground sm:p-8">
+        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-[0.625rem] bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/25">
           <CheckCircle2 className="h-5 w-5" />
         </span>
         <h2 className="mt-4 text-xl font-bold tracking-tight">رسالتك وصلت</h2>
@@ -72,7 +72,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
             setStatus("idle")
             setMessage("")
           }}
-          className="mt-5 inline-flex h-9 items-center rounded-md border border-input bg-white px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
+          className="mt-5 inline-flex h-9 items-center rounded-md border border-input bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
         >
           ابعت رسالة تانية
         </button>
@@ -86,7 +86,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="border-gradient self-start overflow-hidden rounded-xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_30px_64px_-30px_rgba(16,24,40,0.24)]"
+      className="border-gradient self-start overflow-hidden rounded-xl bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_2px_rgba(0,0,0,0.4),0_32px_64px_-28px_rgba(0,0,0,0.8),0_0_80px_-40px_rgba(59,103,214,0.45)]"
       aria-labelledby="contact-form-title"
       aria-describedby={error ? "contact-error" : undefined}
     >
@@ -123,7 +123,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
           name="topic"
           value={topic}
           onChange={(e) => setTopic(e.target.value as Topic)}
-          className="h-9 w-full rounded-md border border-input bg-white px-3 text-sm hover:border-[#CBD5E1] focus-visible:border-focus focus-visible:outline-none focus-visible:ring-[0.1875rem] focus-visible:ring-focus/20"
+          className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground hover:border-[#3A4E80] focus-visible:border-focus [&>option]:bg-popover [&>option]:text-foreground focus-visible:outline-none focus-visible:ring-[0.1875rem] focus-visible:ring-focus/20"
         >
           {TOPICS.map((t) => (
             <option key={t.value} value={t.value}>
@@ -158,7 +158,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
           <ErrorState message={error} />
         </div>
       ) : null}
-      <Button type="submit" size="xl" disabled={status === "sending"} className="w-full sm:w-auto">
+      <Button type="submit" size="xl" disabled={status === "sending"} className="w-full shadow-[0_10px_28px_-12px_rgba(59,103,214,0.85)] sm:w-auto">
         {status === "sending" ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null}
         {status === "sending" ? "بنبعت..." : "ابعت الرسالة"}
       </Button>

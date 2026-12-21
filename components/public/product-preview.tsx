@@ -4,7 +4,7 @@ import { HueDot, StatusPill, type Hue } from "@/components/kit"
 import { cn } from "@/lib/utils"
 
 /**
- * Honest, illustrative product mockups for the marketing pages (Clay-style
+ * Honest, illustrative product mockups for the marketing pages (dark
  * spreadsheet). Every name, number and domain here is made up and labelled
  * "مثال توضيحي". Server-safe (no hooks).
  */
@@ -81,7 +81,7 @@ export function ProductPreview({
         <>
           <span
             aria-hidden
-            className="card-sheen absolute end-4 top-0 z-10 hidden items-center gap-1.5 rounded-lg border border-border bg-white py-1 pe-2.5 ps-1 text-xs font-medium text-foreground sm:inline-flex lg:-end-3"
+            className="card-sheen absolute end-4 top-0 z-10 hidden items-center gap-1.5 rounded-lg border border-border bg-card py-1 pe-2.5 ps-1 text-xs font-medium text-foreground sm:inline-flex lg:-end-3"
           >
             <HueDot hue="amber" icon={<Phone />} size="xs" />
             <Plus className="h-3 w-3 text-muted-foreground" />
@@ -89,14 +89,14 @@ export function ProductPreview({
           </span>
           <span
             aria-hidden
-            className="card-sheen absolute bottom-8 start-4 z-10 hidden items-center gap-1.5 rounded-lg border border-border bg-white py-1 pe-2.5 ps-1 text-xs font-medium text-foreground sm:inline-flex lg:-start-4"
+            className="card-sheen absolute bottom-8 start-4 z-10 hidden items-center gap-1.5 rounded-lg border border-border bg-card py-1 pe-2.5 ps-1 text-xs font-medium text-foreground sm:inline-flex lg:-start-4"
           >
             <HueDot hue="emerald" icon={<Check />} size="xs" />
             <span className="tabular-nums">{data.delivered}</span> شركة اتسلّمت
           </span>
         </>
       ) : null}
-      <div className="border-gradient overflow-hidden rounded-xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_30px_70px_-30px_rgba(16,24,40,0.28),0_12px_24px_-16px_rgba(16,24,40,0.12)]">
+      <div className="border-gradient overflow-hidden rounded-xl bg-card shadow-mk-frame">
         {/* Table header bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
@@ -105,10 +105,10 @@ export function ProductPreview({
             <StatusPill label="اكتمل" tone="success" dot className="hidden sm:inline-flex" />
           </div>
           <div aria-hidden className="flex items-center gap-1.5 text-xs">
-            <span className="hidden h-7 items-center gap-1 rounded-md bg-[#F1F5F9] px-2 font-medium text-foreground sm:inline-flex">
+            <span className="hidden h-7 items-center gap-1 rounded-md bg-white/[0.06] px-2 font-medium text-foreground sm:inline-flex">
               <Filter className="h-3.5 w-3.5" /> فلتر
             </span>
-            <span className="inline-flex h-7 items-center gap-1 rounded-md border border-input bg-white px-2 font-medium text-foreground shadow-xs">
+            <span className="inline-flex h-7 items-center gap-1 rounded-md border border-input bg-card px-2 font-medium text-foreground shadow-xs">
               <Download className="h-3.5 w-3.5" /> تصدير
             </span>
           </div>
@@ -119,8 +119,8 @@ export function ProductPreview({
           <table className="w-full border-collapse text-[0.8125rem]">
             <caption className="sr-only">مثال توضيحي — مش بيانات حقيقية</caption>
             <thead>
-              <tr className="bg-[#F8FAFC]">
-                <th scope="col" className="w-9 border-b border-l border-border px-2 py-2 text-center text-[0.6875rem] font-medium text-[#8592A6]">
+              <tr className="bg-[#0A1229]">
+                <th scope="col" className="w-9 border-b border-l border-border px-2 py-2 text-center text-[0.6875rem] font-medium text-muted-foreground">
                   #
                 </th>
                 {cols.map((c) => (
@@ -132,7 +132,7 @@ export function ProductPreview({
                   </th>
                 ))}
                 <th scope="col" className="whitespace-nowrap border-b border-border px-3 py-2 text-right">
-                  <span className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-[#CBD5E1] px-2 text-xs font-medium text-muted-foreground">
+                  <span className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-white/15 px-2 text-xs font-medium text-muted-foreground">
                     <Plus className="h-3 w-3" aria-hidden /> عمود
                   </span>
                 </th>
@@ -140,18 +140,18 @@ export function ProductPreview({
             </thead>
             <tbody>
               {data.rows.map((r, i) => (
-                <tr key={r.name} className={cn(i === 1 && "bg-[#EEF2FA]")}>
-                  <td className="h-9 border-b border-l border-border px-2 text-center text-[0.6875rem] tabular-nums text-[#8592A6]">{i + 1}</td>
+                <tr key={r.name} className={cn(i === 1 && "bg-cta/[0.08]")}>
+                  <td className="h-9 border-b border-l border-border px-2 text-center text-[0.6875rem] tabular-nums text-muted-foreground">{i + 1}</td>
                   {cols.map((c) => {
                     const v = r[c.key]
                     return (
                       <td key={c.key} className={cn("h-9 whitespace-nowrap border-b border-l border-border px-3", c.key === "name" ? "font-medium text-foreground" : "text-foreground/80")}>
                         {v ? (
-                          <span dir={c.ltr ? "ltr" : undefined} className={cn(c.ltr && "inline-block tabular-nums", c.key === "web" && "text-focus")}>
+                          <span dir={c.ltr ? "ltr" : undefined} className={cn(c.ltr && "inline-block tabular-nums", c.key === "web" && "text-link")}>
                             {v}
                           </span>
                         ) : (
-                          <span className="text-[#B4BFCE]">—</span>
+                          <span className="text-muted-foreground/60">—</span>
                         )}
                       </td>
                     )
@@ -166,7 +166,7 @@ export function ProductPreview({
         <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground sm:px-4">
           <span className="tabular-nums">{data.count}</span>
           <span className="inline-flex items-center gap-1">
-            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> المكرر والناقص مش بيتحسب
+            <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden /> المكرر والناقص مش بيتحسب
           </span>
         </div>
       </div>
@@ -179,11 +179,11 @@ export function ProductPreview({
 /* Mini UI snippets for "how it works" cards (illustrative only)       */
 /* ------------------------------------------------------------------ */
 
-const snippetBox = "rounded-lg border border-border bg-[#F8FAFC] p-3 text-xs"
+const snippetBox = "rounded-lg border border-white/[0.07] bg-[#0A1229] p-3 text-xs"
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-white px-2 shadow-xs">
+    <span className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 shadow-xs">
       <span className="text-muted-foreground">{label}:</span>
       <span className="font-medium text-foreground">{value}</span>
     </span>
@@ -197,8 +197,8 @@ export function FilterSnippet() {
         <Chip label="نوع النشاط" value="مطاعم" />
         <Chip label="المحافظة" value="القاهرة" />
         <Chip label="الحي" value="3 أحياء" />
-        <span className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-[#CBD5E1] bg-white px-2 text-muted-foreground">
-          <Check className="h-3 w-3 text-emerald-600" /> لازم تليفون
+        <span className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-white/15 bg-card px-2 text-muted-foreground">
+          <Check className="h-3 w-3 text-emerald-400" /> لازم تليفون
         </span>
       </div>
     </div>
@@ -228,7 +228,7 @@ export function CostSnippet() {
 export function ExportSnippet() {
   return (
     <div aria-hidden className={snippetBox}>
-      <div className="overflow-hidden rounded-md border border-border bg-white">
+      <div className="overflow-hidden rounded-md border border-border bg-card">
         {[
           ["مطعم سفرة الحارة", "مصر الجديدة"],
           ["بيتزا الشارع", "المعادي"],
@@ -241,7 +241,7 @@ export function ExportSnippet() {
         ))}
       </div>
       <div className="mt-2 flex gap-1.5">
-        <span className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-input bg-white font-medium text-foreground">
+        <span className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-input bg-card font-medium text-foreground">
           <ListPlus className="h-3.5 w-3.5" /> حفظ في قائمة
         </span>
         <span className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-cta font-medium text-white">

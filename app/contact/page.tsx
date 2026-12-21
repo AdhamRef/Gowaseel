@@ -66,7 +66,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         </Container>
       </div>
 
-      <section aria-labelledby="optout-title" className="relative isolate overflow-hidden bg-white py-20 sm:py-28">
+      <section aria-labelledby="optout-title" className="relative isolate overflow-hidden bg-mk-navy py-20 sm:py-28">
         <SectionTexture variant="dots" />
         <Container>
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
@@ -89,7 +89,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             </div>
             <ol className="grid gap-4 sm:grid-cols-2">
               {OPT_OUT_STEPS.map((t, i) => (
-                <li key={i} className="card-sheen rounded-xl border border-border bg-white p-5">
+                <li key={i} className="card-sheen rounded-xl border border-white/[0.07] bg-card p-5">
                   <span className={stepTileClass(i)}>{i + 1}</span>
                   <p className="mt-3 text-sm leading-7 text-muted-foreground">{t}</p>
                 </li>

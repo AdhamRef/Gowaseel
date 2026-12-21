@@ -84,17 +84,17 @@ export const ELIGIBILITY_LABELS: Record<string, string> = {
 
 /** `cls` is kept for backwards compatibility; new code should use `tone` with StatusPill. */
 export const RIGHTS_STATUS: Record<string, { label: string; cls: string; tone: Tone }> = {
-  UNREVIEWED: { label: "لم تتم المراجعة", cls: "bg-amber-50 text-amber-900 border-amber-300", tone: "warning" },
-  APPROVED: { label: "معتمد", cls: "bg-emerald-50 text-emerald-900 border-emerald-300", tone: "success" },
-  RESTRICTED: { label: "مقيد", cls: "bg-blue-50 text-blue-900 border-blue-200", tone: "info" },
-  BLOCKED: { label: "محظور", cls: "bg-red-50 text-red-900 border-red-300", tone: "danger" },
+  UNREVIEWED: { label: "لم تتم المراجعة", cls: "bg-amber-500/10 text-amber-200 border-amber-500/30", tone: "warning" },
+  APPROVED: { label: "معتمد", cls: "bg-emerald-500/10 text-emerald-200 border-emerald-500/30", tone: "success" },
+  RESTRICTED: { label: "مقيد", cls: "bg-blue-500/10 text-blue-200 border-blue-500/30", tone: "info" },
+  BLOCKED: { label: "محظور", cls: "bg-red-500/10 text-red-200 border-red-500/30", tone: "danger" },
 }
 
 export const HEALTH_LABELS: Record<string, { label: string; cls: string; tone: Tone }> = {
-  UNKNOWN: { label: "غير معروف", cls: "bg-slate-100 text-foreground border-slate-300", tone: "neutral" },
-  HEALTHY: { label: "سليم", cls: "bg-emerald-50 text-emerald-900 border-emerald-300", tone: "success" },
-  DEGRADED: { label: "متدهور", cls: "bg-amber-50 text-amber-900 border-amber-300", tone: "warning" },
-  DOWN: { label: "واقع", cls: "bg-red-50 text-red-900 border-red-300", tone: "danger" },
+  UNKNOWN: { label: "غير معروف", cls: "bg-muted text-foreground border-border", tone: "neutral" },
+  HEALTHY: { label: "سليم", cls: "bg-emerald-500/10 text-emerald-200 border-emerald-500/30", tone: "success" },
+  DEGRADED: { label: "متدهور", cls: "bg-amber-500/10 text-amber-200 border-amber-500/30", tone: "warning" },
+  DOWN: { label: "واقع", cls: "bg-red-500/10 text-red-200 border-red-500/30", tone: "danger" },
 }
 
 export const CIRCUIT_LABELS: Record<string, string> = { CLOSED: "مقفول (طبيعي)", OPEN: "مفتوح (موقوف مؤقتًا)", HALF_OPEN: "نص مفتوح (بيجرب)" }
@@ -170,7 +170,7 @@ export function NativeSelect({ id, value, onChange, children, disabled, ariaLabe
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full rounded-md border border-input bg-white px-2.5 text-sm text-foreground transition-colors hover:border-[#CBD5E1] focus-visible:border-focus/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 disabled:cursor-not-allowed disabled:opacity-50"
+      className="h-9 w-full rounded-md border border-input bg-card px-2.5 text-sm text-foreground transition-colors hover:border-[#3A4E80] focus-visible:border-focus/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </select>
@@ -186,7 +186,7 @@ export function UsageBar({ label, value, cap }: { label: string; value: number; 
       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium text-foreground">{label}</span>
         <span className="tabular-nums text-muted-foreground">
-          <span className="font-semibold text-foreground">{egp(value)}</span> / {cap > 0 ? egp(cap) : <span className="font-semibold text-rose-600">مفيش سقف</span>}
+          <span className="font-semibold text-foreground">{egp(value)}</span> / {cap > 0 ? egp(cap) : <span className="font-semibold text-rose-400">مفيش سقف</span>}
         </span>
       </div>
       <ProgressBar value={Math.round(ratio * 100)} max={100} label={label} tone={tone} />
@@ -246,11 +246,11 @@ export function useRiskConfirm() {
     <Dialog open={!!state} onOpenChange={(o) => (!o ? close(null) : undefined)}>
       <DialogContent dir="rtl" className="sm:max-w-lg">
         <DialogHeader className="text-right sm:text-right">
-          <DialogTitle className={cn("text-base font-semibold", state?.danger ? "text-rose-700" : "text-foreground")}>{state?.title}</DialogTitle>
+          <DialogTitle className={cn("text-base font-semibold", state?.danger ? "text-rose-300" : "text-foreground")}>{state?.title}</DialogTitle>
           {state?.description ? <DialogDescription className="text-[0.8125rem] leading-6">{state.description}</DialogDescription> : null}
         </DialogHeader>
         {state?.risks.length ? (
-          <ul className="space-y-2 rounded-md border border-[#f6cdd6] bg-[#fef5f7] p-3 text-[0.8125rem] text-[#7c1530]" aria-label="المخاطر">
+          <ul className="space-y-2 rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-[0.8125rem] text-rose-200" aria-label="المخاطر">
             {state.risks.map((r) => (
               <li key={r} className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" aria-hidden />

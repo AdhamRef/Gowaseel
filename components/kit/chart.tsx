@@ -41,8 +41,8 @@ export function BarChart({
             <div key={d.label} className="relative flex h-full flex-1 flex-col items-center justify-end">
               {isActive ? (
                 <div className="pointer-events-none absolute z-10 flex flex-col items-center" style={{ bottom: h + 30 }}>
-                  <span className="whitespace-nowrap rounded-md bg-[#101827] px-2 py-1 text-xs font-medium text-white tabular-nums">{format(d.value)}</span>
-                  <span aria-hidden className="-mt-1 h-2 w-2 rotate-45 bg-[#101827]" />
+                  <span className="whitespace-nowrap rounded-md bg-secondary px-2 py-1 text-xs font-medium text-foreground tabular-nums ring-1 ring-white/10 shadow-lg">{format(d.value)}</span>
+                  <span aria-hidden className="-mt-1 h-2 w-2 rotate-45 bg-secondary" />
                 </div>
               ) : null}
               <button
@@ -51,8 +51,8 @@ export function BarChart({
                 onFocus={() => setActive(i)}
                 aria-label={`${d.label}: ${format(d.value)}`}
                 className={cn(
-                  "w-full max-w-[2.5rem] rounded-t-[0.375rem] rounded-b-[0.1875rem] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1 motion-reduce:transition-none",
-                  isActive ? "bg-[#1E3A8A]" : "bg-[#DCE4F2] hover:bg-[#C5D2EA]",
+                  "w-full max-w-[2.5rem] rounded-t-[0.375rem] rounded-b-[0.1875rem] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1 focus-visible:ring-offset-background motion-reduce:transition-none",
+                  isActive ? "bg-gradient-to-t from-cta to-[#7FA2FF]" : "bg-white/[0.07] hover:bg-white/[0.12]",
                 )}
                 style={{ height: h }}
               />

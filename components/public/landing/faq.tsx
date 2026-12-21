@@ -3,7 +3,10 @@ import type { ReactNode } from "react"
 import { ArrowLeft, Eye, Infinity as InfinityIcon, MessageCircle, Phone, RefreshCcw, Target, Wallet } from "lucide-react"
 import { FAQ, HOME } from "@/content/copy"
 import type { PublicCapabilities } from "@/server/public/capabilities"
+import type { ContactView } from "@/server/public/social-proof"
+import { cn } from "@/lib/utils"
 import { FaqList } from "./faq-list"
+import { BTN_SECONDARY, IconTile, MkHeading, MkSection } from "./ui"
 
 const ICONS: Record<string, ReactNode> = { intent: <Target />, contacts: <Phone />, failure: <RefreshCcw />, expiry: <InfinityIcon />, topup: <Wallet />, try: <Eye /> }
 
@@ -22,42 +25,60 @@ export function faqFor(caps: PublicCapabilities) {
     .map((f) => (!caps.ai && f.aData ? { ...f, a: f.aData } : f))
 }
 
-export function Faq({ caps }: { caps: PublicCapabilities }) {
+/**
+ * FAQ (open white section): the accordion, and beside it a light "still have a
+ * question?" card. It offers WhatsApp only with a real number (never a
+ * placeholder); otherwise the contact page. No data-cta here: the page has one
+ * journey (/start).
+ */
+export function Faq({ caps, contact }: { caps: PublicCapabilities; contact?: ContactView | null }) {
   const items = faqFor(caps).map((f) => ({ id: f.id, q: f.q, a: f.a, icon: ICONS[f.id] ?? <MessageCircle /> }))
   const a = HOME.faqAside
+  const wa = contact && !contact.mock ? contact.whatsapp : undefined
+  const btn = cn(BTN_SECONDARY, "h-11 shrink-0 px-5 text-sm lg:mt-5")
   return (
-    <section id="faq" aria-labelledby="faq-title" className="gw-cv relative isolate scroll-mt-20 overflow-hidden bg-mk-canvas px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-      <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-16">
-        <div>
-          <h2 data-reveal id="faq-title" className="mb-8 text-[1.875rem] font-extrabold leading-[1.35] text-mk-ink sm:text-[2.5rem]">
-            {HOME.faqHeadline}
-          </h2>
+    <MkSection id="faq" labelledBy="faq-title" className="scroll-mt-24 py-20 lg:py-28">
+      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:gap-16">
+        <div className="min-w-0">
+          <MkHeading id="faq-title" eyebrow={HOME.faqEyebrow} title={HOME.faqHeadline} align="start" />
           <div data-reveal>
             <FaqList items={items} />
           </div>
         </div>
 
-        {/* Contact card over a photo (Unsplash License) */}
-        <aside data-reveal style={{ ["--reveal-i" as string]: 1 }} className="relative isolate overflow-hidden rounded-[2rem] bg-mk-ink lg:sticky lg:top-28">
-          <img src={a.photo.src} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 -z-20 hidden h-full w-full object-cover lg:block" />
-          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b1a3c] via-[#0b1a3c]/70 to-[#0b1a3c]/10" />
-          <div className="flex min-h-[11rem] flex-col justify-end p-7 lg:min-h-[26rem]">
-            <span aria-hidden className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur">
-              <MessageCircle className="h-5 w-5" />
-            </span>
-            <p className="text-2xl font-extrabold text-white">{a.title}</p>
-            <Link
-              href="/contact"
-              className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-mk-ink transition-colors hover:bg-white/90"
-            >
-              {a.cta} <ArrowLeft className="h-4 w-4" aria-hidden />
-            </Link>
-            <span dir="ltr" className="mt-5 hidden text-[0.625rem] text-white/45 lg:block">
-              {a.photo.credit}
-            </span>
+        <aside data-reveal style={{ ["--reveal-i" as string]: 1 }} className="overflow-hidden rounded-[1.75rem] bg-mk-canvas ring-1 ring-inset ring-mk-line">
+          {/* Unsplash License, illustration only. Desktop only: phones get a compact row. */}
+          <img
+            src={a.photo.src}
+            alt=""
+            aria-hidden
+            width={900}
+            height={1000}
+            loading="lazy"
+            decoding="async"
+            className="hidden aspect-[4/3] w-full object-cover object-[50%_55%] lg:block"
+          />
+          <div className="flex flex-wrap items-center gap-4 p-5 sm:p-6 lg:block">
+            <IconTile tone="accent">
+              <MessageCircle />
+            </IconTile>
+            <p className="flex-1 text-lg font-extrabold text-mk-ink lg:mt-4 lg:text-xl">{a.title}</p>
+            {wa ? (
+              <a href={wa.href} target="_blank" rel="noopener noreferrer" className={btn}>
+                <MessageCircle className="h-4 w-4 text-[#6CD3C3]" aria-hidden /> {a.whatsapp}
+              </a>
+            ) : (
+              <Link href="/contact" className={btn}>
+                {a.cta} <ArrowLeft className="h-4 w-4" aria-hidden />
+              </Link>
+            )}
+            {wa && contact?.hours ? <p className="mt-2 w-full text-xs text-mk-muted">{contact.hours}</p> : null}
           </div>
+          <p dir="ltr" className="hidden px-6 pb-4 text-[0.625rem] text-mk-muted lg:block">
+            {a.photo.credit}
+          </p>
         </aside>
       </div>
-    </section>
+    </MkSection>
   )
 }

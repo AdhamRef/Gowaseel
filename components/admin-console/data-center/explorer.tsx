@@ -194,7 +194,7 @@ function BusinessSheet({ id, onClose }: { id: string | null; onClose: () => void
                   <span>
                     {b.address}
                     {b.lat != null && b.lng != null ? (
-                      <a className="ms-2 text-foreground underline-offset-4 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`}>
+                      <a className="ms-2 text-link underline-offset-4 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`}>
                         افتح على الخريطة
                       </a>
                     ) : null}
@@ -214,7 +214,7 @@ function BusinessSheet({ id, onClose }: { id: string | null; onClose: () => void
               ]}
             />
 
-            <section aria-label="الاستخدام" className="rounded-xl border border-border bg-[#F8FAFC] p-4">
+            <section aria-label="الاستخدام" className="rounded-xl border border-border bg-muted p-4">
               <h3 className="text-sm font-semibold">اتسلّمت في الحملات</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {data.deliveries.count

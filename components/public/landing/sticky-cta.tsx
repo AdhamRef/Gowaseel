@@ -53,7 +53,7 @@ export function StickyCta({ ctaLabel, ctaHref = "/start" }: { ctaLabel: string; 
     <div
       aria-hidden={!show}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-mk-line bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgba(16,24,39,0.35)] backdrop-blur transition-transform duration-300 motion-reduce:transition-none md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#08102A]/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_-16px_rgba(0,0,0,0.8)] transition-transform duration-300 motion-reduce:transition-none md:hidden",
         show ? "translate-y-0" : "pointer-events-none translate-y-full",
       )}
     >

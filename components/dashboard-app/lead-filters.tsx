@@ -70,7 +70,7 @@ export function cleanFilters(f: LeadFiltersValue): LeadFiltersValue | null {
 }
 
 function Badge({ tone, children }: { tone: "ok" | "muted" | "bad" | "kind"; children: ReactNode }) {
-  const cls = { ok: "bg-emerald-50 text-emerald-800", muted: "bg-[#F1F5F9] text-muted-foreground", bad: "bg-[#fdf0f2] text-[#b4213f]", kind: "border border-border bg-white text-foreground" }[tone]
+  const cls = { ok: "bg-emerald-500/10 text-emerald-200", muted: "bg-white/[0.06] text-muted-foreground", bad: "bg-rose-500/15 text-rose-300", kind: "border border-border bg-card text-foreground" }[tone]
   return <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", cls)}>{children}</span>
 }
 
@@ -82,7 +82,7 @@ function SupportBadge({ support, t }: { support?: Support; t: LeadFiltersDict })
 function Row({ id, label, hint, kind, support, t, children }: { id: string; label: string; hint?: string; kind: Kind; support?: Support; t: LeadFiltersDict; children: ReactNode }) {
   const off = !isOn(support)
   return (
-    <div className={cn("rounded-xl border border-border bg-white p-3.5", off && "opacity-60")}>
+    <div className={cn("rounded-xl border border-border bg-card p-3.5", off && "opacity-60")}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span id={`${id}-label`} className="text-sm font-semibold text-foreground">
           {label}
@@ -208,7 +208,7 @@ export function LeadFilters({
   const reviewOk = support.reviewRecency === "ENRICHMENT" && (enrichment?.reviewRecency.available ?? true)
   const websiteOk = support.websiteCheck === "ENRICHMENT" && (enrichment?.websiteCheck.available ?? true)
   return (
-    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} className="mt-5 rounded-2xl border border-border bg-[#F8FAFC]" aria-labelledby="lead-filters-title">
+    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} className="mt-5 rounded-2xl border border-border bg-muted" aria-labelledby="lead-filters-title">
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls="lead-filters-body" className={cn("flex w-full items-center gap-3 p-4 text-start", focusRing)}>
         <HueDot hue="violet" icon={<Filter />} />
         <span className="min-w-0 flex-1">
@@ -297,12 +297,12 @@ export function LeadFilters({
           </Row>
 
           {hard ? (
-            <div className="rounded-xl border border-border bg-white p-3.5">
+            <div className="rounded-xl border border-border bg-card p-3.5">
               <Check id="f-unknown" checked={!!value.excludeUnknown} onChange={(v) => set({ excludeUnknown: v })} label={t.unknown.label} hint={t.unknown.hint} />
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-border bg-white p-3.5" role="group" aria-labelledby="f-depth-title" aria-describedby="f-depth-hint">
+          <div className="rounded-xl border border-border bg-card p-3.5" role="group" aria-labelledby="f-depth-title" aria-describedby="f-depth-hint">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span id="f-depth-title" className="text-sm font-semibold text-foreground">
                 {t.depth.title}

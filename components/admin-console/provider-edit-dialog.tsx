@@ -210,8 +210,8 @@ export function ProviderEditDialog({
                   )
                 })}
               </div>
-              {restricted ? <p className="mt-2 text-xs text-amber-800">شروط المصدر ده فيها قيود عرض (displayRestricted) — السيرفر مش هيسمح بـ EXPORT أو REUSE.</p> : null}
-              {!d.permittedUses.includes("DISPLAY") ? <p className="mt-2 text-xs text-rose-700">من غير DISPLAY المصدر هيبقى غير مؤهل.</p> : null}
+              {restricted ? <p className="mt-2 text-xs text-amber-200">شروط المصدر ده فيها قيود عرض (displayRestricted) — السيرفر مش هيسمح بـ EXPORT أو REUSE.</p> : null}
+              {!d.permittedUses.includes("DISPLAY") ? <p className="mt-2 text-xs text-rose-300">من غير DISPLAY المصدر هيبقى غير مؤهل.</p> : null}
             </div>
             <Field id={`pe-${p.key}-notes`} label="ملاحظات المراجعة" hint="مثلًا: رابط الشروط، تاريخ المراجعة، القيود على التخزين والتصدير.">
               <Textarea id={`pe-${p.key}-notes`} rows={3} maxLength={4000} value={d.rightsNotes} onChange={(e) => set("rightsNotes", e.target.value)} />
@@ -237,7 +237,7 @@ export function ProviderEditDialog({
               </Field>
               {numInput("fxRateToEgp", "سعر الصرف لـ ج.م", { step: "any", min: 0, hint: "تغيير أكتر من 20% محتاج تأكيد" })}
             </div>
-            <p className="rounded-md bg-[#F8FAFC] px-3 py-2 text-[0.8125rem] text-foreground">
+            <p className="rounded-md bg-muted px-3 py-2 text-[0.8125rem] text-foreground">
               تقدير صفحة واحدة ({pageLimit} سجل خام): <strong>{egp(pageEgp)}</strong> <EstimateTag />
             </p>
             {external && pageEgp <= 0 ? <Note tone="warning">مصدر خارجي بمعادلة تكلفة صفر هيبقى غير مؤهل (COST_MODEL_NOT_SET).</Note> : null}

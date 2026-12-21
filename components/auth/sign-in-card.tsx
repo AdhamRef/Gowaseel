@@ -68,7 +68,7 @@ export function SignInCard({ googleEnabled, callbackUrl, notice }: { googleEnabl
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="password" className="text-[0.8125rem]">كلمة السر</Label>
-            <Link href="/contact?topic=SUPPORT" className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/contact?topic=SUPPORT" className="text-xs text-link hover:text-foreground hover:underline">
               مشكلة في الدخول؟
             </Link>
           </div>
@@ -78,13 +78,13 @@ export function SignInCard({ googleEnabled, callbackUrl, notice }: { googleEnabl
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "اخفي كلمة السر" : "اظهر كلمة السر"}
-              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#8592A6] hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
         </div>
-        <Button type="submit" size="lg" className="h-10 w-full" disabled={loading || !email || !password}>
+        <Button type="submit" size="lg" className="h-10 w-full shadow-[0_10px_28px_-12px_rgba(59,103,214,0.85)]" disabled={loading || !email || !password}>
           {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
           {loading ? "جاري الدخول..." : "دخول"}
         </Button>

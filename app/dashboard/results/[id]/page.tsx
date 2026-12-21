@@ -213,7 +213,7 @@ export default function TablePage() {
 
       {/* Live progress */}
       {j && active ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-[#F8FAFC] px-4 py-2.5 lg:px-5" aria-live="polite">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-muted px-4 py-2.5 lg:px-5" aria-live="polite">
           <span className="flex items-center gap-2 text-[0.8125rem] text-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden />
             {j.cancelRequested ? "جاري الإلغاء — هيتوقف بعد الدفعة الحالية" : stage === "queued" ? DASHBOARD.stages.QUEUED : DASHBOARD.stages.RUNNING} · اتسلم{" "}
@@ -235,13 +235,13 @@ export default function TablePage() {
       {/* AI phase */}
       {j?.ai && !active && (aiRunning || j.ai.status === "FAILED" || j.ai.status === "PARTIAL") ? (
         <div
-          className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 text-[0.8125rem] lg:px-5 ${aiRunning ? "border-border bg-[#fbf7fd]" : "border-[#f3dfb6] bg-[#fefaf0] text-[#6e4709]"}`}
+          className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 text-[0.8125rem] lg:px-5 ${aiRunning ? "border-border bg-muted" : "border-amber-500/25 bg-amber-500/10 text-amber-100"}`}
           aria-live="polite"
         >
           {aiRunning ? (
             <>
               <span className="flex items-center gap-2 text-foreground">
-                <Sparkles className="h-3.5 w-3.5 animate-pulse text-[#0A6B66]" aria-hidden />
+                <Sparkles className="h-3.5 w-3.5 animate-pulse text-mint-ink" aria-hidden />
                 {DASHBOARD.stages.AI} اتجهز <strong className="font-semibold tabular-nums">{formatNumber(j.ai.delivered)}</strong> من{" "}
                 <span className="tabular-nums">{formatNumber(Math.min(j.ai.requested, delivered) || j.ai.requested)}</span>
               </span>
@@ -258,7 +258,7 @@ export default function TablePage() {
 
       {/* Slim notices */}
       {isDemo ? (
-        <p className="border-b border-[#fad7c6] bg-[#fff8f4] px-4 py-2 text-xs leading-5 text-[#7a3413] lg:px-5">
+        <p className="border-b border-orange-500/25 bg-orange-500/[0.07] px-4 py-2 text-xs leading-5 text-orange-100 lg:px-5">
           <strong className="font-semibold">وضع تجريبي:</strong> الشركات دي بيانات وهمية للتجربة فقط — مش حقيقية، والأرقام مش للاتصال، ومش بتخصم من رصيدك المدفوع.
         </p>
       ) : null}
@@ -266,12 +266,12 @@ export default function TablePage() {
       {j && j.mode === "PREVIEW" && !active && !isDemo && delivered > 0 ? (
         <PreviewUpgrade job={j} />
       ) : previewCount > 0 ? (
-        <p className="border-b border-border bg-[#F7F9FC] px-4 py-2 text-xs leading-5 text-[#2B4FB5] lg:px-5">في شركات معاينة: بيانات التواصل مخفية جزئيًا. افتح أي شركة بكريدت عشان تشوفها كاملة وتقدر تصدّرها.</p>
+        <p className="border-b border-border bg-cta/[0.06] px-4 py-2 text-xs leading-5 text-link-ink lg:px-5">في شركات معاينة: بيانات التواصل مخفية جزئيًا. افتح أي شركة بكريدت عشان تشوفها كاملة وتقدر تصدّرها.</p>
       ) : null}
       {j && !active && !aiRunning && data && data.total > 0 && !filtered ? <ResultsTips /> : null}
       {j && j.mode === "PAID" && !active && !isDemo && delivered > 0 ? <ReviewRequest /> : null}
       {errText ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f3dfb6] bg-[#fefaf0] px-4 py-2 text-xs leading-5 text-[#6e4709] lg:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 bg-amber-500/10 px-4 py-2 text-xs leading-5 text-amber-100 lg:px-5">
           <span>{errText}</span>
           {j && RETRYABLE_STATUSES.includes(j.status) ? (
             <Button size="sm" variant="outline" className="h-7" onClick={() => setRetryOpen(true)}>
@@ -301,7 +301,7 @@ export default function TablePage() {
       </WorkspaceToolbar>
 
       {/* Grid */}
-      <div className={`relative min-h-0 flex-1 overflow-auto bg-white ${data?.items.length ? "bg-[linear-gradient(to_bottom,#F1F5F9_1px,transparent_1px)] bg-[length:100%_36px]" : ""}`}>
+      <div className={`relative min-h-0 flex-1 overflow-auto bg-card ${data?.items.length ? "bg-[linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[length:100%_36px]" : ""}`}>
         {error ? (
           <div className="p-4">
             <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />

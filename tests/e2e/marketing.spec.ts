@@ -26,6 +26,49 @@ for (const path of PAGES) {
   })
 }
 
+/** Background colours that are opaque and LIGHT (any CSS colour syntax, resolved through a canvas). */
+function lightSurfaces(selector: string) {
+  const toRgba = (c: string) => {
+    const cv = document.createElement("canvas")
+    cv.width = cv.height = 1
+    const x = cv.getContext("2d")!
+    x.clearRect(0, 0, 1, 1)
+    x.fillStyle = c
+    x.fillRect(0, 0, 1, 1)
+    return Array.from(x.getImageData(0, 0, 1, 1).data)
+  }
+  return Array.from(document.querySelectorAll<HTMLElement>(selector))
+    .filter((el) => {
+      const [r, g, b, a] = toRgba(getComputedStyle(el).backgroundColor)
+      return a >= 128 && (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.35
+    })
+    .map((el) => el.id || el.getAttribute("aria-labelledby") || el.tagName)
+}
+
+for (const path of PAGES) {
+  test(`${path}: all dark — dark surfaces, dark header, navy browser bar`, async ({ page }) => {
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 812 })
+      await page.goto(path)
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", /#070D1E/i)
+      await expect(page.locator("[data-header-dark]")).toHaveCount(0)
+      expect(await page.evaluate(lightSurfaces, "header, main section"), `light surfaces at ${width}px`).toEqual([])
+    }
+  })
+}
+
+test("/: header stays dark while scrolling; no audiences; no «عميل مؤهل»", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  for (const id of ["trust", "pricing", "final"]) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded()
+    expect(await page.evaluate(lightSurfaces, "header"), `header over #${id}`).toEqual([])
+  }
+  await expect(page.getByText("معمول لكل اللي بيبيع")).toHaveCount(0)
+  await expect(page.locator("a[data-cta=audience]")).toHaveCount(0)
+  await expect(page.getByText("عميل مؤهل")).toHaveCount(0)
+})
+
 test("industry landing preselects its audience in the builder", async ({ page }) => {
   await page.goto("/for/cctv-security")
   await page.locator("[data-cta=hero]").click()
@@ -56,8 +99,8 @@ test("one journey: every primary CTA opens the campaign builder, no second build
     if (p.startsWith("/api/")) api.push(p)
   })
   await page.goto("/")
-  // Primary actions only: audience cards open their /for page, the founder card opens a chat.
-  const hrefs = await page.locator("a[data-cta]:not([data-cta=audience]):not([data-cta=founder])").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))
+  // Primary actions only: the founder card opens a chat.
+  const hrefs = await page.locator("a[data-cta]:not([data-cta=founder])").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))
   expect(hrefs.length).toBeGreaterThanOrEqual(4)
   for (const h of hrefs) expect(h, h).toMatch(/^\/start(\?|$)/)
   await expect(page.locator("#try")).toHaveCount(0)

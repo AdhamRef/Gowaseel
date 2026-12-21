@@ -11,7 +11,7 @@ const S = HOME.how.steps
 /** Step 1: the real /start questions, in miniature. */
 function PlanMock() {
   const m = S.plan.mock
-  const field = "flex items-center justify-between rounded-lg bg-white px-3 py-2 text-[0.6875rem] text-mk-muted ring-1 ring-mk-line"
+  const field = "flex items-center justify-between rounded-lg bg-card px-3 py-2 text-[0.6875rem] text-mk-muted ring-1 ring-mk-line"
   return (
     <div className="space-y-2">
       <div className={field}>
@@ -37,12 +37,12 @@ function PlanMock() {
 function RevealMock() {
   const m = S.reveal.mock
   return (
-    <div className="rounded-xl bg-white p-3 ring-1 ring-mk-line">
+    <div className="rounded-xl bg-card p-3 ring-1 ring-mk-line">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-bold text-mk-ink">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden /> {m.title}
+          <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden /> {m.title}
         </p>
-        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.625rem] font-bold text-emerald-700">{m.free}</span>
+        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[0.625rem] font-bold text-emerald-300">{m.free}</span>
       </div>
       <ul className="mt-3 space-y-2">
         {m.lines.map((l, i) => (
@@ -58,7 +58,7 @@ function RevealMock() {
 }
 
 /**
- * How it works, in three cards that mirror the real journey: /start (2 screens)
+ * How it works (an inset mist panel), in three cards that mirror the real journey: /start (2 screens)
  * → free plan, then pick a package → clients delivered. Card 1 is highlighted
  * as the starting point; each card shows a small, labelled UI vignette.
  */
@@ -70,19 +70,19 @@ export function StepJourney({ caps, ctaLabel, ctaHref = "/start" }: { caps: Publ
     { title: S.deliver.title, body: S.deliver.body + (caps.export ? S.deliver.export : "") + (caps.ai ? S.deliver.ai : ""), mock: <ClientRecord /> },
   ]
   return (
-    <MkSection id="how" labelledBy="how-title">
+    <MkSection id="how" labelledBy="how-title" framed surface="mist">
       <MkHeading id="how-title" eyebrow={h.eyebrow} title={h.headline} />
-      <ol className="relative grid gap-6 lg:grid-cols-3 lg:gap-6">
-        <span aria-hidden className="absolute inset-x-[16%] top-[5.5rem] hidden border-t-2 border-dashed border-mk-line lg:block" />
+      <ol className="relative grid gap-5 lg:grid-cols-3 lg:gap-6">
+        <span aria-hidden className="absolute inset-x-[16%] top-[6.5rem] hidden border-t-2 border-dashed border-border lg:block" />
         {steps.map((s, i) => (
           <li
             key={s.title}
             data-reveal
             style={{ ["--reveal-i" as string]: i }}
-            className={cn("gw-hover-lift relative flex flex-col rounded-[1.5rem] bg-white p-5 shadow-mk-card sm:p-6", i === 0 ? "ring-2 ring-cta" : "ring-1 ring-mk-line")}
+            className={cn("gw-hover-lift relative flex flex-col rounded-[1.5rem] bg-card p-5 shadow-mk-card sm:p-6", i === 0 ? "ring-2 ring-cta" : "ring-1 ring-mk-line")}
           >
             {i === 0 ? <span className="absolute -top-3 start-6 rounded-full bg-cta px-3 py-1 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(59,103,214,0.9)]">{h.start}</span> : null}
-            <div aria-hidden={i < 2 || undefined} className="relative h-40 overflow-hidden rounded-2xl bg-mk-canvas p-4 ring-1 ring-inset ring-mk-line">
+            <div aria-hidden={i < 2 || undefined} className="relative h-36 overflow-hidden rounded-[1rem] bg-mk-sky p-4 ring-1 ring-inset ring-mk-sky-line sm:h-40">
               {s.mock}
             </div>
             <div className="mt-5 flex items-start gap-3">
@@ -98,12 +98,11 @@ export function StepJourney({ caps, ctaLabel, ctaHref = "/start" }: { caps: Publ
       <p className="mt-4 flex justify-center">
         <ExampleBadge>الشاشات مثال توضيحي</ExampleBadge>
       </p>
-      <div className="mt-10 flex flex-col items-center gap-3">
+      <div className="mt-10 flex justify-center">
         <Link href={ctaHref} data-cta="how" className={cn(BTN_PRIMARY, "group h-14 w-full max-w-sm px-8 text-base sm:w-auto sm:max-w-none")}>
           {ctaLabel}
           <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
         </Link>
-        <p className="text-sm text-mk-muted">{HOME.hero.micro}</p>
       </div>
     </MkSection>
   )

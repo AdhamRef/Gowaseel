@@ -34,7 +34,7 @@ const ACTIVITY: ChoiceOption<string>[] = [
   ...Object.entries(ACTIVITY_LABEL).map(([v, a]) => ({ v, label: a.label })),
 ]
 
-const trigger = "h-10 min-w-[11rem] rounded-xl border-border bg-white text-sm shadow-none"
+const trigger = "h-10 min-w-[11rem] rounded-xl border-border bg-card text-sm shadow-none"
 const inPop = "h-10! sm:w-full"
 
 /**
@@ -141,7 +141,7 @@ export function DcFilterBar({
             <Button variant="outline" className="h-10 gap-2 rounded-xl">
               <SlidersHorizontal className="h-4 w-4" aria-hidden />
               فلاتر أكتر
-              {more ? <span className="rounded-full bg-foreground px-1.5 text-[0.6875rem] font-semibold text-background tabular-nums">{more}</span> : null}
+              {more ? <span className="rounded-full bg-cta px-1.5 text-[0.6875rem] font-semibold text-white tabular-nums">{more}</span> : null}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-[22rem] space-y-4 rounded-2xl p-4">
@@ -213,7 +213,7 @@ export function DcFilterBar({
                   if (c.key === "q") setQ("")
                   set(c.clear)
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-white/[0.06]"
                 aria-label={`شيل فلتر ${c.label}`}
               >
                 {c.label}

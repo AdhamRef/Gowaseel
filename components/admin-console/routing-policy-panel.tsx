@@ -181,11 +181,11 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
       padded={false}
     >
       {dialog}
-      <div className={cn("flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between", policy.killSwitch ? "border-[#f6cdd6] bg-[#fef5f7]" : "border-border bg-[#F8FAFC]")}>
+      <div className={cn("flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between", policy.killSwitch ? "border-rose-500/30 bg-rose-500/10" : "border-border bg-muted")}>
         <div className="flex items-start gap-2.5">
           <HueDot hue={policy.killSwitch ? "coral" : "emerald"} icon={<Power />} size="sm" />
           <div>
-            <p className={cn("text-[0.8125rem] font-semibold", policy.killSwitch ? "text-[#7c1530]" : "text-foreground")}>{policy.killSwitch ? "Kill switch شغال — البحث الجديد متوقف" : "Kill switch مقفول — البحث شغال طبيعي"}</p>
+            <p className={cn("text-[0.8125rem] font-semibold", policy.killSwitch ? "text-rose-200" : "text-foreground")}>{policy.killSwitch ? "Kill switch شغال — البحث الجديد متوقف" : "Kill switch مقفول — البحث شغال طبيعي"}</p>
             <p className="text-xs text-muted-foreground">بيوقف كل عمليات البحث الجديدة فورًا في حالة صرف غير متوقع أو مشكلة في المصدر.</p>
           </div>
         </div>
@@ -226,8 +226,8 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
             ) : (
               <ol className="divide-y divide-border overflow-hidden rounded-md border border-border">
                 {draft.fallbackChain.map((k, i) => (
-                  <li key={k} className="flex items-center gap-2 bg-white px-2.5 py-1 text-[0.8125rem]">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[0.6875rem] font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
+                  <li key={k} className="flex items-center gap-2 bg-card px-2.5 py-1 text-[0.8125rem]">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[0.6875rem] font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate">
                       <span className="text-foreground">{nameOf(k)}</span>{" "}
                       <span dir="ltr" className="font-mono text-xs text-muted-foreground">
@@ -241,7 +241,7 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
                     <Button size="icon" variant="ghost" className="size-7" aria-label={`حرّك ${k} لتحت`} disabled={i === draft.fallbackChain.length - 1} onClick={() => move(i, 1)}>
                       <ArrowDown className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="size-7 text-rose-700 hover:text-rose-800" aria-label={`شيل ${k}`} onClick={() => set("fallbackChain", draft.fallbackChain.filter((x) => x !== k))}>
+                    <Button size="icon" variant="ghost" className="size-7 text-rose-300 hover:text-rose-200" aria-label={`شيل ${k}`} onClick={() => set("fallbackChain", draft.fallbackChain.filter((x) => x !== k))}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </li>
@@ -301,7 +301,7 @@ export function RoutingPolicyPanel({ providers, onChanged }: { providers: Provid
         </FormSection>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-[#F8FAFC] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted px-4 py-3">
         <Button onClick={save} disabled={saving}>
           {saving ? "بيتحفظ…" : "احفظ سياسة التوجيه"}
         </Button>

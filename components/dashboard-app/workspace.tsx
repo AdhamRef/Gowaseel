@@ -16,7 +16,7 @@ export interface Crumb {
 
 export function WorkspaceHeader({ crumbs, actions, icon, hue = "slate", className }: { crumbs: Crumb[]; actions?: ReactNode; icon?: ReactNode; hue?: Hue; className?: string }) {
   return (
-    <div className={cn("sticky top-12 z-20 flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-white/95 px-4 py-2 backdrop-blur lg:top-0 lg:px-5", className)}>
+    <div className={cn("sticky top-12 z-20 flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-card/95 px-4 py-2 backdrop-blur lg:top-0 lg:px-5", className)}>
       <nav aria-label="المسار" className="flex min-w-0 items-center gap-1 text-[0.8125rem]">
         {icon ? (
           <span className="ml-1.5">
@@ -36,7 +36,7 @@ export function WorkspaceHeader({ crumbs, actions, icon, hue = "slate", classNam
                   {c.label}
                 </span>
               )}
-              {!last ? <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-[#A9B4C4]" aria-hidden /> : null}
+              {!last ? <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
             </span>
           )
         })}
@@ -47,7 +47,7 @@ export function WorkspaceHeader({ crumbs, actions, icon, hue = "slate", classNam
 }
 
 export function WorkspaceToolbar({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex min-h-11 flex-wrap items-center gap-2 border-b border-border bg-white px-3 py-1.5 lg:px-4", className)}>{children}</div>
+  return <div className={cn("flex min-h-11 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-1.5 lg:px-4", className)}>{children}</div>
 }
 
 /* ------------------------------------------------------------------ */

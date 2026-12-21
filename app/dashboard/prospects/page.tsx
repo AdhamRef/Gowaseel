@@ -59,7 +59,7 @@ export default function ProspectsPage() {
         />
         <RowSearch value={qInput} onChange={setQInput} />
       </WorkspaceToolbar>
-      <div className="relative min-h-0 flex-1 overflow-auto bg-white">
+      <div className="relative min-h-0 flex-1 overflow-auto bg-card">
         {error ? (
           <div className="p-4">
             <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />

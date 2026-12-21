@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 /** Mandatory label on every illustrative example (honest-claims checklist). */
 export function ExampleBadge({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-900", className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-200 ring-1 ring-inset ring-amber-500/25", className)}>
       <FlaskConical className="h-3 w-3" aria-hidden /> {children ?? GLOSSARY.example.ar}
     </span>
   )
@@ -17,13 +17,28 @@ export function ExampleBadge({ children, className }: { children?: ReactNode; cl
  * One primary (solid plum) action per view; everything else is secondary.
  */
 export const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-cta font-bold text-white shadow-[0_1px_2px_rgba(16,24,39,0.1),0_8px_18px_-10px_rgba(59,103,214,0.55)] transition-colors hover:bg-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/60 focus-visible:ring-offset-2"
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-cta font-bold text-white shadow-[0_0_0_1px_rgba(143,176,255,0.18),0_10px_24px_-10px_rgba(59,103,214,0.7)] transition-colors hover:bg-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/60 focus-visible:ring-offset-2"
 export const BTN_SECONDARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-mk-line bg-white font-bold text-mk-ink transition-colors hover:border-mk-plum/25 hover:bg-mk-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50"
-export const CARD = "rounded-mk-card border border-mk-line bg-white shadow-mk-card"
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] font-bold text-mk-ink transition-colors hover:border-mk-plum/40 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50"
+
+/**
+ * Landing v5 (all dark): sections alternate between open navy sections and
+ * inset rounded panels (page-coloured side gutters + one hairline, drawn on ::after so
+ * photos and circles never cover it). Tint, gutters and layout separate the
+ * sections; the shared heading, radii and shadows tie them together.
+ */
+export type Surface = "white" | "sky" | "mist"
+export const PANEL =
+  "relative isolate mx-2.5 max-w-[96rem] overflow-hidden rounded-[1.75rem] sm:mx-4 sm:rounded-[2rem] lg:mx-6 lg:rounded-[2.5rem] min-[99rem]:mx-auto " +
+  "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-1 after:ring-inset"
+export const SURFACE: Record<Surface, string> = {
+  white: "bg-card after:ring-mk-line",
+  sky: "bg-mk-sky after:ring-mk-sky-line",
+  mist: "bg-mk-mist after:ring-mk-mist-line",
+}
 
 /** Decorative background layer (grid or dots) with soft, masked edges. */
-export function Texture({ kind = "grid", mask = "top", className }: { kind?: "grid" | "dots" | "grid-light"; mask?: "top" | "center" | "edges"; className?: string }) {
+export function Texture({ kind = "grid", mask = "top", className }: { kind?: "grid" | "dots"; mask?: "top" | "center" | "edges"; className?: string }) {
   return <div aria-hidden className={cn("pointer-events-none absolute inset-0 -z-10", `mk-${kind}`, `mk-mask-${mask}`, className)} />
 }
 
@@ -51,6 +66,8 @@ export function MkSection({
   labelledBy,
   tone = "white",
   texture,
+  framed = false,
+  surface = "sky",
   className,
   children,
 }: {
@@ -59,14 +76,24 @@ export function MkSection({
   tone?: "white" | "canvas"
   /** Optional background texture (masked at the edges). */
   texture?: "grid" | "dots"
+  /** Inset rounded panel (landing v4) instead of a full-width band. */
+  framed?: boolean
+  surface?: Surface
   className?: string
   children: ReactNode
 }) {
+  if (framed)
+    return (
+      <section id={id} aria-labelledby={labelledBy} className={cn(PANEL, SURFACE[surface], "gw-cv scroll-mt-24 px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24", className)}>
+        {texture ? <Texture kind={texture} mask="edges" className="opacity-80" /> : null}
+        <div className="relative mx-auto max-w-6xl">{children}</div>
+      </section>
+    )
   return (
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={cn("gw-cv relative isolate scroll-mt-20 overflow-hidden px-4 py-16 sm:px-6 lg:px-8 lg:py-24", tone === "canvas" ? "bg-mk-canvas" : "bg-white", className)}
+      className={cn("gw-cv relative isolate scroll-mt-20 overflow-hidden px-4 py-16 sm:px-6 lg:px-8 lg:py-24", tone === "canvas" ? "bg-mk-mist" : "bg-mk-navy", className)}
     >
       {texture ? <Texture kind={texture} mask="edges" className="opacity-80" /> : null}
       <div className="mx-auto max-w-6xl">{children}</div>
@@ -78,7 +105,7 @@ export function MkHeading({ id, eyebrow, title, lead, align = "center" }: { id: 
   return (
     <div data-reveal className={align === "center" ? "mx-auto mb-10 max-w-3xl text-center sm:mb-14" : "mb-8 max-w-3xl"}>
       {eyebrow ? (
-        <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-mk-plum/15 bg-white px-3 py-1 text-xs font-bold text-mk-plum shadow-sm sm:text-sm">
+        <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-mk-plum/15 bg-card px-3 py-1 text-xs font-bold text-mk-plum shadow-sm sm:text-sm">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-mk-pink" /> {eyebrow}
         </p>
       ) : null}

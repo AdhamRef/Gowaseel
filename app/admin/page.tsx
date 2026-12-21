@@ -154,7 +154,7 @@ export default function AdminHome() {
                   return (
                     <tr key={o.id}>
                       <td>
-                        <Link href={`/admin/payments/${o.id}`} className="font-mono text-[0.8125rem] font-medium text-[#2B4FB5] hover:underline" dir="ltr">
+                        <Link href={`/admin/payments/${o.id}`} className="font-mono text-[0.8125rem] font-medium text-link hover:underline" dir="ltr">
                           {o.reference}
                         </Link>
                         <p className="mt-0.5 text-xs text-muted-foreground">{formatDate(o.updatedAt)}</p>
@@ -199,7 +199,7 @@ export default function AdminHome() {
                 const has = (a.count ?? 0) > 0
                 return (
                   <li key={a.label}>
-                    <Link href={a.href} className={cn("flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-[#F8FAFC]", focusRing)}>
+                    <Link href={a.href} className={cn("flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted", focusRing)}>
                       <HueDot hue={has ? a.hue : "slate"} icon={a.icon} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className={cn("block truncate text-[0.8125rem] font-medium", has ? "text-foreground" : "text-muted-foreground")}>{a.label}</span>
@@ -210,7 +210,7 @@ export default function AdminHome() {
                       ) : (
                         <StatusPill label={<span className="tabular-nums">{formatNumber(a.count)}</span>} tone={has ? "info" : "neutral"} className="min-w-7 justify-center" />
                       )}
-                      <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-[#A9B4C4]" aria-hidden />
+                      <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" aria-hidden />
                     </Link>
                   </li>
                 )
@@ -234,7 +234,7 @@ export default function AdminHome() {
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-muted-foreground">فشل آخر 7 أيام</dt>
-                  <dd className={cn("font-medium tabular-nums", k.failedJobs7d ? "text-rose-600" : "text-foreground")}>{formatNumber(k.failedJobs7d)}</dd>
+                  <dd className={cn("font-medium tabular-nums", k.failedJobs7d ? "text-rose-400" : "text-foreground")}>{formatNumber(k.failedJobs7d)}</dd>
                 </div>
               </dl>
             ) : (

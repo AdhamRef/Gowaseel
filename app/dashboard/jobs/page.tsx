@@ -108,7 +108,7 @@ export default function TablesPage() {
               <table className="w-full min-w-[45rem] border-separate border-spacing-0 text-[0.8125rem]">
                 <caption className="sr-only">قائمة الحملات</caption>
                 <thead>
-                  <tr className="[&>th]:h-9 [&>th]:border-b [&>th]:border-border [&>th]:bg-[#F8FAFC] [&>th]:px-3 [&>th]:text-start [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
+                  <tr className="[&>th]:h-9 [&>th]:border-b [&>th]:border-border [&>th]:bg-muted [&>th]:px-3 [&>th]:text-start [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
                     <th scope="col" className="!pr-4">
                       الاسم
                     </th>
@@ -127,7 +127,7 @@ export default function TablesPage() {
                     const href = jobHref(j)
                     const pct = j.requestedCount ? Math.min(100, Math.round((j.fulfilledCount / j.requestedCount) * 100)) : 0
                     return (
-                      <tr key={j.id} className="group cursor-pointer [&>td]:border-b [&>td]:border-border [&>td]:px-3 [&>td]:py-2.5 [&>td]:align-middle hover:[&>td]:bg-[#F8FAFC] last:[&>td]:border-b-0" onClick={() => router.push(href)}>
+                      <tr key={j.id} className="group cursor-pointer [&>td]:border-b [&>td]:border-border [&>td]:px-3 [&>td]:py-2.5 [&>td]:align-middle hover:[&>td]:bg-muted last:[&>td]:border-b-0" onClick={() => router.push(href)}>
                         <td className="!pr-4">
                           <Link href={href} onClick={(e) => e.stopPropagation()} className={cn("flex min-w-0 items-center gap-3 rounded-sm", focusRing)}>
                             <HueDot hue={j.intent === "BUSINESS" ? "blue" : "violet"} icon={j.intent === "BUSINESS" ? <Building2 /> : <UserSearch />} />
@@ -145,7 +145,7 @@ export default function TablesPage() {
                           <span className="block tabular-nums text-foreground">
                             {formatNumber(j.fulfilledCount)} <span className="text-muted-foreground">/ {formatNumber(j.requestedCount)}</span>
                           </span>
-                          <span aria-hidden className="mt-1 block h-1 w-20 overflow-hidden rounded-full bg-[#E9EEF4]">
+                          <span aria-hidden className="mt-1 block h-1 w-20 overflow-hidden rounded-full bg-white/[0.08]">
                             <span className={cn("block h-full rounded-full", isActive(j.status) ? "bg-focus" : "bg-foreground/60")} style={{ width: `${pct}%` }} />
                           </span>
                         </td>

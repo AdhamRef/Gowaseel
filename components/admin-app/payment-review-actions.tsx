@@ -129,7 +129,7 @@ export function PaymentReviewActions({
         </Button>
       ) : null}
       {canReject ? (
-        <Button variant="outline" onClick={() => openDialog("reject")} disabled={busy} className="text-rose-700 hover:text-rose-800">
+        <Button variant="outline" onClick={() => openDialog("reject")} disabled={busy} className="text-rose-300 hover:text-rose-200">
           <XCircle aria-hidden /> رفض
         </Button>
       ) : null}
@@ -150,8 +150,8 @@ export function PaymentReviewActions({
               if (validateApprove()) setConfirmOpen(true)
             }}
           >
-            <fieldset className="space-y-2.5 rounded-md border border-[#f3dfb6] bg-[#fefaf0] p-3" aria-describedby={approveErrors.checklist ? "checklist-err" : undefined}>
-              <legend className="px-1 text-[0.8125rem] font-semibold text-[#6e4709]">بنود التحقق (كلها مطلوبة)</legend>
+            <fieldset className="space-y-2.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-3" aria-describedby={approveErrors.checklist ? "checklist-err" : undefined}>
+              <legend className="px-1 text-[0.8125rem] font-semibold text-amber-100">بنود التحقق (كلها مطلوبة)</legend>
               {CHECKLIST.map((c) => (
                 <div key={c.key} className="flex items-start gap-2">
                   <Checkbox
@@ -159,7 +159,7 @@ export function PaymentReviewActions({
                     checked={checklist[c.key]}
                     aria-invalid={!!approveErrors.checklist && !checklist[c.key]}
                     onCheckedChange={(v) => setChecklist((s) => ({ ...s, [c.key]: v === true }))}
-                    className="mt-0.5 bg-white"
+                    className="mt-0.5 bg-card"
                   />
                   <Label htmlFor={`chk-${c.key}`} className="text-[0.8125rem] leading-snug font-normal text-foreground">
                     {c.label}
@@ -167,7 +167,7 @@ export function PaymentReviewActions({
                 </div>
               ))}
               {approveErrors.checklist ? (
-                <p id="checklist-err" className="text-xs font-medium text-rose-600">{approveErrors.checklist}</p>
+                <p id="checklist-err" className="text-xs font-medium text-rose-400">{approveErrors.checklist}</p>
               ) : null}
             </fieldset>
 

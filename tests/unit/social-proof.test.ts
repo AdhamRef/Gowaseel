@@ -35,17 +35,15 @@ describe("social proof (content/social-proof.ts)", () => {
 
 describe("landing photos", () => {
   it("every section photo exists and is credited", () => {
-    const photos = [HOME.faqAside.photo, HOME.final.photo]
+    const photos = [HOME.shift.photo, HOME.faqAside.photo, HOME.final.photo]
     for (const p of photos) {
       expect(existsSync(pub(p.src)), p.src).toBe(true)
       expect(p.credit).toContain("Unsplash")
     }
-    for (const a of HOME.audiences.items) expect(existsSync(pub(a.photo)), a.photo).toBe(true)
-    expect(HOME.audiences.credit).toContain("Unsplash")
   })
 })
 
-describe("preview placeholders (content/social-proof-mocks.ts)", () => {
+describe("samples (content/social-proof-mocks.ts)", () => {
   it("are OFF for normal visitors of the live site", async () => {
     const { isProofPreview } = await import("@/lib/public/proof-preview")
     expect(isProofPreview(undefined, { NODE_ENV: "production" })).toBe(false)
@@ -62,15 +60,28 @@ describe("preview placeholders (content/social-proof-mocks.ts)", () => {
     for (const r of MOCK_REVIEWS) if (r.audio) expect(existsSync(pub(r.audio.src)), r.audio.src).toBe(true)
   })
 
-  it("never fill a gap outside preview mode", async () => {
+  it("live visitors see labelled samples (no purchase badge, no audio) but never fake contact details", async () => {
     const { getSocialProof } = await import("@/server/public/social-proof")
     const live = await getSocialProof(false)
-    expect(live.reviews.some((r) => r.mock)).toBe(false)
-    expect(live.partners.some((p) => p.mock)).toBe(false)
-    expect(live.founder?.mock ?? false).toBe(false)
+    // Only while no real entries exist (TESTIMONIALS/PARTNERS empty in this repo state).
+    if (!TESTIMONIALS.length) {
+      expect(live.reviews.length).toBeGreaterThan(0)
+      for (const r of live.reviews) {
+        expect(r.mock).toBe(true)
+        expect(r.verified).toBe(false)
+        expect(r.audio).toBeUndefined()
+      }
+    }
+    if (!PARTNERS.length) expect(live.partners.every((p) => p.mock)).toBe(true)
     expect(live.contact?.mock ?? false).toBe(false)
     const preview = await getSocialProof(true)
     expect(preview.preview).toBe(true)
+  })
+
+  it("samples use roles, not invented personal names", async () => {
+    const { MOCK_REVIEWS, MOCK_FOUNDER } = await import("@/content/social-proof-mocks")
+    for (const r of MOCK_REVIEWS) expect(r.name).not.toMatch(/^(محمد|أحمد|مصطفى|محمود|علي|سارة|منى|اسم)/)
+    expect(MOCK_FOUNDER.name).toContain("جوميكسو")
   })
 })
 

@@ -31,8 +31,8 @@ export function ScreenshotViewer({
 
   if (deletedAt) {
     return (
-      <div className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-[#F8FAFC] p-4 text-center text-[0.8125rem] text-muted-foreground">
-        <ImageOff className="h-6 w-6 text-[#8592A6]" aria-hidden />
+      <div className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-muted/40 p-4 text-center text-[0.8125rem] text-muted-foreground">
+        <ImageOff className="h-6 w-6 text-muted-foreground/70" aria-hidden />
         <p>الصورة اتمسحت حسب سياسة الاحتفاظ بالبيانات</p>
         <p className="text-xs">بتاريخ {formatDate(deletedAt)}</p>
       </div>
@@ -41,7 +41,7 @@ export function ScreenshotViewer({
 
   if (failed) {
     return (
-      <div role="alert" className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-md border border-[#f6cdd6] bg-[#fef5f7] p-4 text-center text-[0.8125rem] text-[#7c1530]">
+      <div role="alert" className="flex h-48 w-full flex-col items-center justify-center gap-2 rounded-md border border-rose-500/30 bg-rose-500/10 p-4 text-center text-[0.8125rem] text-rose-200">
         <ImageOff className="h-6 w-6" aria-hidden />
         <p>مقدرناش نحمّل الصورة. جرّب تحدّث الصفحة.</p>
         <button type="button" className="text-xs font-medium underline" onClick={() => setFailed(false)}>
@@ -56,12 +56,12 @@ export function ScreenshotViewer({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group relative block w-full overflow-hidden rounded-md border border-border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1"
+        className="group relative block w-full overflow-hidden rounded-md border border-border bg-canvas transition-colors hover:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
         aria-label={`${alt} — اضغط للتكبير`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- authenticated stream, not optimizable */}
         <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className="max-h-80 w-full object-contain" />
-        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white opacity-90 group-hover:opacity-100">
+        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-background/80 px-2 py-0.5 text-xs text-foreground opacity-90 ring-1 ring-border backdrop-blur-sm group-hover:opacity-100">
           <ZoomIn className="h-3.5 w-3.5" aria-hidden /> تكبير
         </span>
       </button>
@@ -74,7 +74,7 @@ export function ScreenshotViewer({
             </DialogDescription>
           </DialogHeader>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={alt} className="mx-auto h-auto max-w-full" />
+          <img src={src} alt={alt} className="mx-auto h-auto max-w-full rounded-md ring-1 ring-border" />
         </DialogContent>
       </Dialog>
     </>

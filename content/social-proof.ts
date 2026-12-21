@@ -81,7 +81,9 @@ export const SOCIAL_PROOF_COPY = {
   founder: { role: "مؤسس جوميكسو", cta: "كلّمني" },
   contact: { title: "كلّمنا مباشرة", whatsapp: "واتساب", email: "إيميل", hours: "مواعيد الرد" },
   preview: {
-    tag: "تجريبي",
+    tag: "نموذج",
+    /** Under the reviews heading while only samples exist. */
+    samplesNote: "نماذج توضيحية لحد ما ننشر آراء عملائنا الحقيقية.",
     banner: "وضع المعاينة: البيانات دي تجريبية ومش بتظهر للزوار.",
   },
 }

@@ -6,8 +6,8 @@ import { HueDot } from "@/components/kit"
 import { cn } from "@/lib/utils"
 
 /**
- * Sign-in / sign-up layout (Clay-style): one centred column on cream —
- * logo on top, a single white card, a quiet link row and a strip of honest
+ * Sign-in / sign-up layout (Clay-style): one centred column on navy —
+ * logo on top, a single raised card, a quiet link row and a strip of honest
  * trust points underneath. Behind it: a faded blueprint grid + soft pastel glow.
  */
 const TRUST = [
@@ -26,9 +26,10 @@ const PANEL = {
 
 function AuthPhotoPanel() {
   return (
-    <aside aria-hidden className="relative hidden overflow-hidden lg:sticky lg:top-0 lg:block lg:h-dvh">
+    <aside aria-hidden className="relative hidden overflow-hidden border-s border-white/[0.06] lg:sticky lg:top-0 lg:block lg:h-dvh">
       <img src={PANEL.src} alt="" decoding="async" className="gw-kenburns absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0b1a3c] via-[#0b1a3c]/55 to-[#1d3d8f]/25" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#070D1E] via-[#070D1E]/60 to-[#1d3d8f]/30" />
+      <div className="absolute inset-y-0 start-0 w-24 bg-gradient-to-r from-transparent to-[#070D1E]/70" />
       <div className="absolute inset-x-0 bottom-0 p-10 xl:p-14">
         <p className="max-w-md text-3xl font-extrabold leading-[1.4] text-white">{PANEL.title}</p>
         <p className="mt-3 max-w-md text-base leading-7 text-white/80">{PANEL.body}</p>
@@ -43,7 +44,7 @@ function AuthPhotoPanel() {
 export function AuthLayout({ children, trust = true }: { children: ReactNode; trust?: boolean }) {
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-cream">
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-mk-navy">
       <AuthBackdrop />
       <main id="main" className="flex flex-1 flex-col items-center px-4 pb-10 pt-10 sm:pt-16">
         <Logo size="md" />
@@ -61,7 +62,7 @@ export function AuthLayout({ children, trust = true }: { children: ReactNode; tr
         ) : null}
       </main>
 
-      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-6 text-xs text-[#4B5567]">
+      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-6 text-xs text-muted-foreground">
         <span>© جوميكسو</span>
         <Link href="/" className="hover:text-foreground">الموقع الرئيسي</Link>
         <Link href="/terms" className="hover:text-foreground">الشروط</Link>
@@ -84,10 +85,10 @@ export function AuthBackdrop() {
   )
 }
 
-/** The white card that holds an auth form. */
+/** The raised card that holds an auth form. */
 export function AuthCard({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("card-sheen rounded-xl border border-border bg-white p-6 shadow-[0_1px_2px_rgba(16,24,39,0.05),0_24px_56px_-28px_rgba(16,24,39,0.22)] sm:p-8", className)}>
+    <div className={cn("card-sheen rounded-2xl border border-white/[0.08] bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_2px_rgba(0,0,0,0.4),0_32px_64px_-28px_rgba(0,0,0,0.8),0_0_80px_-40px_rgba(59,103,214,0.45)] sm:p-8", className)}>
       {children}
     </div>
   )
@@ -106,16 +107,16 @@ export function AuthHeading({ title, description }: { title: string; description
 /** "or" divider between social and email sign-in. */
 export function AuthDivider({ label = "أو" }: { label?: string }) {
   return (
-    <div className="relative my-5 text-center text-xs text-[#4B5567]">
+    <div className="relative my-5 text-center text-xs text-muted-foreground">
       <span className="absolute inset-x-0 top-1/2 border-t border-border" aria-hidden />
-      <span className="relative bg-white px-3">{label}</span>
+      <span className="relative bg-[#0F1935] px-3">{label}</span>
     </div>
   )
 }
 
 /** Small text row under the card ("Don't have an account? …"). */
 export function AuthFootnote({ children }: { children: ReactNode }) {
-  return <p className="mt-5 text-center text-[0.8125rem] text-muted-foreground [&_a]:font-medium [&_a]:text-foreground [&_a]:underline-offset-2 hover:[&_a]:underline">{children}</p>
+  return <p className="mt-5 text-center text-[0.8125rem] text-muted-foreground [&_a]:font-medium [&_a]:text-link [&_a]:underline-offset-2 hover:[&_a]:underline">{children}</p>
 }
 
 export function AuthAlert({ tone = "error", children }: { tone?: "error" | "info"; children: ReactNode }) {
@@ -124,8 +125,8 @@ export function AuthAlert({ tone = "error", children }: { tone?: "error" | "info
       role={tone === "error" ? "alert" : "status"}
       className={
         tone === "error"
-          ? "mb-4 rounded-md border border-[#f6cdd6] bg-[#fef5f7] px-3 py-2 text-[0.8125rem] leading-6 text-[#7c1530]"
-          : "mb-4 rounded-md border border-[#e6e6e2] bg-[#f7f7f5] px-3 py-2 text-[0.8125rem] leading-6 text-[#2b2b2e]"
+          ? "mb-4 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[0.8125rem] leading-6 text-red-200"
+          : "mb-4 rounded-md border border-cta/30 bg-cta/10 px-3 py-2 text-[0.8125rem] leading-6 text-[#C9D8FF]"
       }
     >
       {children}

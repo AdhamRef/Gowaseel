@@ -81,7 +81,7 @@ export function BusinessTypePicker({
       renderValue={() =>
         cat ? (
           <>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FA] text-[#3B67D6]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta/15 text-link-ink">
               <Icon className="h-4 w-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
@@ -93,7 +93,7 @@ export function BusinessTypePicker({
           </>
         ) : customText.trim() ? (
           <>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F1F5F9] text-muted-foreground">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-muted-foreground">
               <PencilLine className="h-4 w-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
@@ -141,25 +141,25 @@ export function BusinessTypesPicker({
             const c = getCategory(k)
             const Icon = categoryIcon(k)
             return (
-              <li key={k} className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#e4dcfb] bg-[#faf8ff] ps-2 pe-1 text-sm font-semibold text-foreground">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#3B67D6]">
+              <li key={k} className="inline-flex h-10 items-center gap-2 rounded-xl border border-cta/30 bg-cta/[0.08] ps-2 pe-1 text-sm font-semibold text-foreground">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-card text-link-ink">
                   <Icon className="h-3.5 w-3.5" aria-hidden />
                 </span>
                 {c?.ar ?? k}
-                <button type="button" onClick={() => onChange({ categoryKeys: categoryKeys.filter((x) => x !== k), customText })} aria-label={`شيل ${c?.ar ?? k}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white hover:text-foreground">
+                <button type="button" onClick={() => onChange({ categoryKeys: categoryKeys.filter((x) => x !== k), customText })} aria-label={`شيل ${c?.ar ?? k}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-card hover:text-foreground">
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </li>
             )
           })}
           {own ? (
-            <li className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-white ps-2 pe-1 text-sm font-semibold text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F1F5F9] text-muted-foreground">
+            <li className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card ps-2 pe-1 text-sm font-semibold text-foreground">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.06] text-muted-foreground">
                 <PencilLine className="h-3.5 w-3.5" aria-hidden />
               </span>
               {own}
               <span className="text-xs font-normal text-muted-foreground">بكلامك</span>
-              <button type="button" onClick={() => onChange({ categoryKeys, customText: "" })} aria-label={`شيل ${own}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <button type="button" onClick={() => onChange({ categoryKeys, customText: "" })} aria-label={`شيل ${own}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
                 <X className="h-3.5 w-3.5" aria-hidden />
               </button>
             </li>
@@ -179,7 +179,7 @@ export function BusinessTypesPicker({
         custom={own ? undefined : { label: customLabel, onSelect: (q) => onChange({ categoryKeys, customText: q.slice(0, 120) }) }}
         renderValue={() => (
           <>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FA] text-[#3B67D6]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta/15 text-link-ink">
               {count ? <Plus className="h-4 w-4" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
             </span>
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{hint}</span>
@@ -214,10 +214,10 @@ export function BusinessTypeMultiPicker({
             const c = getCategory(k)
             const Icon = categoryIcon(k)
             return (
-              <li key={k} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-white ps-3 pe-1 text-sm font-semibold text-foreground">
+              <li key={k} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card ps-3 pe-1 text-sm font-semibold text-foreground">
                 <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                 {c?.ar ?? k}
-                <button type="button" onClick={() => onChange(value.filter((x) => x !== k))} aria-label={`شيل ${c?.ar ?? k}`} className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <button type="button" onClick={() => onChange(value.filter((x) => x !== k))} aria-label={`شيل ${c?.ar ?? k}`} className="rounded-full p-1 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </li>

@@ -111,8 +111,8 @@ export default function DashboardHome() {
 
   const promptForm = (
     <form onSubmit={submit} className="max-w-3xl">
-      <div className="border-gradient flex items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_14px_40px_-16px_rgba(79,125,243,0.35),0_2px_6px_rgba(16,24,39,0.05)] transition-shadow focus-within:shadow-[0_16px_44px_-14px_rgba(79,125,243,0.45),0_2px_6px_rgba(16,24,39,0.06)]">
-        <Sparkles className="mr-2.5 h-5 w-5 shrink-0 text-[#0A6B66]" aria-hidden />
+      <div className="border-gradient flex items-center gap-2 rounded-2xl bg-card p-2 shadow-[0_14px_40px_-16px_rgba(79,125,243,0.45),0_2px_6px_rgba(0,0,0,0.4)] transition-shadow focus-within:shadow-[0_16px_44px_-14px_rgba(79,125,243,0.6),0_2px_6px_rgba(0,0,0,0.45)]">
+        <Sparkles className="mr-2.5 h-5 w-5 shrink-0 text-mint-ink" aria-hidden />
         <label htmlFor="home-prompt" className="sr-only">
           اكتب نوع الشركات والمنطقة
         </label>
@@ -122,7 +122,7 @@ export default function DashboardHome() {
           maxLength={120}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="مثلًا: مطاعم في المعادي، أو عيادات أسنان في الجيزة"
-          className="h-12 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-[#8592A6]"
+          className="h-12 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
         <Button type="submit" size="lg" className="h-12 shrink-0 rounded-xl px-5 text-[0.9375rem]" aria-label={DASHBOARD.states.creditsReady.cta}>
           <ArrowUp aria-hidden /> <span className="hidden sm:inline">{DASHBOARD.states.creditsReady.cta}</span>
@@ -130,7 +130,7 @@ export default function DashboardHome() {
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {EXAMPLES.map((t) => (
-          <button key={t} type="button" onClick={() => setPrompt(t)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-white/90 px-3 text-xs font-medium text-[#334155] transition-colors hover:border-[#CBD5E1] hover:bg-white", focusRing)}>
+          <button key={t} type="button" onClick={() => setPrompt(t)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-foreground/80 transition-colors hover:border-[#3A4E80] hover:bg-card", focusRing)}>
             <Search className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /> {t}
           </button>
         ))}
@@ -141,11 +141,11 @@ export default function DashboardHome() {
   return (
     <div className="mx-auto w-full max-w-[120rem] space-y-7 px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8 2xl:px-12">
       {/* Hero: greeting + the ONE next step for this account's real state */}
-      <section className="bg-hero-mesh relative isolate overflow-hidden rounded-3xl border border-border px-5 py-8 shadow-[0_1px_2px_rgba(16,24,39,0.04)] sm:px-9 sm:py-11">
+      <section className="bg-hero-mesh relative isolate overflow-hidden rounded-3xl border border-border px-5 py-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_1px_2px_rgba(0,0,0,0.3)] sm:px-9 sm:py-11">
         <div aria-hidden className="bg-grid-lines mask-radial-top pointer-events-none absolute inset-0 -z-10 opacity-70" />
         <div className="grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/75 px-3 py-1 text-[0.8125rem] font-medium text-muted-foreground shadow-xs backdrop-blur">
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/75 px-3 py-1 text-[0.8125rem] font-medium text-muted-foreground shadow-xs backdrop-blur">
               <span aria-hidden className="h-2 w-2 rounded-full bg-emerald-500" />
               {hello ?? "أهلًا"}
               {firstName ? `، ${firstName}` : ""}
@@ -160,7 +160,7 @@ export default function DashboardHome() {
           </div>
 
           {/* Balance card */}
-          <div className="rounded-2xl border border-white/80 bg-white/80 p-5 shadow-[0_20px_50px_-28px_rgba(16,24,39,0.4)] backdrop-blur">
+          <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_20px_50px_-28px_rgba(0,0,0,0.8)] backdrop-blur">
             <p className="text-sm font-semibold text-muted-foreground">{DASHBOARD.balance.title}</p>
             {data ? (
               <>
@@ -168,14 +168,14 @@ export default function DashboardHome() {
                   {formatNumber(data.wallet.availableCredits)} <span className="text-base font-medium text-muted-foreground">كريدت</span>
                 </p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  <div className="rounded-xl bg-[#faf5ff] p-3">
-                    <p className="flex items-center gap-1 text-xs font-medium text-[#7e22ce]">
+                  <div className="rounded-xl bg-violet-500/10 p-3">
+                    <p className="flex items-center gap-1 text-xs font-medium text-violet-300">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden /> {DASHBOARD.balance.ai}
                     </p>
                     <p className="mt-1 text-xl font-bold text-foreground tabular-nums">{formatNumber(data.wallet.aiAvailable ?? 0)}</p>
                   </div>
-                  <div className="rounded-xl bg-[#f0fdf6] p-3">
-                    <p className="text-xs font-medium text-[#11704a]">{DASHBOARD.balance.trial}</p>
+                  <div className="rounded-xl bg-emerald-500/10 p-3">
+                    <p className="text-xs font-medium text-emerald-300">{DASHBOARD.balance.trial}</p>
                     <p className="mt-1 text-xl font-bold text-foreground tabular-nums">{formatNumber(data.wallet.trialRemaining)}</p>
                   </div>
                 </div>
@@ -244,7 +244,7 @@ export default function DashboardHome() {
                   const aiSt = ai && j.aiStatus ? AI_STATUS[j.aiStatus] : null
                   return (
                     <li key={j.id}>
-                      <Link href={jobHref(j)} className={cn("grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-[#F8FAFC] sm:grid-cols-[minmax(0,1fr)_11rem_auto]", focusRing)}>
+                      <Link href={jobHref(j)} className={cn("grid items-center gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-white/[0.04] sm:grid-cols-[minmax(0,1fr)_11rem_auto]", focusRing)}>
                         <span className="flex min-w-0 items-center gap-3.5">
                           <HueDot hue={ai ? "magenta" : j.intent === "BUSINESS" ? "blue" : "violet"} icon={ai ? <Sparkles /> : j.intent === "BUSINESS" ? <Building2 /> : <UserSearch />} size="lg" />
                           <span className="min-w-0">
@@ -269,7 +269,7 @@ export default function DashboardHome() {
                         <span className="flex items-center gap-2">
                           {aiSt ? <StatusPill label={aiSt.label} tone={aiSt.tone} /> : null}
                           <StatusPill label={st.label} tone={st.tone} dot />
-                          <ChevronLeft className="h-4 w-4 shrink-0 text-[#A9B4C4]" aria-hidden />
+                          <ChevronLeft className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                         </span>
                       </Link>
                     </li>
@@ -291,13 +291,13 @@ export default function DashboardHome() {
             <ul className="grid grid-cols-1 gap-2.5">
               {CREATE_ITEMS.slice(0, 4).map((c) => (
                 <li key={c.href}>
-                  <Link href={c.href} className={cn("lift flex items-center gap-3 rounded-xl border border-border bg-white p-3.5", focusRing)}>
+                  <Link href={c.href} className={cn("lift flex items-center gap-3 rounded-xl border border-border bg-card p-3.5", focusRing)}>
                     <HueDot hue={c.hue} icon={<c.icon />} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-bold text-foreground">{c.label}</span>
                       <span className="block truncate text-[0.8125rem] text-muted-foreground">{c.hint}</span>
                     </span>
-                    <ChevronLeft className="h-4 w-4 shrink-0 text-[#A9B4C4]" aria-hidden />
+                    <ChevronLeft className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -375,18 +375,18 @@ function GettingStarted({ data }: { data: Summary }) {
             </span>
           </div>
         </div>
-        <button onClick={dismiss} aria-label="اخفي القائمة" title="اخفي" className={cn("flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground", focusRing)}>
+        <button onClick={dismiss} aria-label="اخفي القائمة" title="اخفي" className={cn("flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-white/[0.06] hover:text-foreground", focusRing)}>
           <X className="h-4 w-4" />
         </button>
       </div>
       <ol className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
         {items.map((i) => (
-          <li key={i.title} className={cn("flex items-start gap-3 rounded-xl border p-4", i.done ? "border-[#c9ead9] bg-[#f3fbf7]" : "border-border bg-white")}>
-            <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", i.done ? "bg-emerald-500 text-white" : "bg-[#F1F5F9] text-muted-foreground")}>
+          <li key={i.title} className={cn("flex items-start gap-3 rounded-xl border p-4", i.done ? "border-emerald-500/25 bg-emerald-500/[0.07]" : "border-border bg-card")}>
+            <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", i.done ? "bg-emerald-500 text-white" : "bg-white/[0.06] text-muted-foreground")}>
               {i.done ? <Check className="h-4 w-4" /> : <i.icon className="h-4 w-4" />}
             </span>
             <div className="min-w-0 flex-1">
-              <p className={cn("text-sm font-bold", i.done ? "text-muted-foreground line-through decoration-[#b7d9c6]" : "text-foreground")}>
+              <p className={cn("text-sm font-bold", i.done ? "text-muted-foreground line-through decoration-emerald-500/50" : "text-foreground")}>
                 <span className="sr-only">{i.done ? "تم: " : "لسه: "}</span>
                 {i.title}
               </p>
@@ -414,7 +414,7 @@ function RepeatPanel({ items }: { items: RepeatSuggestion[] }) {
       <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{DASHBOARD.repeat.lead}</p>
       <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {items.map((r) => (
-          <li key={r.href} className="flex min-w-0 flex-col rounded-xl border border-border bg-white p-4">
+          <li key={r.href} className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-4">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
               {r.kind === "newArea" ? <MapPin className="h-3.5 w-3.5" aria-hidden /> : <Building2 className="h-3.5 w-3.5" aria-hidden />}
               {r.targetLabel} · {r.areaLabel}

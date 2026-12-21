@@ -20,7 +20,7 @@ export function FaqList({ items }: { items: FaqListItem[] }) {
       onValueChange={(id) => {
         if (id) track("faq_opened", { label: id, placement: "home" }, { once: `faq_opened:${id}` })
       }}
-      className="rounded-mk-card border border-mk-line bg-white px-5 shadow-mk-card sm:px-6"
+      className="rounded-[1.5rem] border border-mk-line bg-card px-5 shadow-mk-card sm:px-6"
     >
       {items.map((f) => (
         <AccordionItem key={f.id} value={f.id} className="border-mk-line">

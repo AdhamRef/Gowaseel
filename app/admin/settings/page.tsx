@@ -196,7 +196,7 @@ function VodafoneForm({ initial, builder }: { initial: VodafoneCashConfig; build
             ))}
           </div>
           {errors.mimes ? (
-            <p id="mimes-err" className="text-xs font-medium text-rose-600">
+            <p id="mimes-err" className="text-xs font-medium text-rose-400">
               {errors.mimes}
             </p>
           ) : null}
@@ -300,7 +300,7 @@ function SearchForm({ initial, builder }: { initial: SearchConfig; builder: Buil
             ))}
           </div>
           {errors.qual ? (
-            <p id="qual-err" className="text-xs font-medium text-rose-600">
+            <p id="qual-err" className="text-xs font-medium text-rose-400">
               {errors.qual}
             </p>
           ) : null}

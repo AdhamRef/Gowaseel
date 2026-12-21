@@ -25,21 +25,22 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#070D1E",
+  colorScheme: "dark",
 }
 
 const CTA_COLOR_SCRIPT = `try{var m=document.cookie.match(/(?:^|; )gw_exp=([^;]*)/);if(m&&("|"+decodeURIComponent(m[1])+"|").indexOf("|color:B|")>-1)document.documentElement.dataset.cta="B"}catch(e){}`
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={appFont.variable} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className={`dark ${appFont.variable}`} suppressHydrationWarning>
       <head>
         {/* Button-colour experiment (lib/experiments.ts, "color"): set before first paint so there is no flash. */}
         <script dangerouslySetInnerHTML={{ __html: CTA_COLOR_SCRIPT }} />
       </head>
       <body className={appFont.className}>
         <Suspense fallback={null}>{children}</Suspense>
-        <Toaster position="bottom-left" dir="rtl" theme="light" />
+        <Toaster position="bottom-left" dir="rtl" theme="dark" />
         {/* Vercel Web Analytics only exists on Vercel; elsewhere (Docker) its script 404s on every page. */}
         {process.env.VERCEL === "1" ? <Analytics /> : null}
         {/* Consent banner, consent-gated Meta Pixel and CTA tracking (Phase 6). */}

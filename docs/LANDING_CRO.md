@@ -159,3 +159,23 @@ Owner asks: nothing negative (an "old way" only as quiet gray struck-through tex
 2. Fill `BUSINESS.ownerName`, `whatsapp`/`phone`, `email`; set `FOUNDER.enabled = true`; add a founder photo.
 3. Approve reviews in /admin/reviews as they come in.
 4. Check the look with placeholders: open `/?proof=preview`.
+
+## Landing v4 — all light (Dec 20 2026; log the deploy date here when it ships)
+
+Owner: the dark → light → dark alternation was off-putting. Make it all light, with sections that are distinct but clearly one family, more professional and convincing, and a better hero figure. Remove «معمول لكل اللي بيبيع لأصحاب الأنشطة.».
+
+- **Surfaces.** A white page. Inset rounded panels (hero on sky, How on mist, pricing on sky, the final Cairo photo under a white wash) alternate with open white sections (Shift, Trust, FAQ). Shared: one eyebrow chip + H2 grammar, one radius ladder, three shadows (`shadow-mk-card`, `shadow-mk-float`, `shadow-mk-disc`), and the circle motif. No navy anywhere. The header is always white (no blur below sm). theme-color is #ffffff (the page-level navy override was removed). `PANEL`/`SURFACE` and `MkSection framed surface=…` live in components/public/landing/ui.tsx; /pricing and the funnel keep the old defaults.
+- **Hero figure «حملتك + كارت العميل».** A white campaign sheet (brief tokens, clients arriving, no columns or phones) on the big blue→teal disc (orbit rings, dots and a sonar pulse from sm). The first client is lifted out as a card: masked phone, channel tiles (missing ones dimmed, never crossed), and a status that slides once «جديد» → «اتواصلت» (the buyer's own action, never a promised reply). One `role="img"` label, plus «مثال توضيحي» on the sheet and the card. With reduced motion, everything shows its final state. The toast is gone; the receipt moved to Trust.
+- **Removed.** The Audiences section (/for pages stay in the footer's «حسب نشاطك»), Shift row 4 with its labels and result pill, the trust ribbon, the final eyebrow, and the repeated micro lines under the How and pricing CTAs.
+- **Billing wording.** The receipt reads «عميل وصلك — بيتحسب» (not «مؤهل», since off-criteria clients ARE charged). BILLING_NOTE, POLICY.chargeOnDelivery and the pricing units now name the exact free cases: duplicates, no contact channel, or a requirement the buyer set (e.g. «لازم تليفون»).
+- **A/B.** The sub now says «نوع نشاط عملائك». It is shared by both arms, so the heroV3/ctaV3/color keys stay. Compare arms only on data from the v4 deploy date; never pool with v3.
+- **Tests.** tests/unit/landing.test.ts guards no dark surfaces, no phone blur, no audiences and truthful billing. tests/e2e/marketing.spec.ts checks light surfaces (canvas-resolved colours), the white theme-color and a light header while scrolling.
+
+## Landing v5 — the whole product is dark (Dec 21 2026)
+
+Owner request: "make the full website in dark mode … not some light and some dark sections", a new hero figure, and sample reviews/partners until real ones exist.
+
+- **Scope: everything.** Public site, /start funnel, auth, dashboard and admin share one dark theme. `app/globals.css` `:root` tokens are dark (canvas #060B19, background #070D1E, card #0D1630, popover #111C3A, border #1F2C4F, text #E8EEFA / #9AA9C7, blue CTA #3B67D6, mint #16D3CA); the `mk-*` marketing tokens keep their names but are dark (mk-ink is now the LIGHT heading colour). `<html class="dark">`, `color-scheme: dark`, theme-color #070D1E.
+- Hard-coded light classes were converted by a one-off codemod (bg-white → bg-card, pastel tints → `X-500/10–25`, dark text → light, light hex → navy tints), then each area was hand-checked.
+- **Hero figure:** a dot-matrix map of Egypt (`components/public/landing/egypt-map.ts`, hand-traced, decorative) on the blue glow. The chosen area pulses, clients light up around it, and the campaign panel shows a count-up, the brief and three neutral rows. Labelled «مثال توضيحي»; no industry, seller or real names.
+- **Samples:** until real entries exist, sample reviews (roles, no personal names, no «اشترى باقة» badge, no audio), partner slots and the founder card show to every visitor with a «نموذج» tag and a note under the reviews heading. Real entries replace them automatically. Sample CONTACT details (fake phone/email) render only in preview mode (`?proof=preview`), because a visitor could try to use them.

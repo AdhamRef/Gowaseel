@@ -120,7 +120,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         actions={
           <>
             {o.status === "AWAITING_TRANSFER" ? (
-              <Button variant="outline" className="text-[#b4213f] hover:text-[#9b1b3a]" onClick={() => setCancelOpen(true)}>
+              <Button variant="outline" className="text-rose-300 hover:text-rose-200" onClick={() => setCancelOpen(true)}>
                 إلغاء الطلب
               </Button>
             ) : null}
@@ -136,7 +136,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-5">
           {o.gateway === "PAYMOB" && o.status === "AWAITING_TRANSFER" ? (
-            <div role="status" aria-live="polite" className="rounded-xl border border-border bg-white p-5">
+            <div role="status" aria-live="polite" className="rounded-xl border border-border bg-card p-5">
               <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
                 <Loader2 className="h-5 w-5 animate-spin text-cta motion-reduce:animate-none" aria-hidden /> {PAYMENT.card.waitingTitle}
               </h2>
@@ -156,12 +156,12 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               </Button>
             </div>
           ) : o.status === "AWAITING_TRANSFER" ? (
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-xl font-bold text-foreground">{PAYMENT.headline}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{S.AWAITING_TRANSFER.body}</p>
               {resume ? (
                 <p className="mt-3 flex items-center gap-2 text-sm text-foreground">
-                  <Target className="h-4 w-4 shrink-0 text-[#0A6B66]" aria-hidden /> {PAYMENT.forCampaign(resume.label)} — {PAYMENT.afterApproval}
+                  <Target className="h-4 w-4 shrink-0 text-mint-ink" aria-hidden /> {PAYMENT.forCampaign(resume.label)} — {PAYMENT.afterApproval}
                 </p>
               ) : null}
             </div>
@@ -296,7 +296,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             </Panel>
           ) : null}
 
-          <div className="relative isolate overflow-hidden rounded-xl border border-border bg-[#F8FAFC] p-4">
+          <div className="relative isolate overflow-hidden rounded-xl border border-border bg-muted p-4">
             <div aria-hidden className="bg-dots mask-radial pointer-events-none absolute -end-6 -top-6 -z-10 h-32 w-40 opacity-70" />
             <HueDot hue="slate" icon={<LifeBuoy aria-hidden />} size="sm" />
             <p className="mt-3 text-sm font-semibold text-foreground">محتاج مساعدة؟</p>
@@ -326,7 +326,7 @@ const SUB_TONE: Record<string, Tone> = { APPROVED: "success", REJECTED: "danger"
 
 function CopyTile({ label, value, display, copyLabel, big, mono }: { label: string; value: string | null; display?: ReactNode; copyLabel?: string; big?: boolean; mono?: boolean }) {
   return (
-    <div className="card-sheen flex items-center justify-between gap-3 rounded-lg border border-border bg-white px-3 py-2.5">
+    <div className="card-sheen flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p dir={display ? undefined : "ltr"} className={`mt-0.5 truncate text-start font-semibold text-foreground tabular-nums ${big ? "text-lg tracking-wide" : "text-sm"} ${mono ? "font-mono" : ""}`}>
@@ -374,7 +374,7 @@ function ProofForm({ orderId, onDone }: { orderId: string; onDone: () => void })
       <form onSubmit={submit} className="space-y-4" noValidate>
         <label
           htmlFor="proof-file"
-          className="relative isolate flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-dashed border-input bg-[#F8FAFC] px-6 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-focus/40 hover:border-[#A9B4C4] hover:bg-muted/70"
+          className="relative isolate flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-dashed border-input bg-muted px-6 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-focus/40 hover:border-[#3A4E80] hover:bg-muted/70"
         >
           <span aria-hidden className="bg-dots mask-radial pointer-events-none absolute inset-0 -z-10 opacity-60" />
           <HueDot hue="blue" icon={<ImageUp aria-hidden />} />

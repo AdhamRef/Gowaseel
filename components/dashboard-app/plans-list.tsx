@@ -51,7 +51,7 @@ export function PlansList() {
         <ul className="grid gap-4 md:grid-cols-2">
           {data.plans.map((p) => (
             <li key={p.id}>
-              <Link href={`/dashboard/plans/${p.id}`} className="block h-full rounded-2xl border border-border bg-white p-5 transition-shadow hover:shadow-[0_12px_32px_-18px_rgba(16,24,39,0.25)]">
+              <Link href={`/dashboard/plans/${p.id}`} className="block h-full rounded-2xl border border-border bg-card p-5 transition-[border-color,box-shadow] hover:border-[#3A4E80] hover:shadow-[0_12px_32px_-18px_rgba(0,0,0,0.8)]">
                 <div className="flex items-center justify-between gap-3">
                   <StatusPill label={L.status[p.status]} tone={TONE[p.status]} />
                   {p.generatedAt ? <span className="text-xs text-muted-foreground">{formatDate(p.generatedAt, false)}</span> : null}
@@ -60,11 +60,11 @@ export function PlansList() {
                 {p.presentation ? (
                   <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
                     {p.presentation.categories.slice(0, 3).map((c) => (
-                      <span key={c.key} className="rounded-full bg-[#EEF2FA] px-2.5 py-1 font-semibold text-[#2B4FB5]">
+                      <span key={c.key} className="rounded-full bg-cta/15 px-2.5 py-1 font-semibold text-link-ink">
                         {c.label}
                       </span>
                     ))}
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2.5 py-1 font-semibold text-[#334155]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 font-semibold text-foreground/80">
                       <MapPin className="h-3 w-3" aria-hidden /> {p.presentation.area}
                     </span>
                   </div>

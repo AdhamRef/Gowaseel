@@ -126,7 +126,7 @@ function PaymentsQueue() {
                 <SelectItem value="COURSE">{KIND_LABELS.COURSE}</SelectItem>
               </SelectContent>
             </Select>
-            <div className="flex h-8 items-center gap-2 rounded-md border border-input bg-white px-2.5">
+            <div className="flex h-8 items-center gap-2 rounded-md border border-input bg-card px-2.5">
               <Checkbox id="flagged-only" checked={flagged} onCheckedChange={(c) => setParams({ flagged: c === true ? "true" : null })} />
               <Label htmlFor="flagged-only" className="text-[0.8125rem] font-normal">
                 المعلّم عليها بس (محتاجة تحقيق)
@@ -183,7 +183,7 @@ function PaymentsQueue() {
                   return (
                     <tr key={o.id}>
                       <td>
-                        <Link href={`/admin/payments/${o.id}`} className="font-mono text-[0.8125rem] font-medium text-[#2B4FB5] hover:underline" dir="ltr">
+                        <Link href={`/admin/payments/${o.id}`} className="font-mono text-[0.8125rem] font-medium text-link hover:underline" dir="ltr">
                           {o.reference}
                         </Link>
                       </td>

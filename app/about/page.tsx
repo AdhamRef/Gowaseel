@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "جوميكسو خدمة مصرية بتساعد الشركات والمستقلين يلاقوا عملاء من الشركات — مين بيديرها وإزاي تتواصل معانا.",
 }
 
-const link = `font-medium text-foreground underline decoration-[#CBD5E1] underline-offset-4 hover:decoration-foreground ${focusRing}`
+const link = `font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground ${focusRing}`
 
 export default function AboutPage() {
   return (

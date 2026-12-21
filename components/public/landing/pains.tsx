@@ -1,81 +1,59 @@
-import { Fragment } from "react"
-import { ArrowLeft, Check, Sparkles } from "lucide-react"
+import { Check } from "lucide-react"
 import { HOME } from "@/content/copy"
 import { MkHeading, MkSection } from "./ui"
 
 function CheckTile() {
   return (
-    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-mk-tint text-mk-pink-ink ring-1 ring-inset ring-mk-pink/25">
+    <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-mk-tint text-mk-pink-ink ring-1 ring-inset ring-mk-pink/25">
       <Check className="h-4 w-4" strokeWidth={3} />
     </span>
   )
 }
 
 /**
- * The shift: the old way (small, gray, struck through like a receipt line, no
- * icons, no red) next to the Gomexo way (big, bold, on an elevated white panel
- * that carries about three times the visual weight). Desktop is one CSS grid so
- * each pair shares a row; phones get one card with the pairs stacked.
+ * The shift (landing v4): a human photo on one side, and on the other the old
+ * way (small, gray, struck through like a receipt line, no icons, no red) above
+ * the Gomexo way (bold, with a check). The strikes draw as each row reveals.
+ * The photo is free-licence stock (credited), illustration only — never a customer.
  */
 export function Shift() {
   const s = HOME.shift
   return (
-    <MkSection id="shift" labelledBy="shift-title" tone="canvas">
-      <MkHeading id="shift-title" eyebrow={s.eyebrow} title={s.headline} />
+    <MkSection id="shift" labelledBy="shift-title" className="scroll-mt-24 py-20 lg:py-28">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:gap-16">
+        <div className="min-w-0">
+          <MkHeading id="shift-title" eyebrow={s.eyebrow} title={s.headline} align="start" />
+          <ul className="divide-y divide-mk-line border-y border-mk-line">
+            {s.rows.map((r, i) => (
+              <li key={r.now} data-reveal style={{ ["--reveal-i" as string]: i }} className="py-5">
+                <s className="gw-strike text-sm text-mk-muted">{r.old}</s>
+                <p className="mt-2 flex items-start gap-3 text-base font-bold leading-8 text-mk-ink sm:text-lg">
+                  <CheckTile /> <span className="text-pretty">{r.now}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-      {/* Desktop */}
-      <div className="relative mx-auto hidden lg:grid lg:grid-cols-[0.6fr_2.5rem_1.4fr]">
-        {/* The elevated "now" panel spans the whole column; cells sit above it. */}
-        <div aria-hidden className="col-start-3 row-span-5 row-start-1 rounded-[1.75rem] bg-white shadow-[0_40px_80px_-40px_rgba(16,24,39,0.35)] ring-1 ring-mk-line" />
-        <p className="relative z-10 col-start-1 row-start-1 self-end pb-5 text-sm font-semibold text-mk-muted">{s.old}</p>
-        <p className="relative z-10 col-start-3 row-start-1 px-10 pb-5 pt-9">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-mk-plum px-3.5 py-1 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(59,103,214,0.9)]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden /> {s.now}
-          </span>
-        </p>
-        {s.rows.map((r, i) => (
-          <Fragment key={r.now}>
-            <p data-reveal style={{ gridRow: i + 2, ["--reveal-i" as string]: i }} className="relative z-10 col-start-1 flex items-center border-t border-mk-line py-7 text-sm text-mk-muted">
-              <s className="gw-strike">{r.old}</s>
-            </p>
-            <span aria-hidden style={{ gridRow: i + 2 }} className="relative z-10 col-start-2 flex items-center justify-center text-mk-line">
-              <ArrowLeft className="h-4 w-4" />
-            </span>
-            <p
-              data-reveal
-              style={{ gridRow: i + 2, ["--reveal-i" as string]: i }}
-              className={`relative z-10 col-start-3 mx-10 flex items-center gap-4 py-7 text-lg font-bold leading-8 text-mk-ink ${i ? "border-t border-mk-line/70" : ""} ${i === s.rows.length - 1 ? "pb-10" : ""}`}
-            >
-              <CheckTile /> <span className="text-pretty">{r.now}</span>
-            </p>
-          </Fragment>
-        ))}
+        {/* Photo: the first grid column (right side in RTL) from lg; under the list on phones. */}
+        <figure data-reveal className="relative isolate mx-auto w-full max-w-[30rem] lg:order-first">
+          <div aria-hidden className="absolute -bottom-5 -start-4 -z-10 h-28 w-28 rounded-full bg-[linear-gradient(150deg,#3B67D6,#16D3CA)] sm:h-44 sm:w-44 lg:-bottom-8 lg:-start-8 lg:h-56 lg:w-56" />
+          <div aria-hidden className="absolute -bottom-16 -start-16 -z-10 hidden h-72 w-72 rounded-full ring-1 ring-mk-plum/15 sm:block" />
+          <img
+            src={s.photo.src}
+            alt=""
+            aria-hidden
+            width={1100}
+            height={619}
+            loading="lazy"
+            decoding="async"
+            className="aspect-[16/10] w-full rounded-[1.5rem] object-cover object-[42%_40%] shadow-mk-float ring-1 ring-white/[0.07] sm:aspect-[4/3] lg:aspect-[5/4] lg:rounded-[1.75rem]"
+          />
+          <figcaption dir="ltr" className="mt-2 text-[0.625rem] text-mk-muted">
+            {s.photo.credit}
+          </figcaption>
+        </figure>
       </div>
-
-      {/* Phones and tablets */}
-      <div className="mx-auto max-w-xl rounded-[1.5rem] bg-white p-5 shadow-[0_30px_60px_-35px_rgba(16,24,39,0.35)] ring-1 ring-mk-line sm:p-7 lg:hidden">
-        <p className="flex items-center gap-2.5 text-xs font-semibold text-mk-muted">
-          {s.old}
-          <ArrowLeft className="h-3.5 w-3.5 text-mk-line" aria-hidden />
-          <span className="inline-flex items-center gap-1 rounded-full bg-mk-plum px-2.5 py-0.5 font-bold text-white">
-            <Sparkles className="h-3 w-3" aria-hidden /> {s.now}
-          </span>
-        </p>
-        <ul className="mt-3 divide-y divide-mk-line">
-          {s.rows.map((r, i) => (
-            <li key={r.now} data-reveal style={{ ["--reveal-i" as string]: i }} className="py-4">
-              <s className="gw-strike text-sm text-mk-muted">{r.old}</s>
-              <p className="mt-2 flex items-start gap-3 text-base font-bold leading-7 text-mk-ink">
-                <CheckTile /> <span className="text-pretty">{r.now}</span>
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <p data-reveal className="mx-auto mt-10 flex w-fit items-center gap-2 rounded-full bg-mk-ink px-5 py-2.5 text-sm font-bold text-white shadow-[0_14px_30px_-16px_rgba(16,24,39,0.8)]">
-        <Sparkles className="h-4 w-4 text-mk-pink" aria-hidden /> {s.result}
-      </p>
     </MkSection>
   )
 }

@@ -177,7 +177,7 @@ export function JobDetailsSheet({
                       : []),
                   ]}
                 />
-                {job.ai.errorMessage ? <p className="mt-2 text-xs leading-5 text-[#94590b]">{job.ai.errorMessage}</p> : null}
+                {job.ai.errorMessage ? <p className="mt-2 text-xs leading-5 text-amber-300">{job.ai.errorMessage}</p> : null}
               </Section>
             ) : null}
 
@@ -208,7 +208,7 @@ export function JobDetailsSheet({
                 <ol className="relative space-y-3 border-s border-border ps-4">
                   {data.events.map((ev, i) => (
                     <li key={i} className="relative">
-                      <span className="absolute -start-[1.2813rem] top-2 h-2 w-2 rounded-full bg-foreground ring-2 ring-white" aria-hidden />
+                      <span className="absolute -start-[1.2813rem] top-2 h-2 w-2 rounded-full bg-link ring-[3px] ring-card" aria-hidden />
                       <p className="text-[0.8125rem] leading-6 text-foreground">{ev.message}</p>
                       <p className="text-xs text-muted-foreground">{formatDate(ev.createdAt)}</p>
                     </li>
@@ -227,7 +227,7 @@ export function JobDetailsSheet({
                 <Ban aria-hidden /> إلغاء الحملة
               </Button>
             ) : null}
-            {active && job.cancelRequested ? <p className="text-xs text-[#94590b]">جاري الإلغاء — هيتوقف بعد الدفعة الحالية.</p> : null}
+            {active && job.cancelRequested ? <p className="text-xs text-amber-300">جاري الإلغاء — هيتوقف بعد الدفعة الحالية.</p> : null}
             {RETRYABLE_STATUSES.includes(job.status) ? (
               <Button onClick={onRetry}>
                 <RotateCw aria-hidden /> كمّل العدد الباقي

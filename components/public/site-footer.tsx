@@ -82,7 +82,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs leading-5 text-[#4B5567] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs leading-5 text-[#DDE8FD] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>
             © {new Date().getFullYear()} {BRAND.ar}
             {BUSINESS.ownerName ? ` — ${BUSINESS.ownerName} (${BUSINESS.legalForm})` : ""}. كل الحقوق محفوظة. · <ConsentSettingsButton />

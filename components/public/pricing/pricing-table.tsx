@@ -19,10 +19,10 @@ export interface PricingStats {
 function Feature({ children }: { children: ReactNode }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100" aria-hidden>
+      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint/15 text-mint-ink ring-1 ring-mint/30" aria-hidden>
         <Check className="h-3 w-3" strokeWidth={3.5} />
       </span>
-      <span className="text-[0.9375rem] font-semibold leading-6 text-[#101827]">{children}</span>
+      <span className="text-[0.9375rem] font-semibold leading-6 text-mk-ink/90">{children}</span>
     </li>
   )
 }
@@ -53,63 +53,63 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, exportOn, signedIn, pla
       className={cn(
         "relative flex h-full flex-col rounded-[24px] p-7 sm:p-8",
         plan.highlighted
-          ? "bg-white shadow-[0_24px_48px_-20px_rgba(16,24,39,0.22)] ring-2 ring-cta"
-          : "bg-white/75 shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl",
+          ? "bg-[linear-gradient(180deg,#14234D_0%,#0E1834_45%,#0D1630_100%)] shadow-[0_0_0_1px_rgba(59,103,214,0.35),0_30px_80px_-28px_rgba(59,103,214,0.65)] ring-2 ring-cta"
+          : "bg-card shadow-mk-card ring-1 ring-white/[0.07]",
       )}
     >
       {plan.highlighted && plan.badge ? (
-        <p className="absolute inset-x-0 -top-4 z-10 mx-auto flex w-fit items-center gap-1.5 rounded-full bg-cta px-4 py-1.5 text-[0.8125rem] font-black text-white shadow-sm ring-4 ring-white">
+        <p className="absolute inset-x-0 -top-4 z-10 mx-auto flex w-fit items-center gap-1.5 rounded-full bg-cta px-4 py-1.5 text-[0.8125rem] font-black text-white shadow-[0_8px_24px_-8px_rgba(59,103,214,0.8)] ring-4 ring-mk-navy">
           <Sparkles className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden />
           {plan.badge}
         </p>
       ) : null}
 
-      <h3 className="text-lg font-bold text-[#101827]">{plan.name}</h3>
-      <p className="mt-1.5 min-h-12 text-sm leading-6 text-[#64748B]">{plan.tagline}</p>
+      <h3 className="text-lg font-bold text-mk-ink">{plan.name}</h3>
+      <p className="mt-1.5 min-h-12 text-sm leading-6 text-mk-body">{plan.tagline}</p>
 
       {/* Headline number: the company balance the plan gives (see BILLING_NOTE). */}
       <div className="mt-2">
         <p className="flex items-baseline gap-2.5">
-          <span className={cn("text-5xl font-black leading-none tracking-tight tabular-nums sm:text-6xl", hasOffer && doubled ? "text-emerald-600" : "text-[#101827]")}>{num(companies)}</span>
-          <span className="text-lg font-bold text-[#101827]">عميل</span>
+          <span className={cn("text-5xl font-black leading-none tracking-tight tabular-nums sm:text-6xl", hasOffer && doubled ? "text-mint-ink" : "text-mk-ink")}>{num(companies)}</span>
+          <span className="text-lg font-bold text-mk-ink">عميل</span>
         </p>
         {hasOffer && doubled ? (
-          <p className="mt-2 text-sm text-[#94A3B8]">
-            بدل <s className="font-semibold tabular-nums decoration-[#94A3B8]">{num(plan.regularCompanies)} عميل</s>
+          <p className="mt-2 text-sm text-mk-muted">
+            بدل <s className="font-semibold tabular-nums decoration-mk-muted/80">{num(plan.regularCompanies)} عميل</s>
           </p>
         ) : null}
       </div>
 
       {/* Price: secondary. */}
-      <p className="mt-3 flex items-baseline gap-1.5 text-[#64748B]">
-        <span className="text-2xl font-black tabular-nums text-[#101827]">{num(plan.priceEgp)}</span>
+      <p className="mt-3 flex items-baseline gap-1.5 text-mk-body">
+        <span className="text-2xl font-black tabular-nums text-mk-ink">{num(plan.priceEgp)}</span>
         <span className="text-sm font-semibold">جنيه</span>
-        <span className="text-sm text-[#94A3B8]">/ مرة واحدة</span>
+        <span className="text-sm text-mk-muted">/ مرة واحدة</span>
       </p>
 
       <Link
         href={href}
         onClick={() => track("package_selected", { packageKey: plan.key, placement: "pricing", recommended: "none" })}
         className={cn(
-          "group mt-7 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-black transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cta/50 active:translate-y-0",
+          "group mt-7 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-black transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-mk-navy focus-visible:ring-cta/50 active:translate-y-0",
           plan.cta.style === "primary"
-            ? "bg-cta text-white shadow-[0_8px_18px_-8px_rgba(16,24,39,0.35)] hover:bg-cta-hover"
-            : "bg-[#EEF2FA] text-[#2B4FB5] ring-1 ring-[#D6E0F5] hover:bg-[#E2E9F8]",
+            ? "bg-cta text-white shadow-[0_12px_32px_-12px_rgba(59,103,214,0.85)] hover:bg-cta-hover hover:shadow-[0_16px_40px_-12px_rgba(59,103,214,0.95)]"
+            : "bg-white/[0.05] text-[#C7D6FF] ring-1 ring-white/[0.12] hover:bg-white/[0.09] hover:ring-white/20",
         )}
       >
         {(hasOffer ? plan.cta.label : (plan.cta.afterOffer ?? plan.cta.label)).replace("{n}", num(companies))}
         <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1" aria-hidden />
       </Link>
       {note ? (
-        <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-[#64748B]">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> {CTA_NOTE}
+        <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-mk-muted">
+          <ShieldCheck className="h-3.5 w-3.5 text-mint-ink" aria-hidden /> {CTA_NOTE}
         </p>
       ) : null}
 
-      <div className="mt-7 border-t border-[#EEF2F6] pt-6">
+      <div className="mt-7 border-t border-white/[0.07] pt-6">
         {plan.includes ? (
-          <p className="mb-5 flex items-center gap-2.5 rounded-xl bg-[#F4F7FB] px-3.5 py-2.5 text-sm font-bold text-[#101827] ring-1 ring-[#E6ECF5]">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#101827] text-[#16D3CA]" aria-hidden>
+          <p className="mb-5 flex items-center gap-2.5 rounded-xl bg-[#111E40] px-3.5 py-2.5 text-sm font-bold text-mk-ink ring-1 ring-white/[0.07]">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-cta/15 text-link ring-1 ring-cta/30" aria-hidden>
               <Layers className="h-3.5 w-3.5" />
             </span>
             {plan.includes}
@@ -200,7 +200,7 @@ export function PricingTable({
 
   return (
     <div ref={ref} dir="rtl" className="relative">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[36rem] max-w-5xl bg-[radial-gradient(50%_50%_at_50%_40%,rgba(79,125,243,0.10),transparent_70%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[36rem] max-w-5xl bg-[radial-gradient(50%_50%_at_50%_40%,rgba(59,103,214,0.18),transparent_70%)]" />
 
       <ul className="mx-auto mt-6 grid max-w-6xl grid-cols-1 items-stretch gap-8 lg:grid-cols-3 lg:gap-6">
         {plans.map((p) => (
@@ -211,16 +211,16 @@ export function PricingTable({
       </ul>
 
       {/* What the number means — visible, never only in an FAQ. */}
-      <div className="mx-auto mt-10 max-w-3xl rounded-2xl bg-[#F4F7FB] px-5 py-4 ring-1 ring-[#E6ECF5]">
-        <p className="flex items-start gap-2.5 text-[0.9375rem] leading-7 text-[#101827]">
-          <Info className="mt-1 h-4 w-4 shrink-0 text-[#3B67D6]" aria-hidden />
+      <div className={cn("mx-auto mt-10 max-w-3xl rounded-2xl px-5 py-4 ring-1", compact ? "bg-card ring-white/[0.07]" : "bg-[#0F1A3A] ring-white/[0.08]")}>
+        <p className="flex items-start gap-2.5 text-[0.9375rem] leading-7 text-mk-body">
+          <Info className="mt-1 h-4 w-4 shrink-0 text-link" aria-hidden />
           <span>
-            <strong className="font-bold">{BILLING_NOTE.title}</strong> {BILLING_NOTE.body}
+            <strong className="font-bold text-mk-ink">{BILLING_NOTE.title}</strong> {BILLING_NOTE.body}
           </span>
         </p>
         {paymentNote ? (
-          <p className="mt-2 flex items-start gap-2.5 text-sm leading-6 text-[#475569]">
-            <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#3B67D6]" aria-hidden />
+          <p className="mt-2 flex items-start gap-2.5 text-sm leading-6 text-mk-body">
+            <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-link" aria-hidden />
             {paymentNote}
           </p>
         ) : null}
@@ -228,15 +228,15 @@ export function PricingTable({
 
       {/* Guarantee */}
       {hideGuarantee ? null : (
-      <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-4 rounded-[24px] bg-white/75 p-6 text-center shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl sm:flex-row sm:text-start">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+      <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-4 rounded-[24px] bg-card p-6 text-center shadow-mk-card ring-1 ring-white/[0.07] sm:flex-row sm:text-start">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-mint/10 text-mint-ink ring-1 ring-mint/25">
           <ShieldCheck className="h-7 w-7" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-black text-[#101827]">{GUARANTEE.title(num(refundDays))}</p>
-          <p className="mt-1 text-sm leading-6 text-[#64748B]">
+          <p className="text-lg font-black text-mk-ink">{GUARANTEE.title(num(refundDays))}</p>
+          <p className="mt-1 text-sm leading-6 text-mk-body">
             {GUARANTEE.body}{" "}
-            <Link href="/refund-policy" className="font-semibold text-[#2B4FB5] underline-offset-4 hover:underline">
+            <Link href="/refund-policy" className="font-semibold text-link underline-offset-4 hover:underline">
               سياسة الاسترجاع
             </Link>
           </p>
@@ -248,19 +248,19 @@ export function PricingTable({
         <>
           {/* Library strip */}
           <section aria-labelledby="library-strip" className="mx-auto mt-20 max-w-6xl">
-            <h2 id="library-strip" className="text-center text-2xl font-black text-[#101827] sm:text-3xl">
+            <h2 id="library-strip" className="text-center text-2xl font-black text-mk-ink sm:text-3xl">
               {LIBRARY_STRIP.title}
             </h2>
             <ul className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
               {LIBRARY_STRIP.items.map((it) => {
                 const Icon = STRIP_ICON[it.icon as keyof typeof STRIP_ICON]
                 return (
-                  <li key={it.title} className="rounded-[24px] bg-white/75 p-6 shadow-2xl shadow-black/5 ring-1 ring-black/[0.06] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#101827] text-[#16D3CA]">
+                  <li key={it.title} className="rounded-[24px] bg-card p-6 shadow-mk-card ring-1 ring-white/[0.07] transition-all duration-300 hover:-translate-y-1">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mint-tint text-mint-ink ring-1 ring-mint/20">
                       <Icon className="h-5 w-5" aria-hidden />
                     </span>
-                    <h3 className="mt-4 text-base font-bold text-[#101827]">{it.title}</h3>
-                    <p className="mt-1.5 text-sm leading-6 text-[#64748B]">{it.body}</p>
+                    <h3 className="mt-4 text-base font-bold text-mk-ink">{it.title}</h3>
+                    <p className="mt-1.5 text-sm leading-6 text-mk-body">{it.body}</p>
                   </li>
                 )
               })}
@@ -268,32 +268,32 @@ export function PricingTable({
           </section>
 
           {/* Trust bar — live numbers only */}
-          <section aria-label="ليه تثق في جوميكسو" className="mx-auto mt-16 max-w-6xl border-y border-[#E2E8F0] py-8">
+          <section aria-label="ليه تثق في جوميكسو" className="mx-auto mt-16 max-w-6xl border-y border-white/[0.07] py-8">
             {customers || db ? (
-              <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-base font-bold text-[#101827]">
+              <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-base font-bold text-mk-ink">
                 {customers ? (
                   <span className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-[#3B67D6]" aria-hidden /> {TRUST.customersLine(customers)}
+                    <Users className="h-5 w-5 text-link" aria-hidden /> {TRUST.customersLine(customers)}
                   </span>
                 ) : null}
                 {db ? (
                   <span className="flex items-center gap-2">
-                    <Layers className="h-5 w-5 text-[#3B67D6]" aria-hidden /> {TRUST.databaseLine(db)}
+                    <Layers className="h-5 w-5 text-link" aria-hidden /> {TRUST.databaseLine(db)}
                   </span>
                 ) : null}
               </p>
             ) : null}
             {TRUST.logos.length ? (
-              <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70 grayscale">
+              <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-60 brightness-0 invert">
                 {TRUST.logos.map((l) => (
                   <li key={l.src}><img src={l.src} alt={l.alt} className="h-8 w-auto" loading="lazy" /></li>
                 ))}
               </ul>
             ) : null}
-            <ul className={cn("flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-[#475569]", (customers || db || TRUST.logos.length) && "mt-6")}>
+            <ul className={cn("flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-mk-body", (customers || db || TRUST.logos.length) && "mt-6")}>
               {TRUST.points.map((t) => (
                 <li key={t} className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden /> {t}
+                  <ShieldCheck className="h-4 w-4 text-mint-ink" aria-hidden /> {t}
                 </li>
               ))}
             </ul>

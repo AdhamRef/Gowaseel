@@ -18,7 +18,7 @@ function Switch({
       data-slot="switch"
       className={cn(
         'peer group/switch inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent p-0.5 transition-[background-color,box-shadow] duration-200 outline-none',
-        'data-[state=unchecked]:bg-[#d6d6d1] data-[state=unchecked]:hover:bg-[#cacac4]',
+        'data-[state=unchecked]:bg-input data-[state=unchecked]:hover:bg-[#3A4E80]',
         'data-[state=checked]:bg-identity data-[state=checked]:shadow-none',
         'focus-visible:ring-[3px] focus-visible:ring-gw-magenta/25 disabled:cursor-not-allowed disabled:opacity-50',
         className,
@@ -28,7 +28,7 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          'pointer-events-none block size-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] ring-0 transition-transform duration-200',
+          'pointer-events-none block size-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)] ring-0 transition-transform duration-200',
           'data-[state=unchecked]:translate-x-0 data-[state=checked]:translate-x-4 rtl:data-[state=checked]:-translate-x-4',
         )}
       />

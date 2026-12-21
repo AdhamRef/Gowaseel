@@ -3,6 +3,10 @@ import { PROVIDER_NAME_RE, PUBLIC_BUSINESS_DATA_LABEL } from "@/server/public/co
 import type { SourceProvider } from "@prisma/client"
 import { NO_CAPABILITIES, deriveCapabilities, type CapabilityInputs } from "@/server/public/capabilities"
 import { faqFor } from "@/components/public/landing/faq"
+import { readFileSync, readdirSync } from "fs"
+import path from "path"
+import { HOME, POLICY, PRICING } from "@/content/copy"
+import { BILLING_NOTE } from "@/content/plans"
 
 function provider(over: Partial<SourceProvider>): SourceProvider {
   return {
@@ -96,5 +100,50 @@ describe("faqFor answers follow AI availability", () => {
     const intent = (ai: boolean) => faqFor({ ...NO_CAPABILITIES, ai }).find((f) => f.id === "intent")!.a
     expect(intent(false)).not.toMatch(/زاوية|الاقتراح/)
     expect(intent(true)).toMatch(/الاقتراح/)
+  })
+})
+
+describe("landing v5 (all dark)", () => {
+  const ROOT = path.resolve(__dirname, "../..")
+  const files = [
+    ...readdirSync(path.join(ROOT, "components/public/landing"))
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => `components/public/landing/${f}`),
+    "components/public/site-header.tsx",
+    "app/page.tsx",
+    "app/for/[industry]/page.tsx",
+  ]
+  const src = files.map((f) => ({ f, t: readFileSync(path.join(ROOT, f), "utf8") }))
+
+  it("has no light surfaces or white washes (the whole product is dark)", () => {
+    const light = /(?<![\w-])bg-white(?![\w/-])|#fff(?:fff)?(?![0-9a-f])|rgba\(255,\s*255,\s*255,\s*0?\.[5-9]|bg-slate-(?:50|100)\b|themeColor: "#fff/i
+    for (const { f, t } of src) expect(t, f).not.toMatch(light)
+  })
+
+  it("the root layout is dark (class, colour scheme, browser bar)", () => {
+    const layout = readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8")
+    expect(layout).toMatch(/className=\{`dark /)
+    expect(layout).toMatch(/themeColor: "#070D1E"/)
+    expect(layout).toMatch(/colorScheme: "dark"/)
+  })
+
+  it("no heavy blur on phones (backdrop blur or >=8px blur only behind an sm:/md:/lg: prefix)", () => {
+    // Small blurs (the masked client names) are cheap and allowed everywhere.
+    const heavy = /(?<![\w:-])(backdrop-blur(-\w+|-\[[^\]]+\])?|blur(-(md|lg|xl|2xl|3xl))?|blur-\[(?:[89]|\d{2,})px\])(?![\w-])|max-sm:(backdrop-)?blur/
+    for (const { f, t } of src) expect(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), f).not.toMatch(heavy)
+  })
+
+  it("has no audiences section", () => {
+    expect("audiences" in HOME).toBe(false)
+  })
+
+  it("bills truthfully: only duplicates and no-contact records are struck as free", () => {
+    expect(HOME.trust.receipt.skipped).toEqual(["عميل مكرر", "من غير بيانات تواصل"])
+    expect(HOME.trust.receipt.counted.label).not.toMatch(/مؤهل/)
+    for (const s of [BILLING_NOTE.body, POLICY.chargeOnDelivery]) expect(s).not.toMatch(/الناقص|المؤهلين|مش مطابق/)
+    // Only the phone/website the buyer asked for is a free skip — never area or type, so never a vague «شرط».
+    const billing = [BILLING_NOTE.body, POLICY.chargeOnDelivery, ...PRICING.unitsExplained.map((u) => u.body), JSON.stringify(PRICING)]
+    for (const s of billing) expect(s).not.toMatch(/شرط حطيته|مش مطابق/)
+    expect(BILLING_NOTE.body).toContain("ناقصه التليفون أو الموقع اللي طلبته")
   })
 })

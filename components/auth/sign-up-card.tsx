@@ -111,15 +111,15 @@ export function SignUpCard({ googleEnabled, callbackUrl }: { googleEnabled: bool
             setAccept(e.target.checked)
             if (e.target.checked && error === AUTH.consentRequired) setError(null)
           }}
-          className="mt-1 h-4 w-4 shrink-0 rounded accent-foreground"
+          className="mt-1 h-4 w-4 shrink-0 rounded accent-cta"
         />
         <span>
           {AUTH.consentLabel}{" "}
-          <Link href="/terms" target="_blank" className="text-foreground underline-offset-2 hover:underline">الشروط</Link>
+          <Link href="/terms" target="_blank" className="text-link underline-offset-2 hover:underline">الشروط</Link>
           {" "}و{" "}
-          <Link href="/privacy" target="_blank" className="text-foreground underline-offset-2 hover:underline">سياسة الخصوصية</Link>
+          <Link href="/privacy" target="_blank" className="text-link underline-offset-2 hover:underline">سياسة الخصوصية</Link>
           {" "}و{" "}
-          <Link href="/acceptable-use" target="_blank" className="text-foreground underline-offset-2 hover:underline">الاستخدام المقبول</Link>
+          <Link href="/acceptable-use" target="_blank" className="text-link underline-offset-2 hover:underline">الاستخدام المقبول</Link>
         </span>
       </label>
 
@@ -150,7 +150,7 @@ export function SignUpCard({ googleEnabled, callbackUrl }: { googleEnabled: bool
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "اخفي كلمة السر" : "اظهر كلمة السر"}
-              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#8592A6] hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+              className="absolute left-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -158,7 +158,7 @@ export function SignUpCard({ googleEnabled, callbackUrl }: { googleEnabled: bool
           <div className="flex items-center gap-2 pt-0.5">
             <div aria-hidden className="flex flex-1 gap-1">
               {[1, 2, 3].map((i) => (
-                <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", score >= i ? (score === 1 ? "bg-amber-400" : score === 2 ? "bg-emerald-400" : "bg-emerald-600") : "bg-[#E9EEF4]")} />
+                <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", score >= i ? (score === 1 ? "bg-amber-400" : score === 2 ? "bg-emerald-400" : "bg-emerald-500") : "bg-white/10")} />
               ))}
             </div>
             <p id="pw-hint" className="text-xs text-muted-foreground">
@@ -167,7 +167,7 @@ export function SignUpCard({ googleEnabled, callbackUrl }: { googleEnabled: bool
           </div>
         </div>
 
-        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+        <Button type="submit" size="lg" className="w-full shadow-[0_10px_28px_-12px_rgba(59,103,214,0.85)]" disabled={loading}>
           {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
           {loading ? AUTH.creating : draft ? AUTH.submit : AUTH.submitNoDraft}
         </Button>

@@ -1,82 +1,96 @@
 import Link from "next/link"
-import type { ReactNode } from "react"
 import { ArrowLeft, Check, Infinity as InfinityIcon, ReceiptText, RotateCcw } from "lucide-react"
 import { HOME } from "@/content/copy"
-import type { PublicCapabilities } from "@/server/public/capabilities"
 import type { SocialProof } from "@/server/public/social-proof"
+import { cn } from "@/lib/utils"
 import { ContactCard, FounderCard, Testimonials } from "./social-proof"
+import { IconTile, MkHeading, MkSection } from "./ui"
 
-type Key = keyof typeof HOME.trust.promises
-
-const ICONS: Record<Key, ReactNode> = {
-  charge: <ReceiptText />,
-  expiry: <InfinityIcon />,
-  refund: <RotateCcw />,
+/**
+ * What counts against the balance. Only the two cases the pipeline skips for
+ * free are struck (quiet gray, drawn on reveal): never «مش مطابق لشروطك», because
+ * clients outside the chosen area or type ARE charged.
+ */
+function Receipt({ className }: { className?: string }) {
+  const r = HOME.trust.receipt
+  return (
+    <ul className={cn("space-y-3 rounded-[1rem] bg-card p-5 text-sm shadow-mk-float ring-1 ring-white/[0.07]", className)}>
+      <li className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 font-bold text-mk-ink">
+          <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
+            <Check className="h-3 w-3" strokeWidth={4} />
+          </span>
+          {r.counted.label}
+        </span>
+        <span className="font-semibold text-emerald-300">{r.counted.note}</span>
+      </li>
+      {r.skipped.map((s) => (
+        <li key={s} className="flex items-center justify-between gap-3 border-t border-dashed border-mk-line pt-3 text-mk-muted">
+          <s className="gw-strike ms-7">{s}</s>
+          <span>{r.skippedNote}</span>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 /**
- * The one dark band: three promises (all true today: billing, no expiry,
- * refund), a ribbon of facts, then the social-proof stack — founder, direct
- * contact and customer reviews. Each part renders only with real data
- * (or labelled placeholders in preview mode).
+ * Promises + social proof (landing v4, light): a bento of three true promises
+ * (billing with the receipt, no expiry, refund), then the people — founder,
+ * direct contact and customer reviews. Each person part renders only with real
+ * data (or labelled placeholders in preview mode).
  */
-export function Trust({ caps, proof }: { caps: PublicCapabilities; proof: SocialProof }) {
+export function Trust({ proof }: { proof: SocialProof }) {
   const t = HOME.trust
-  const ribbon = [...(caps.sources[0] ? [t.ribbon.source(caps.sources[0])] : []), t.ribbon.dated, t.ribbon.own, t.ribbon.support]
+  const p = t.promises
   const hasPeople = !!(proof.founder || proof.contact)
   return (
-    <section id="trust" data-header-dark aria-labelledby="trust-title" className="gw-cv relative isolate scroll-mt-20 overflow-hidden bg-[#081333] px-4 py-20 text-white sm:px-6 lg:px-8 lg:py-28">
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(59,103,214,0.35),transparent_70%)]" />
-      <div aria-hidden className="mk-grid-light mk-mask-top absolute inset-0 -z-10 opacity-70" />
-      <div className="mx-auto max-w-6xl">
-        <div data-reveal className="mx-auto mb-12 max-w-3xl text-center sm:mb-14">
-          <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-white/85 ring-1 ring-inset ring-white/15 sm:text-sm">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-mk-pink" /> {t.eyebrow}
-          </p>
-          <h2 id="trust-title" className="text-balance text-[1.75rem] font-extrabold leading-[1.4] sm:text-4xl sm:leading-[1.35] lg:text-[2.5rem]">
-            {t.headline}
-          </h2>
+    <MkSection id="trust" labelledBy="trust-title" className="scroll-mt-24 py-20 lg:py-28">
+      <MkHeading id="trust-title" eyebrow={t.eyebrow} title={t.headline} />
+
+      <ul className="grid gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <li
+          data-reveal
+          className="relative isolate flex flex-col overflow-hidden rounded-[1.5rem] bg-mk-sky p-6 ring-1 ring-inset ring-mk-sky-line sm:p-8 md:col-span-2 lg:col-span-1 lg:row-span-2"
+        >
+          <span aria-hidden className="absolute -end-16 -top-16 -z-10 h-48 w-48 rounded-full ring-1 ring-mk-plum/10" />
+          <span aria-hidden className="absolute -end-28 -top-28 -z-10 h-72 w-72 rounded-full ring-1 ring-mk-plum/[0.06]" />
+          <IconTile size="lg">
+            <ReceiptText />
+          </IconTile>
+          <h3 className="mt-5 text-xl font-bold leading-8 text-mk-ink">{p.charge.title}</h3>
+          <Receipt className="mt-6 lg:mt-auto" />
+        </li>
+        <li data-reveal style={{ ["--reveal-i" as string]: 1 }} className="flex flex-col rounded-[1.5rem] bg-card p-6 shadow-mk-card ring-1 ring-mk-line sm:p-7">
+          <IconTile tone="accent">
+            <InfinityIcon />
+          </IconTile>
+          <h3 className="mt-4 text-lg font-bold leading-8 text-mk-ink">{p.expiry.title}</h3>
+          <p className="mt-1 text-[0.9375rem] leading-7 text-mk-body">{p.expiry.body}</p>
+        </li>
+        <li data-reveal style={{ ["--reveal-i" as string]: 2 }} className="flex flex-col rounded-[1.5rem] bg-card p-6 shadow-mk-card ring-1 ring-mk-line sm:p-7">
+          <IconTile>
+            <RotateCcw />
+          </IconTile>
+          <h3 className="mt-4 text-lg font-bold leading-8 text-mk-ink">{p.refund.title}</h3>
+          <p className="mt-1 text-[0.9375rem] leading-7 text-mk-body">{p.refund.body}</p>
+          <Link
+            href="/refund-policy"
+            className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-mk-plum underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta/50"
+          >
+            {p.refund.link} <ArrowLeft className="h-4 w-4" aria-hidden />
+          </Link>
+        </li>
+      </ul>
+
+      {hasPeople ? (
+        <div className={cn("mt-14 grid gap-5 sm:mt-16", proof.founder && proof.contact ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" : "mx-auto max-w-3xl")}>
+          {proof.founder ? <FounderCard f={proof.founder} /> : null}
+          {proof.contact ? <ContactCard c={proof.contact} /> : null}
         </div>
+      ) : null}
 
-        <ul className="grid gap-4 md:grid-cols-3 md:gap-5">
-          {(Object.keys(t.promises) as Key[]).map((k, i) => {
-            const p = t.promises[k]
-            return (
-              <li key={k} data-reveal style={{ ["--reveal-i" as string]: i }} className="rounded-[1.5rem] bg-gradient-to-b from-white/20 to-white/[0.04] p-px">
-                <div className="flex h-full flex-col rounded-[calc(1.5rem-1px)] bg-[#0d1b45] p-6 sm:p-7">
-                  <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cta to-mk-pink text-white shadow-[0_12px_28px_-12px_rgba(22,211,202,0.7)] [&_svg]:h-6 [&_svg]:w-6">
-                    {ICONS[k]}
-                  </span>
-                  <h3 className="mt-5 text-lg font-bold">{p.title}</h3>
-                  <p className="mt-1.5 text-[0.9375rem] leading-7 text-white/65">{p.body}</p>
-                  {"link" in p ? (
-                    <Link href="/refund-policy" className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-[#8fb0ff] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
-                      {p.link} <ArrowLeft className="h-4 w-4" aria-hidden />
-                    </Link>
-                  ) : null}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-
-        <ul data-reveal className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-sm text-white/70">
-          {ribbon.map((x) => (
-            <li key={x} className="flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-mk-pink" strokeWidth={3} aria-hidden /> {x}
-            </li>
-          ))}
-        </ul>
-
-        {hasPeople ? (
-          <div className={`mt-16 grid gap-5 sm:mt-20 ${proof.founder && proof.contact ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" : "mx-auto max-w-3xl"}`}>
-            {proof.founder ? <FounderCard f={proof.founder} /> : null}
-            {proof.contact ? <ContactCard c={proof.contact} /> : null}
-          </div>
-        ) : null}
-
-        <Testimonials items={proof.reviews} />
-      </div>
-    </section>
+      <Testimonials items={proof.reviews} />
+    </MkSection>
   )
 }
