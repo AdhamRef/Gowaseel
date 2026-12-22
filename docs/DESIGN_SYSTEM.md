@@ -1,74 +1,74 @@
-# Gomexo design system (2026)
+# Gomexo design system — Direction B «بنكي» (Dec 21 2026)
 
-Calm, airy SaaS UI: light canvas `#F3F5FA`, floating white cards (`rounded-[22px]`, hairline border, soft navy shadow), generous spacing, one clear primary action per screen. Arabic RTL first, mobile first.
+**Source of truth:** [`.audit/reports/design-system-b.md`](../.audit/reports/design-system-b.md). This page is the short map of what is in the code. Live preview of every component and state: **`/design`** (dev only, `app/(dev)/design/page.tsx`; 404 in production).
 
-## Brand
+**Direction:** «كشف حساب عملاءك» — the best Egyptian banking app. White paper on a cool blue-grey canvas, navy ink, ONE action blue, and the visual language of money handled well: statements, receipts, masked numbers, guilloche fine-lines, transfer trackers. **Light everywhere** (site, funnel, auth, payment, dashboard, admin). `<html>` has no `dark` class; an optional `.dark` palette exists but is off.
+
+## Tokens (`app/globals.css`)
 
 | Token | Hex | Use |
 |---|---|---|
-| `brand-navy` | #0D1164 | headings, numbers, active nav, info |
-| `brand-plum` | #640D5F | depth, gradients |
-| `brand-magenta` | #EA2264 | primary accent, links, focus ring, highlighted chart bar |
-| `brand-coral` | #F78D60 | warm accent, gradients |
+| `background` / `card` / `popover` | `#FFFFFF` | page sections, cards, menus |
+| `canvas` | `#F4F7FB` | alternating sections, app main area, auth, /start |
+| `foreground` (ink) | `#0A1B3D` | headings, body (16.98:1) |
+| `muted-foreground` | `#51607A` | secondary text (6.36:1) |
+| `subtle-foreground` | `#64728A` | placeholders, timestamps (smallest grey, never on `muted`) |
+| `primary` / `-hover` / `-press` | `#1748C4` / `#123A9E` / `#0F3185` | THE action colour, links, active nav, focus |
+| `secondary` · `muted` · `accent` | `#EEF2F8` · `#F1F4F9` · `#EAF0FD` | secondary button · disabled/table head · selected/hover |
+| `teal` / `teal-ink` | `#00A3A3` / `#007A7C` | live dot, security stripe (decor, never text) |
+| `success` · `warning` · `destructive` (+ `-soft`, `-ink`) | `#0E7A50` · `#B45309` · `#C8322B` | status only |
+| `border` · `border-strong` · `input` | `#DDE4EF` · `#C5CFDF` · `#8291AA` | hairlines · dashed rules · field borders (3.19:1) |
+| `ink` / `ink-muted` | `#0A1B3D` / `#B9C7E3` | the navy island (`surface-ink`) |
+| `chart-1..5` | `#1748C4 #00898A #B87700 #7C5CDB #7B8AA3` | series |
 
-Utilities (`app/globals.css`): `.brand-cta` (magenta→coral; default `<Button>`), `.brand-canvas`, `.brand-text`, `.brand-chip`. Logo: `<Logo />` (`components/brand/logo.tsx`).
+Radius: controls 10px (`rounded-lg`), cards 14px (`rounded-xl`), dialogs / balance card 18px (`rounded-2xl`). Shadows are layered and ink-tinted: `shadow-card`, `shadow-raised` (recommended receipt), `shadow-primary` (primary button), `shadow-bar` (bottom bars). Motion: `--dur-1..5` (120–480ms), `ease-out` = `cubic-bezier(.2,.8,.2,1)`.
+
+Utilities: `num` (Inter, tabular), `container-page`, `surface-ink`, `leader` (dotted leader), `perforated` (receipt edge), `security-stripe`, `track-fill-x/y`, `live-ping`.
+
+## Type
+
+Noto Sans Arabic (text, `font-sans`), Noto Kufi Arabic 600/700 (`font-display`), Inter for numbers only (`.num`). Scale: `text-display` 34→60, `text-h1` 26→40, `text-h2` 22→30, `text-h3` 18→22, `text-lead` 17→20, `text-body`/`text-base` 16, `text-sm` 15, `text-meta`/`text-xs` 14 (the floor), `text-price` 36→52, `text-kpi` 24→32. No letter-spacing on Arabic (tracking tokens are 0).
+
+## Primitives (`components/ui`, shadcn restyled through tokens)
+
+| Component | Notes |
+|---|---|
+| `Button` | variants `default secondary outline ghost destructive success link`; sizes `sm 40 · default 44 · lg 48 · xl 56 · icon 44 · icon-sm 40` (all ≥44 on touch); `loading`, `block` |
+| `field.ts` | `FIELD_BASE`, sizes `sm md lg xl`, `FIELD_LABEL`, `FIELD_HELP`, `FIELD_ERROR`, `FIELD_OPTIONAL`, `FIELD_OPEN`, `nativeSelectClass()` for a native `<select>` (chevron from the `native-select` utility) (Input, Textarea, Select, SearchSelect) |
+| `Card` | `variant`: `default flat muted interactive raised receipt statement ink` |
+| `Badge` | `tone`: `neutral info success warning danger live solid outline locked`; `dot` |
+| `Tabs` | `TabsList variant="segmented"` (default) or `"underline"` |
+| `ToggleGroup variant="chip"` | filter chips (44px on phones, row scrolls) |
+| `Dialog` / `AlertDialog` / `Drawer` / `Sheet` | light, `bg-ink/40` overlay, 44px close; `DialogIcon` |
+| `ResponsiveDialog*` | Dialog ≥640px, bottom Drawer below — same API |
+| `Table` | sticky muted header, 48px rows, `hover:bg-canvas`, selected = accent + start bar |
+| `Toaster` (sonner) | light only; bottom-center on phones, bottom-left on desktop; max 3 |
+| `Skeleton` | `bg-muted`, `delayed` (150ms) |
+| `Sidebar` | 16rem / 4rem rail, 44px items, active start bar, primary count badge |
 
 ## Kit (`components/kit`)
 
-Server-safe (`@/components/kit`):
-
-| Component | Use |
+| Module | Exports |
 |---|---|
-| `Page` | page wrapper (max width + vertical rhythm) — every page starts with it |
-| `PageHeader` | title, description, `actions`, optional `back={{href,label}}`, `eyebrow` |
-| `Panel` | the card. `title`, `description`, `actions`, `padded={false}` for edge-to-edge tables |
-| `KpiStrip` / `KpiCard` | KPI row with `HueDot` (coral, emerald, navy, magenta, plum, amber) + `TrendChip` |
-| `PromoCard` | gradient call-out with badge + white CTA (one per screen max) |
-| `ActivityFeed` | timeline with colored tags |
-| `DataTable` | airy table: `caption`, `head`, rows as `<tr><td>` |
-| `StatusPill` | status chip: tones `neutral, info, success, warning, danger, brand` (`dot` optional) |
-| `Callout` | inline notice: `info, warning, success, danger, demo` |
-| `EmptyState`, `ErrorState`, `LoadingRows`, `SkeletonBlock` | states — every data view needs loading, empty and error |
-| `DetailList` | key/value grid for detail pages |
-| `ProgressBar`, `Steps` | progress / multi-step flows |
+| `index.tsx` | `Page PageHeader Panel Grid PanelLink SectionTitle HueDot TrendChip KpiStrip KpiCard PromoCard ActivityFeed StatusPill DataTable (rows + renderCard → phone cards) EmptyState (preview) GhostLines ErrorState SkeletonBlock LoadingRows Callout DetailList ProgressBar Steps` |
+| `status.ts` | `TONE_SOFT`, `TONE_SOLID`, `ORDER_STATUS`, `JOB_STATUS`, `LEAD_STATUS`, `statusTone()`, `waitTone()` — the ONE status mapping |
+| `status-badge.tsx` | `OrderStatusBadge`, `JobStatusBadge`, `StatusBadge`, `LiveDot` |
+| `tracker.tsx` | `Tracker` — «تم ✓ · جاري · لسه», vertical <1024px, horizontal above |
+| `statement.tsx` | `StatementCard`, `StatementLine` (`masked`, `locked`, `animateIndex`), `StatementGhostLine` |
+| `receipt.tsx` | `Receipt` (`featured`, `tag`), `ReceiptRow`, `ReceiptTotal` |
+| `action-bar.tsx` | `ActionBar` — sticky mobile bar; hides with the keyboard and while the consent bar shows |
+| `tabs.tsx` / `chart.tsx` | `SegmentedTabs`, `BarChart` (LTR plot; bars shrink and labels thin out for long series, the data table is screen-reader only) |
 
-Client: `BarChart` (`@/components/kit/chart`), `SegmentedTabs` (`@/components/kit/tabs`).
+## Brand (`components/brand`)
 
-shadcn primitives in `components/ui/*` are already restyled (buttons `rounded-xl`, inputs `h-11 rounded-xl bg-slate-50/70`, dialogs `rounded-[24px]`). Button variants: `default` (brand CTA), `outline`, `secondary` (soft slate), `ghost`, `navy`, `destructive`, `link`; sizes `sm`, `default`, `lg`, `icon`.
+- `Logo` — `GWLogo.png` + Kufi wordmark; `tone="light"` on navy.
+- `Guilloche` — `variant="rosette" | "wave"`, static SVG in `currentColor` (`text-primary/[0.07]` on paper, `text-white/[0.08]` on navy).
+- `PayMarks` — neutral text chips. **Vodafone Cash only by default.** InstaPay renders only when passed in `methods` AND `PAY_METHODS_CONFIG.instapay` is turned on (owner has not confirmed it). No official logo files yet: never draw or imitate a brand logo.
 
-## Rules
+## Helpers
 
-1. One primary (gradient) button per view; secondary actions use `outline`/`secondary`/`ghost`.
-2. Numbers: `tabular-nums`, big values `text-brand-navy font-bold`; labels `text-slate-500/600`.
-3. Use `StatusPill` for every status (map via `JOB_STATUS` / `ORDER_STATUS` in `lib/client/format.ts`).
-4. Demo data always shows `<Callout tone="demo">`.
-5. Copy: short Egyptian Arabic, say what happens next, never invent claims.
-6. Tables collapse to stacked cards below `sm` when they have more than 4 columns.
-7. Accessibility: labels for every input, `aria-current` for nav, focus ring `ring-brand-magenta`, respect `motion-reduce`.
-8. Don't hand-roll card/border/shadow styles — use `Panel`.
+`lib/mask.ts`: `maskPhone("01012345482") → "010 •••• ••82"`, `maskName("عيادة د. محمد للأسنان") → "عيادة د. م•••• للأسنان"`, `maskRef`, `maskEmail`. Mask on the server.
 
-## Marketing V2 (homepage, `/for/[industry]`, `/start`, `/pricing`)
+## Removed names
 
-Tokens live in `app/globals.css` (`@theme`, prefix `mk-`) — **the values there are authoritative**; this table lists roles only. Tints, hazes and shadows are derived from the tokens with `color-mix()`, so changing a token re-colours everything.
-
-| Token | Role |
-|---|---|
-| `mk-ink` | headings, key numbers |
-| `mk-body` / `mk-muted` | body copy / metadata (keep AA on white and on `mk-canvas`) |
-| `mk-plum` (`-deep` on hover) | the brand colour: the ONE primary button per view, step numbers, checks, selection |
-| `mk-pink` | accent for LARGE text and decoration only (hero accent line) — must reach 3:1 on white |
-| `mk-pink-ink` | small accent text (eyebrows, links) — AA (4.5:1) |
-| `mk-canvas` / `mk-line` / `mk-tint` | alternating section bands / hairlines / icon tiles |
-| `rounded-mk-card` / `rounded-mk-frame` | cards / product frames |
-| `shadow-mk-card` / `shadow-mk-frame` | the only two elevations |
-
-Utilities: `.mk-haze` (hero light, CSS only), `.mk-fade-b` (product frame fades into the page).
-Primitives: `components/public/landing/ui.tsx` (`BTN_PRIMARY`, `BTN_SECONDARY`, `CARD`, `MkSection`, `MkHeading`, `StepNumber`).
-Template: `components/public/landing/landing-page.tsx`.
-
-Rules:
-1. **Claims follow capabilities.** Pages read `getPublicCapabilities()` (`server/public/capabilities.ts`): AI, export, free preview, checkout and source names are shown only when live. Copy that depends on one comes in pairs (`subheadline` / `subheadlineData`, FAQ `a` / `aData`).
-2. Product visuals use the real components (`ResultsTable`) with labelled rows from `landing/demo-data.ts` (`.example` domains, masked phones) and always show `ExampleBadge`.
-3. Every primary CTA opens `/start` (industry pages: `/start?industry=…`). There is no second builder.
-4. No letter-spacing on Arabic text; Arabic headings need line-height ≥ 1.2.
-5. Packages are highlighted only by a computed fact (fits the visitor's campaign, or per-company saving) — never "most popular".
+The legacy shim is gone (WP7): `mk-*`, `cta`, `mint`, `brand-*`, `gw-*` colour names, `theme-dark` / `theme-light`, the button variants `navy` / `accent` / `soft` and the badge `variant` prop no longer exist. Using one produces no style, and `tests/unit/design-system.test.tsx` fails if the shim comes back. `_legacy/` is an uncompiled archive and still mentions them.

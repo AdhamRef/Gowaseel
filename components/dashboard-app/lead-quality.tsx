@@ -29,17 +29,17 @@ export function QualityCell({ q, locale = "ar" }: { q: ResultQuality | undefined
   return (
     <span dir={t.dir} className="flex min-w-0 items-center gap-1.5" title={why || a.label}>
       <StatusPill label={a.label} tone={a.tone} dot />
-      {q.tier === "LOWER_CONFIDENCE" ? <span className="shrink-0 text-[0.6875rem] text-muted-foreground">{t.tier.LOWER_CONFIDENCE}</span> : null}
+      {q.tier === "LOWER_CONFIDENCE" ? <span className="shrink-0 text-xs text-muted-foreground">{t.tier.LOWER_CONFIDENCE}</span> : null}
     </span>
   )
 }
 
 function Group({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
-    <div className="mt-3 rounded-lg border border-border bg-muted p-3">
+    <div className="mt-3 rounded-lg border border-border bg-canvas p-3">
       <p className="text-xs font-semibold text-foreground">{title}</p>
-      <p className="text-[0.6875rem] text-muted-foreground">{note}</p>
-      <dl className="mt-2 space-y-1.5 text-[0.8125rem]">{children}</dl>
+      <p className="text-xs text-muted-foreground">{note}</p>
+      <dl className="mt-2 space-y-1.5 text-sm">{children}</dl>
     </div>
   )
 }
@@ -57,10 +57,10 @@ function Score({ value }: { value: number; locale?: Locale }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)))
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className="h-1.5 w-12 overflow-hidden rounded-full bg-white/[0.08]">
-        <span className="block h-full rounded-full bg-link/80" style={{ width: `${pct}%` }} />
+      <span aria-hidden className="h-1.5 w-12 overflow-hidden rounded-full bg-muted">
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
       </span>
-      <span className="text-xs tabular-nums">{fmtNum(pct)}/100</span>
+      <span className="num text-xs">{fmtNum(pct)}/100</span>
     </span>
   )
 }
@@ -85,20 +85,20 @@ export function QualitySection({ q, locale = "ar" }: { q: ResultQuality | undefi
   const c = q?.checks
   return (
     <section dir={t.dir} lang={locale} className="border-b border-border py-3" aria-label={u.sectionTitle}>
-      <h3 className="text-xs font-semibold text-foreground">{u.sectionTitle}</h3>
+      <h3 className="text-sm font-semibold text-foreground">{u.sectionTitle}</h3>
       {!q?.activity ? (
         <p className="mt-1.5 text-xs text-muted-foreground">{u.legacy}</p>
       ) : (
         <>
-          {q.tier === "LOWER_CONFIDENCE" ? <p className="mt-1.5 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-200">{u.lowerTierHint}</p> : null}
+          {q.tier === "LOWER_CONFIDENCE" ? <p className="mt-1.5 rounded-md bg-warning-soft px-2.5 py-1.5 text-meta text-warning-ink">{u.lowerTierHint}</p> : null}
 
           <Group title={u.providerFacts} note={u.providerNote}>
             <Item label={u.status}>
               {t.operatingStatus[(p?.operatingStatus ?? q.operatingStatus) as keyof QualityDict["operatingStatus"]] ?? t.operatingStatus.unknown}
               {p?.operatingStatusAt ? <span className="text-xs text-muted-foreground">{when(p.operatingStatusAt)}</span> : null}
             </Item>
-            <Item label={u.rating}>{p?.rating != null ? <span className="tabular-nums">{fmtNum(p.rating)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
-            <Item label={u.reviewCount}>{p?.reviewCount != null ? <span className="tabular-nums">{fmtNum(p.reviewCount)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
+            <Item label={u.rating}>{p?.rating != null ? <span className="num">{fmtNum(p.rating)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
+            <Item label={u.reviewCount}>{p?.reviewCount != null ? <span className="num">{fmtNum(p.reviewCount)}</span> : <span className="text-xs text-muted-foreground">{u.notProvided}</span>}</Item>
             {q.lastFetchedAt ? <Item label={u.lastFetched}>{fmtDate(q.lastFetchedAt, locale)}</Item> : null}
           </Group>
 

@@ -7,7 +7,7 @@ import { Check, RotateCcw, Star, X } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate } from "@/lib/client/format"
 import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill, type Tone } from "@/components/kit"
-import { SegmentedTabs } from "@/components/kit/tabs"
+import { AdminTabs } from "@/components/admin-app/admin-tabs"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage, useBusy } from "@/components/admin-app/shared"
@@ -40,10 +40,10 @@ function ReviewItem({ r, busy, onSet }: { r: Review; busy: boolean; onSet: (r: R
   const [transcript, setTranscript] = useState(r.transcript ?? "")
   const needsTranscript = !!r.audioUrl && !transcript.trim()
   return (
-    <li className="space-y-3 px-4 py-4">
-      <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
+    <li className="space-y-3 px-5 py-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusPill label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
-        <span className="flex items-center gap-0.5 text-amber-400" aria-label={`${r.rating} من 5`}>
+        <span className="flex items-center gap-0.5 text-warning-ink" aria-label={`${r.rating} من 5`}>
           {Array.from({ length: 5 }, (_, i) => (
             <Star key={i} className={i < r.rating ? "h-3.5 w-3.5 fill-current" : "h-3.5 w-3.5 opacity-30"} aria-hidden />
           ))}
@@ -58,7 +58,7 @@ function ReviewItem({ r, busy, onSet }: { r: Review; busy: boolean; onSet: (r: R
             {r.name}
             {r.title || r.company ? <span className="text-muted-foreground"> · {[r.title, r.company].filter(Boolean).join(" · ")}</span> : null}
           </p>
-          <p className="mt-1 whitespace-pre-wrap text-[0.875rem] leading-7 text-foreground">«{r.quote}»</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-foreground">«{r.quote}»</p>
         </div>
       </div>
       {r.audioUrl ? (
@@ -116,25 +116,21 @@ export default function AdminReviewsPage() {
     <Page>
       <PageHeader
         title="تقييمات العملاء"
-        icon={<Star />}
-        hue="amber"
         description="العملاء اللي دفعوا واستلموا حملة يقدروا يكتبوا رأيهم. مفيش حاجة بتظهر على الموقع غير اللي العميل وافق على نشره وإنت نشرته."
+      />
+      <AdminTabs
+        label="حالة التقييم"
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: "PENDING", label: "مستني مراجعة" },
+          { value: "APPROVED", label: "منشور" },
+          { value: "REJECTED", label: "مرفوض" },
+          { value: "PRIVATE", label: "خاص" },
+        ]}
       />
       <Panel
         title="التقييمات"
-        actions={
-          <SegmentedTabs
-            label="حالة التقييم"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: "PENDING", label: "مستني مراجعة" },
-              { value: "APPROVED", label: "منشور" },
-              { value: "REJECTED", label: "مرفوض" },
-              { value: "PRIVATE", label: "خاص" },
-            ]}
-          />
-        }
         padded={!list.data || !!list.error}
       >
         {list.error ? (

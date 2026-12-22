@@ -58,10 +58,13 @@ test("analytics consent → landing view, CTA click and onboarding events (sanit
   await page.evaluate(() => localStorage.clear())
   await page.goto("/start")
   await expect.poll(() => sent.filter((e) => e.name === "onboarding_started").length).toBe(1)
+  await page.getByRole("button", { name: /مطاعم/ }).first().click()
+  await page.locator("#gov").click()
+  await page.getByRole("option", { name: "الجيزة" }).first().click()
+  await page.getByRole("button", { name: /الخطوة اللي بعدها/ }).click()
   await page.getByRole("radio", { name: "وكالة تسويق" }).click()
   await page.locator("#offer").fill("إدارة سوشيال ميديا للمطاعم")
-  await page.getByRole("button", { name: /مطاعم/ }).first().click()
-  await page.getByRole("button", { name: /الخطوة اللي بعدها/ }).click()
+  await page.getByRole("button", { name: /جهّز خطتي/ }).click()
   // No brief text in analytics: only the industry label and the category key.
   await expect.poll(() => sent.find((e) => e.name === "business_details_completed")?.props).toEqual({ industry: "وكالة تسويق", category: "restaurants" })
   expect(JSON.stringify(sent)).not.toMatch(/@|\d{7,}/)
@@ -74,18 +77,18 @@ test("A/B assignment: one sticky arm per experiment, hero renders the assigned a
   await context.addCookies([{ name: "gw_consent", value: "a0m0", url: "http://localhost:3000" }])
   await page.goto("/")
   const exp = (await context.cookies()).find((c) => c.name === "gw_exp")?.value ?? ""
-  expect(decodeURIComponent(exp)).toMatch(/^heroV3:[AB]\|ctaV3:[AB]/)
-  const hero = decodeURIComponent(exp).match(/heroV3:([AB])/)![1]
-  const headline = hero === "A" ? "لاقي عملاء جداد لشغلك" : "حدد مين عميلك"
+  expect(decodeURIComponent(exp)).toMatch(/^heroV4:[AC]$/)
+  const hero = decodeURIComponent(exp).match(/heroV4:([AC])/)![1]
+  const headline = hero === "A" ? "عملاء جداد لشغلك" : "بطّل تدوّر على عملاء"
   await expect(page.locator("#hero-title")).toContainText(headline)
   await page.reload()
   expect((await context.cookies()).find((c) => c.name === "gw_exp")?.value).toBe(exp)
 
   // Forced arm (e.g. from a shared link cookie) is respected.
-  await context.addCookies([{ name: "gw_exp", value: "heroV3:B|ctaV3:B", url: "http://localhost:3000" }])
+  await context.addCookies([{ name: "gw_exp", value: "heroV4:C", url: "http://localhost:3000" }])
   await page.goto("/")
-  await expect(page.locator("#hero-title")).toContainText("حدد مين عميلك")
-  await expect(page.locator("[data-cta=hero]")).toContainText("ابدأ ببلاش دلوقتي")
+  await expect(page.locator("#hero-title")).toContainText("بطّل تدوّر على عملاء")
+  await expect(page.locator("[data-cta=hero]")).toContainText("جهّز قايمة عملائي")
 })
 
 test("footer «إعدادات الكوكيز» reopens the choices", async ({ page, context }) => {

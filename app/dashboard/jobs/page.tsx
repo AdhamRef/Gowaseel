@@ -4,11 +4,13 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import useSWR from "swr"
-import { Building2, Plus, Table2, UserSearch } from "lucide-react"
+import { ChevronLeft, Plus, Table2 } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { EMPTY } from "@/content/copy"
-import { formatDate, formatNumber, JOB_STATUS } from "@/lib/client/format"
-import { Callout, EmptyState, ErrorState, HueDot, LoadingRows, Page, PageHeader, Panel, StatusPill, focusRing } from "@/components/kit"
+import { formatDate, formatNumber } from "@/lib/client/format"
+import { Callout, DataTable, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, ProgressBar, focusRing } from "@/components/kit"
+import { JobStatusBadge } from "@/components/kit/status-badge"
+import type { JobStatus } from "@/components/kit/status"
 import { SegmentedTabs } from "@/components/kit/tabs"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -18,17 +20,35 @@ type StatusFilter = "ALL" | "RUNNING" | "COMPLETED" | "PARTIAL" | "FAILED" | "CA
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "ALL", label: "الكل" },
-  { value: "RUNNING", label: "شغال" },
-  { value: "COMPLETED", label: "اكتمل" },
-  { value: "PARTIAL", label: "جزئي" },
-  { value: "FAILED", label: "فشل" },
-  { value: "CANCELLED", label: "اتلغى" },
+  { value: "RUNNING", label: "شغالة" },
+  { value: "COMPLETED", label: "خلصت" },
+  { value: "PARTIAL", label: "جزئيًا" },
+  { value: "FAILED", label: "وقفت" },
+  { value: "CANCELLED", label: "اتلغت" },
 ]
 
 const isActive = (s: string) => s === "QUEUED" || s === "RUNNING"
 
-/** Every search is a table. This is the "file browser" for them. */
-export default function TablesPage() {
+function jobTitle(j: JobListItem) {
+  const d = describeFilters(j.filters)
+  return { title: j.campaignName || `${d.what} في ${d.where}`, sub: [j.campaignName ? `${d.what} · ${d.where}` : null, j.productMode === "AI_PROSPECTING" ? "برسايل" : null, j.mode === "PREVIEW" ? "معاينة ببلاش" : null, j.isDemo ? "تجريبي" : null].filter(Boolean).join(" · ") }
+}
+
+function Delivered({ j }: { j: JobListItem }) {
+  return (
+    <div className="min-w-[8rem]">
+      <p className="num text-sm text-foreground">
+        <span className="font-semibold">{formatNumber(j.fulfilledCount)}</span> <span className="text-muted-foreground">/ {formatNumber(j.requestedCount)}</span>
+      </p>
+      <div className="mt-1.5 w-28">
+        <ProgressBar value={j.fulfilledCount} max={Math.max(1, j.requestedCount)} label="العملاء اللي وصلوك" tone={isActive(j.status) ? "brand" : "emerald"} />
+      </div>
+    </div>
+  )
+}
+
+/** Every campaign is a client list. This is the index of them. */
+export default function CampaignsPage() {
   const router = useRouter()
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState<StatusFilter>("ALL")
@@ -44,9 +64,7 @@ export default function TablesPage() {
     <Page>
       <PageHeader
         title="الحملات"
-        icon={<Table2 />}
-        hue="blue"
-        description="افتح أي حملة عشان تشوف الشركات وبيانات التواصل ورسايل البداية، تحفظ العملاء، أو تصدّر."
+        description="كل حملة قايمة عملاء: افتحها تكلّم العملاء، تعلّم اللي كلّمته، أو تنزّلها Excel."
         actions={
           <Button asChild>
             <Link href="/dashboard/campaigns/new">
@@ -58,111 +76,103 @@ export default function TablesPage() {
 
       {hasDemo ? (
         <Callout tone="demo" title="وضع تجريبي">
-          بعض الحملات دي بيانات تجريبية — أسماء وأرقام وهمية للتجربة فقط ومش بتخصم من رصيدك.
+          بعض الحملات دي بيانات تجريبية — أسماء وأرقام وهمية للتجربة بس ومش بتخصم من رصيدك.
         </Callout>
       ) : null}
 
+      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <SegmentedTabs
+          label="فلترة بالحالة"
+          value={status}
+          onChange={(v) => {
+            setStatus(v)
+            setPage(1)
+          }}
+          options={FILTERS}
+        />
+      </div>
+
       <Panel
-        padded={false}
-        title={<span className="flex items-center gap-2">كل الحملات {data ? <span className="text-xs font-normal text-muted-foreground tabular-nums">{formatNumber(data.total)}</span> : null}</span>}
-        actions={
-          <SegmentedTabs
-            label="فلترة بالحالة"
-            value={status}
-            onChange={(v) => {
-              setStatus(v)
-              setPage(1)
-            }}
-            options={FILTERS}
-          />
+        title={
+          <span className="flex items-center gap-2">
+            كل الحملات {data ? <span className="num text-meta font-normal text-muted-foreground">{formatNumber(data.total)}</span> : null}
+          </span>
         }
+        className="max-md:border-0 max-md:bg-transparent max-md:shadow-none [&>div:first-child]:max-md:hidden [&>div:last-child]:max-md:p-0"
       >
         {error ? (
-          <div className="p-4">
-            <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
-          </div>
+          <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
         ) : isLoading || !data ? (
-          <div className="p-4">
-            <LoadingRows rows={5} />
-          </div>
+          <LoadingRows rows={5} />
         ) : data.items.length === 0 ? (
           <EmptyState
             icon={<Table2 />}
-            title={status !== "ALL" ? "مفيش حملات بالحالة دي" : "لسه معملتش أي حملة"}
+            preview={status === "ALL" ? true : undefined}
+            title={status !== "ALL" ? "مفيش حملات بالحالة دي" : EMPTY.campaigns.title}
             description={status !== "ALL" ? "جرّب «الكل» عشان تشوف كل حملاتك." : EMPTY.campaigns.body}
             action={
               status !== "ALL" ? (
-                <Button variant="outline" onClick={() => setStatus("ALL")}>
-                  عرض الكل
+                <Button variant="outline" size="lg" onClick={() => setStatus("ALL")}>
+                  اعرض الكل
                 </Button>
               ) : (
-                <Button asChild>
-                  <Link href="/dashboard/campaigns/new">حملة جديدة</Link>
+                <Button asChild size="lg">
+                  <Link href="/dashboard/campaigns/new">{EMPTY.campaigns.cta}</Link>
                 </Button>
               )
             }
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[45rem] border-separate border-spacing-0 text-[0.8125rem]">
-                <caption className="sr-only">قائمة الحملات</caption>
-                <thead>
-                  <tr className="[&>th]:h-9 [&>th]:border-b [&>th]:border-border [&>th]:bg-muted [&>th]:px-3 [&>th]:text-start [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
-                    <th scope="col" className="!pr-4">
-                      الاسم
-                    </th>
-                    <th scope="col">الشركات</th>
-                    <th scope="col">الكريدت</th>
-                    <th scope="col">الحالة</th>
-                    <th scope="col" className="!pl-4">
-                      اتعمل
-                    </th>
+            <DataTable
+              caption="قايمة الحملات"
+              head={["الحملة", "العملاء", "اتخصم من رصيدك", "الحالة", "اتعملت"]}
+              rows={data.items}
+              renderCard={(j) => {
+                const t = jobTitle(j)
+                return (
+                  <Link href={jobHref(j)} className={cn("block rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-border-strong", focusRing)}>
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-base font-semibold text-foreground">{t.title}</p>
+                        <p className="mt-0.5 truncate text-meta text-muted-foreground">{t.sub}</p>
+                      </div>
+                      <JobStatusBadge status={j.status as JobStatus} />
+                    </div>
+                    <div className="mt-3 flex items-end justify-between gap-3">
+                      <Delivered j={j} />
+                      <span className="flex items-center gap-1 text-meta text-muted-foreground">
+                        {formatDate(j.createdAt, false)} <ChevronLeft className="size-4" aria-hidden />
+                      </span>
+                    </div>
+                  </Link>
+                )
+              }}
+            >
+              {data.items.map((j) => {
+                const t = jobTitle(j)
+                const href = jobHref(j)
+                return (
+                  <tr key={j.id} className="cursor-pointer" onClick={() => router.push(href)}>
+                    <td>
+                      <Link href={href} onClick={(e) => e.stopPropagation()} className={cn("block min-w-0 rounded-sm", focusRing)}>
+                        <span className="block truncate font-semibold text-foreground hover:underline">{t.title}</span>
+                        <span className="block truncate text-meta text-muted-foreground">{t.sub}</span>
+                      </Link>
+                    </td>
+                    <td>
+                      <Delivered j={j} />
+                    </td>
+                    <td className="num text-foreground">{j.mode === "PREVIEW" ? <span className="text-muted-foreground">ببلاش</span> : formatNumber(j.actualCharged)}</td>
+                    <td>
+                      <JobStatusBadge status={j.status as JobStatus} />
+                    </td>
+                    <td className="whitespace-nowrap text-meta text-muted-foreground">{formatDate(j.createdAt, false)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.items.map((j) => {
-                    const d = describeFilters(j.filters)
-                    const st = JOB_STATUS[j.status] ?? { label: j.status, tone: "neutral" as const }
-                    const href = jobHref(j)
-                    const pct = j.requestedCount ? Math.min(100, Math.round((j.fulfilledCount / j.requestedCount) * 100)) : 0
-                    return (
-                      <tr key={j.id} className="group cursor-pointer [&>td]:border-b [&>td]:border-border [&>td]:px-3 [&>td]:py-2.5 [&>td]:align-middle hover:[&>td]:bg-muted last:[&>td]:border-b-0" onClick={() => router.push(href)}>
-                        <td className="!pr-4">
-                          <Link href={href} onClick={(e) => e.stopPropagation()} className={cn("flex min-w-0 items-center gap-3 rounded-sm", focusRing)}>
-                            <HueDot hue={j.intent === "BUSINESS" ? "blue" : "violet"} icon={j.intent === "BUSINESS" ? <Building2 /> : <UserSearch />} />
-                            <span className="min-w-0">
-                              <span className="block truncate font-medium text-foreground group-hover:underline">{d.what}</span>
-                              <span className="block truncate text-xs text-muted-foreground">
-                                {d.where}
-                                {j.mode === "PREVIEW" ? " · معاينة" : ""}
-                                {j.isDemo ? " · تجريبي" : ""}
-                              </span>
-                            </span>
-                          </Link>
-                        </td>
-                        <td>
-                          <span className="block tabular-nums text-foreground">
-                            {formatNumber(j.fulfilledCount)} <span className="text-muted-foreground">/ {formatNumber(j.requestedCount)}</span>
-                          </span>
-                          <span aria-hidden className="mt-1 block h-1 w-20 overflow-hidden rounded-full bg-white/[0.08]">
-                            <span className={cn("block h-full rounded-full", isActive(j.status) ? "bg-focus" : "bg-foreground/60")} style={{ width: `${pct}%` }} />
-                          </span>
-                        </td>
-                        <td className="tabular-nums text-foreground">{j.mode === "PREVIEW" ? <span className="text-muted-foreground">مجاني</span> : formatNumber(j.actualCharged)}</td>
-                        <td>
-                          <StatusPill label={st.label} tone={st.tone} dot />
-                        </td>
-                        <td className="!pl-4 whitespace-nowrap text-xs text-muted-foreground">{formatDate(j.createdAt, false)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div className="px-4 pb-3">
-              <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
-            </div>
+                )
+              })}
+            </DataTable>
+            <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
           </>
         )}
       </Panel>

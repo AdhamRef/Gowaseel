@@ -78,10 +78,12 @@ export interface PublicPlan {
   campaignId: string | null
   /** Paid, but the campaign didn't start: the customer can start it (no detail of why). */
   needsLaunch: boolean
+  /** Phase 1: the package the customer picked for this plan (null = none yet). Pre-select it at checkout. */
+  packageKey: string | null
 }
 
 export function toPublicPlan(
-  plan: Pick<AudiencePlan, "id" | "status" | "inputs" | "presentation" | "generatedAt"> & Partial<Pick<AudiencePlan, "searchJobId" | "launchError">>,
+  plan: Pick<AudiencePlan, "id" | "status" | "inputs" | "presentation" | "generatedAt"> & Partial<Pick<AudiencePlan, "searchJobId" | "launchError" | "packageKey">>,
   opts: { canRegenerate: boolean },
 ): PublicPlan {
   const p = planPresentationSchema.safeParse(plan.presentation)
@@ -97,5 +99,6 @@ export function toPublicPlan(
     canRegenerate: opts.canRegenerate,
     campaignId: plan.searchJobId ?? null,
     needsLaunch: plan.status === "PAID" && !plan.searchJobId,
+    packageKey: plan.packageKey ?? null,
   }
 }

@@ -49,11 +49,26 @@ afterEach(() => {
 })
 
 describe("browser events (/api/events)", () => {
-  it("nothing is stored without analytics consent; with consent only client events, sanitized", async () => {
+  it("without analytics consent only essential funnel steps are counted, with no identifiers; with consent only client events, sanitized", async () => {
     const { POST } = await import("@/app/api/events/route")
-    const body = { anonymousId: ANON, events: [{ name: "landing_page_view", path: "/", props: { placement: "home" } }] }
-    expect(await (await POST(req("/api/events", body), ctx)).json()).toMatchObject({ accepted: 0, reason: "no_consent" })
-    expect(await prisma.analyticsEvent.count()).toBe(0)
+    session.current = { user: { id: (await createUser()).id } }
+    const body = {
+      anonymousId: ANON, sessionId: "sess1234567890",
+      events: [
+        { name: "landing_page_view", path: "/", props: { placement: "home", phone: "01012345678" } },
+        { name: "faq_opened", path: "/", props: { label: "refund" } },
+        { name: "payment_approved", props: { amountMinor: 1 } },
+      ],
+    }
+    expect(await (await POST(req("/api/events", body, { gw_attr: ATTR, gw_exp: "heroV4:C" }), ctx)).json()).toMatchObject({ accepted: 1, reason: "essential_only" })
+    const anon = await prisma.analyticsEvent.findMany()
+    expect(anon).toHaveLength(1)
+    expect(anon[0]).toMatchObject({ name: "landing_page_view", source: "client", userId: null, anonymousId: null, sessionId: null, props: { placement: "home" } })
+    expect(anon[0].utm ?? null).toBeNull()
+    expect(anon[0].variants ?? null).toBeNull()
+    expect(await (await POST(req("/api/events", { events: [{ name: "faq_opened" }] }), ctx)).json()).toMatchObject({ accepted: 0, reason: "no_consent" })
+    await prisma.analyticsEvent.deleteMany({})
+    session.current = null
 
     const res = await POST(
       req("/api/events", {
@@ -64,13 +79,13 @@ describe("browser events (/api/events)", () => {
           { name: "made_up", props: {} },
           { name: "campaign_configured", props: { label: "اتصل 01012345678", category: "restaurants" } },
         ],
-      }, { gw_consent: "a1m0", gw_attr: ATTR, gw_exp: "heroV3:B|ctaV3:A" }),
+      }, { gw_consent: "a1m0", gw_attr: ATTR, gw_exp: "heroV4:C|color:A" }),
       ctx,
     )
     expect(await res.json()).toMatchObject({ accepted: 2 })
     const stored = await prisma.analyticsEvent.findMany({ orderBy: { createdAt: "asc" } })
     expect(stored.map((e) => e.name)).toEqual(["landing_page_view", "campaign_configured"])
-    expect(stored[0]).toMatchObject({ source: "client", anonymousId: ANON, props: { placement: "industry", industry: "marketing-agencies" }, utm: { source: "facebook", campaign: "agencies" }, variants: { heroV3: "B", ctaV3: "A" } })
+    expect(stored[0]).toMatchObject({ source: "client", anonymousId: ANON, props: { placement: "industry", industry: "marketing-agencies" }, utm: { source: "facebook", campaign: "agencies" }, variants: { heroV4: "C" } })
     expect(stored[1].props).toEqual({ category: "restaurants" })
     expect(JSON.stringify(stored)).not.toMatch(/x@y\.com|01012345678/)
   })
@@ -81,17 +96,22 @@ describe("registration: attribution + identity stitching", () => {
     await recordEvent({ name: "landing_page_view", source: "client", anonymousId: ANON })
     await recordEvent({ name: "preview_viewed", source: "client", anonymousId: ANON })
     const signup = await import("@/app/api/auth/signup/route")
-    const cookies = { gw_consent: "a1m1", gw_aid: ANON, gw_attr: ATTR, gw_exp: "heroV3:A|ctaV3:B" }
+    const cookies = { gw_consent: "a1m1", gw_aid: ANON, gw_attr: ATTR, gw_exp: "heroV4:A|color:B" }
     const res = await signup.POST(req("/api/auth/signup", { name: "سارة", email: "track@test.local", password: "password123", acceptTerms: true }, cookies), ctx)
     expect(res.status).toBe(200)
     const user = await prisma.user.findUniqueOrThrow({ where: { email: "track@test.local" } })
-    expect(user.attribution).toMatchObject({ utm: { source: "facebook" }, variants: { heroV3: "A", ctaV3: "B" }, first: { landing: "/for/marketing-agencies" } })
+    expect(user.attribution).toMatchObject({ utm: { source: "facebook" }, variants: { heroV4: "A" }, first: { landing: "/for/marketing-agencies" } })
     expect(JSON.stringify(user.attribution)).not.toContain("consent")
     const reg = await events("registration_completed")
     expect(reg).toHaveLength(1)
     expect(reg[0]).toMatchObject({ userId: user.id, source: "server", props: { method: "email" }, utm: { source: "facebook" } })
     // Anonymous pre-signup events now belong to the user.
     expect(await prisma.analyticsEvent.count({ where: { anonymousId: ANON, userId: user.id } })).toBe(3)
+    // Phase 1: marketing consent → Meta CompleteRegistration via CAPI, with the id the browser Pixel uses.
+    expect(metaFetch).toHaveBeenCalledTimes(1)
+    const payload = JSON.parse(String((metaFetch.mock.calls[0] as unknown as [string, RequestInit])[1].body))
+    expect(payload.data[0]).toMatchObject({ event_name: "CompleteRegistration", event_id: `registration_${user.id}`, user_data: { em: [hashEmail("track@test.local")] } })
+    expect(JSON.stringify(payload)).not.toContain("track@test.local")
   })
 })
 
@@ -100,7 +120,7 @@ describe("payments: exactly once, purchase only on approval", () => {
     const admin = await createUser({ role: "ADMIN" })
     await enableVodafoneCash(admin.id)
     const u = await createUser({ email: "buyer@test.local" })
-    const rc = requestContext((n) => ({ gw_consent: "a1m1", gw_attr: ATTR, gw_exp: "heroV3:B|ctaV3:B", _fbp: "fb.1.1700000000000.42" } as Record<string, string>)[n])
+    const rc = requestContext((n) => ({ gw_consent: "a1m1", gw_attr: ATTR, gw_exp: "heroV4:C|color:B", _fbp: "fb.1.1700000000000.42" } as Record<string, string>)[n])
     const k = key()
     const order = await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, k, { attribution: rc.attribution })
     await createCheckout(u.id, { kind: "CREDITS", packageKey: "basic" }, k, { attribution: rc.attribution }) // idempotent replay
@@ -116,7 +136,7 @@ describe("payments: exactly once, purchase only on approval", () => {
     await expect(approveOrder({ id: admin.id, role: "ADMIN" }, order.id, { verifiedAmountMinor: 39900, checklist: CHECK })).rejects.toMatchObject({ code: "ALREADY_PROCESSED" })
     const approved = await events("payment_approved", u.id)
     expect(approved).toHaveLength(1)
-    expect(approved[0]).toMatchObject({ source: "server", dedupeKey: `payment_approved:${order.id}`, props: { orderId: order.id, amountMinor: 39900, currency: "EGP", packageKey: "basic" }, utm: { source: "facebook" }, variants: { heroV3: "B", ctaV3: "B" } })
+    expect(approved[0]).toMatchObject({ source: "server", dedupeKey: `payment_approved:${order.id}`, props: { orderId: order.id, amountMinor: 39900, currency: "EGP", packageKey: "basic" }, utm: { source: "facebook" }, variants: { heroV4: "C" } })
     expect(await events("repeat_purchase_completed", u.id)).toHaveLength(0)
 
     expect(metaFetch).toHaveBeenCalledTimes(1)
@@ -171,13 +191,13 @@ describe("admin funnel report reconciles with raw events", () => {
     const direct = { source: "direct", medium: null, campaign: null }
     // 4 visitors land (3 from facebook), 3 start, 2 configure+preview; 2 register; 2 start paying; 2 approved (1 repeat).
     for (const [i, a] of ["v1", "v2", "v3", "v4"].entries()) {
-      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { heroV3: i % 2 ? "B" : "A", ctaV3: "A" } })
-      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { heroV3: i % 2 ? "B" : "A", ctaV3: "A" } }) // revisit
+      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { heroV4: i % 2 ? "C" : "A" } })
+      await recordEvent({ name: "landing_page_view", source: "client", anonymousId: `anon-${a}-xxxx`, utm: i < 3 ? fb : direct, variants: { heroV4: i % 2 ? "C" : "A" } }) // revisit
     }
-    for (const a of ["v1", "v2", "v3"]) await recordEvent({ name: "onboarding_started", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb, variants: { heroV3: "A", ctaV3: "A" } })
+    for (const a of ["v1", "v2", "v3"]) await recordEvent({ name: "onboarding_started", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb, variants: { heroV4: "A" } })
     for (const a of ["v1", "v2"]) {
       await recordEvent({ name: "campaign_configured", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb })
-      await recordEvent({ name: "preview_viewed", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb })
+      await recordEvent({ name: "strategy_viewed", source: "client", anonymousId: `anon-${a}-xxxx`, utm: fb })
     }
     // v1 → users[0], v2 → users[1] (stitched identities)
     await prisma.analyticsEvent.updateMany({ where: { anonymousId: "anon-v1-xxxx" }, data: { userId: users[0].id } })
@@ -203,7 +223,7 @@ describe("admin funnel report reconciles with raw events", () => {
     expect(step("landing_page_view")).toMatchObject({ actors: 4, events: 8 })
     expect(step("onboarding_started")).toMatchObject({ actors: 3, fromPrevious: 0.75, dropOff: 1 })
     expect(r.kpis.landingToOnboarding).toEqual({ from: 4, to: 3, rate: 0.75 })
-    expect(r.kpis.previewToRegistration).toEqual({ from: 2, to: 2, rate: 1 })
+    expect(r.kpis.strategyToRegistration).toEqual({ from: 2, to: 2, rate: 1 })
     expect(r.kpis.paymentToApproved).toEqual({ from: 2, to: 2, rate: 1 })
     expect(r.money).toMatchObject({ revenueMinor: 39900 * 2 + 79900, approvedCustomers: 2, revenuePerCustomerMinor: Math.round((39900 * 2 + 79900) / 2), repeatCustomers: 1, repeatRate: 0.5, adSpendMinor: 100000, costPerApprovedCustomerMinor: 50000 })
 
@@ -211,9 +231,9 @@ describe("admin funnel report reconciles with raw events", () => {
     expect(direct1.steps[0].actors).toBe(1)
     expect(direct1.money.approvedCustomers).toBe(0)
     expect(direct1.money.adSpendMinor).toBe(0)
-    const heroB = await funnelReport({ from, to, experiment: { key: "heroV3", variant: "B" } })
+    const heroB = await funnelReport({ from, to, experiment: { key: "heroV4", variant: "C" } })
     expect(heroB.steps[0].actors).toBe(2)
-    expect(r.byVariant.find((v) => v.experiment === "heroV3" && v.variant === "A")).toMatchObject({ landing: 2, smallSample: true })
+    expect(r.byVariant.find((v) => v.experiment === "heroV4" && v.variant === "A")).toMatchObject({ landing: 2, smallSample: true })
     expect(r.bySource.find((s) => s.source === "facebook")).toMatchObject({ landing: 3, registrations: 2, approvedCustomers: 2, revenueMinor: 39900 * 2 + 79900 })
   })
 })

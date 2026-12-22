@@ -1,9 +1,16 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import Link from "next/link"
-import { Lightbulb, Target, BookOpenCheck, MessageSquareText, AlertTriangle, Building2, Phone, Clock, Info } from "lucide-react"
-import { PublicShell, SplitHero, Section, SectionHeading, CtaLink, CtaBand, FaqSection, NoteBox, BenefitGrid, StepFlow, textLink } from "@/components/public/sections"
-import { ProductPreview } from "@/components/public/product-preview"
-import { HueDot } from "@/components/kit"
+import { Lightbulb, Target, BookOpenCheck, MessageSquareText, Building2, Phone, Clock, Info } from "lucide-react"
+import { PublicShell, SplitHero, Section, SectionHeading, CtaLink, CtaBand, FaqSection, NoteBox, BenefitGrid, StepFlow, Forward, textLink } from "@/components/public/sections"
+import { StatementCard, StatementLine } from "@/components/kit/statement"
+import { ExampleNote } from "@/components/public/landing/ui"
+import { getPublicCapabilities } from "@/server/public/capabilities"
+import { maskRef } from "@/lib/mask"
+
+// The free-preview line depends on live capabilities.
+export const dynamic = "force-dynamic"
+
+export const viewport: Viewport = { themeColor: "#FFFFFF", colorScheme: "light" }
 
 export const metadata: Metadata = {
   title: "جوميكسو للأفراد | اكتشف جهات مناسبة لمهارتك",
@@ -33,10 +40,10 @@ const PATH = [
 const PATH_ICONS = [<Lightbulb key="a" />, <Target key="b" />, <BookOpenCheck key="c" />, <MessageSquareText key="d" />]
 
 const RESULT_FIELDS = [
-  { icon: <Building2 />, hue: "blue" as const, title: "النشاط", body: "اسم النشاط وتصنيفه ومنطقته." },
-  { icon: <Phone />, hue: "amber" as const, title: "وسيلة تواصل", body: "وسيلة تواصل عامة للنشاط لو متاحة (زي تليفون النشاط أو موقعه)." },
-  { icon: <Clock />, hue: "violet" as const, title: "المصدر والحداثة", body: "مصدر البيانات وتاريخ آخر تحديث." },
-  { icon: <Info />, hue: "slate" as const, title: "الناقص بوضوح", body: "توضيح للحقول الناقصة بدل ما نخمّنها." },
+  { icon: <Building2 />, title: "النشاط", body: "اسم النشاط وتصنيفه ومنطقته." },
+  { icon: <Phone />, title: "وسيلة تواصل", body: "وسيلة تواصل عامة للنشاط لو متاحة (زي تليفون النشاط أو موقعه)." },
+  { icon: <Clock />, title: "المصدر وتاريخ الجمع", body: "مصدر البيانات والتاريخ اللي جمعناها فيه." },
+  { icon: <Info />, title: "الناقص بوضوح", body: "توضيح للحقول الناقصة بدل ما نخمّنها." },
 ]
 
 const FAQ_ITEMS = [
@@ -54,32 +61,51 @@ const FAQ_ITEMS = [
   },
 ]
 
-export default function ForIndividualsPage() {
+/** Illustrative lines (generic kinds, masked): what a result looks like. «مثال توضيحي». */
+const SAMPLE = [
+  { name: "عيادة أسنان د. ه••••", sub: "عيادات · المعادي، القاهرة", phone: "015 •••• ••27", channels: ["phone", "website", "maps"] as const },
+  { name: "مكتب هندسي م••••", sub: "مكاتب هندسية · التجمع، القاهرة", phone: "010 •••• ••63", channels: ["phone", "maps"] as const },
+  { name: "مطعم الن••••", sub: "مطاعم · الدقي، الجيزة", phone: "012 •••• ••19", channels: ["phone", "whatsapp", "maps"] as const },
+]
+
+/** For individuals (students, graduates, freelancers): discovery, not a job board. Direction B, one navy band. */
+export default async function ForIndividualsPage() {
+  const caps = await getPublicCapabilities()
   return (
     <PublicShell>
       <SplitHero
         eyebrow="للطلبة والخريجين والفريلانسرز — بدوّر على فرص"
         title={
           <>
-            من مهارتك لجهات تقدر تتواصل معاها <span className="marker">باحترافية</span>
+            من مهارتك لجهات تقدر تتواصل معاها <span className="text-primary">باحترافية</span>
           </>
         }
         lead="جوميكسو بيساعدك تكتشف شركات وجهات في مصر ممكن تكون مناسبة لمهارتك — علشان تبحث عنها وتتواصل معاها بخصوص تدريب أو شغل أو مشروع، بشكل محترم ومدروس."
         actions={
-          <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding">ابدأ مجانًا</CtaLink>
+          <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding" dataCta="individuals-hero">
+            اعمل حسابك ببلاش <Forward className="size-5" />
+          </CtaLink>
         }
         note="مش موقع وظايف — أداة اكتشاف وبحث"
-        visual={<ProductPreview preset="individuals" compact />}
+        visual={
+          <figure className="mx-auto w-full max-w-[30rem]">
+            <StatementCard title="جهات · حسب مهارتك ومنطقتك" meta="كل سطر = جهة واحدة بمصدرها وتاريخ جلبها" reference={maskRef("2610")} className="shadow-lg">
+              {SAMPLE.map((s) => (
+                <StatementLine key={s.name} name={s.name} sub={s.sub} source="بيانات أعمال عامة" date="اتجاب النهارده" channels={[...s.channels]} phone={s.phone} />
+              ))}
+            </StatementCard>
+            <ExampleNote className="mt-3 text-center" />
+          </figure>
+        }
       />
 
-      <Section labelledBy="warn-title" className="py-10 sm:py-14">
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-5 text-amber-100 sm:p-6">
-          <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-amber-300" aria-hidden />
+      <Section labelledBy="warn-title" className="py-10 md:py-12">
+        <div className="rounded-lg border-s-4 border-warning bg-warning-soft px-5 py-4 text-warning-ink">
           <div>
-            <h2 id="warn-title" className="text-[0.9375rem] font-semibold">
+            <h2 id="warn-title" className="font-semibold">
               اكتشاف الشركة مش معناه إن عندها وظيفة فاضية
             </h2>
-            <p className="mt-1 text-sm leading-7">
+            <p className="mt-1 text-body">
               جوميكسو مش موقع وظايف ومش بيعرض إعلانات توظيف. النتائج قائمة بأنشطة تجارية موجودة في منطقة وتصنيف معين — وأي فرصة
               بتيجي من بحثك وتواصلك المهني إنت.
             </p>
@@ -87,13 +113,14 @@ export default function ForIndividualsPage() {
         </div>
       </Section>
 
-      <Section labelledBy="data-title" className="pt-0 sm:pt-0">
+      <Section labelledBy="data-title" className="pt-4 md:pt-6">
         <SectionHeading id="data-title" eyebrow="في كل نتيجة" title="هتلاقي إيه في النتايج؟" />
         <BenefitGrid items={RESULT_FIELDS} cols={4} />
         <div className="mt-6">
           <NoteBox>
-            مش كل نشاط ليه موقع أو إيميل، والتغطية بتختلف من منطقة لمنطقة. الحساب الجديد فيه عدد محدود من المعاينات المجانية ببيانات
-            مخفية جزئيًا، وبعدها بتدفع كريدت على كل سجل مؤهل اتسلّملك.{" "}
+            مش كل نشاط ليه موقع أو إيميل، والتغطية بتختلف من منطقة لمنطقة.{" "}
+            {caps.trial ? `الحساب الجديد فيه معاينة ببلاش لأول ${caps.trialSize} نتيجة ببيانات مخفية جزئيًا، وبعدها ` : ""}
+            مش بيتخصم من رصيدك غير كل نتيجة توصلك.{" "}
             <Link href="/pricing" className={textLink}>
               تفاصيل الأسعار
             </Link>
@@ -101,12 +128,12 @@ export default function ForIndividualsPage() {
         </div>
       </Section>
 
-      <Section labelledBy="path-title" tone="cream" texture="dots">
+      <Section labelledBy="path-title" tone="cream">
         <SectionHeading id="path-title" eyebrow="إزاي بيشتغل" title="الطريق خطوة بخطوة" lead="المنصة بتساعدك في خطوة الاكتشاف. الباقي محتاج تفكير وشغل منك — وده اللي بيفرّق." />
         <StepFlow
           steps={PATH.map((p, i) => ({
             ...p,
-            icon: <HueDot hue={(["amber", "blue", "violet", "emerald"] as const)[i]} icon={PATH_ICONS[i]} />,
+            icon: PATH_ICONS[i],
           }))}
         />
       </Section>
@@ -125,9 +152,9 @@ export default function ForIndividualsPage() {
         }
       />
 
-      <CtaBand id="ind-cta" title="ابدأ من مهارتك النهارده" lead="اعمل حساب مجاني وجرّب المعاينات، وشوف الجهات اللي ممكن تناسبك.">
-        <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding" className="shadow-[0_12px_32px_-12px_rgba(59,103,214,0.85)]">
-          ابدأ بحساب مجاني
+      <CtaBand id="ind-cta" title="ابدأ من مهارتك النهارده" lead={caps.trial ? "اعمل حسابك ببلاش وجرّب المعاينة، وشوف الجهات اللي ممكن تناسبك." : "اعمل حسابك ببلاش، وشوف الجهات اللي ممكن تناسبك."}>
+        <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding" dataCta="individuals-final" className="w-full sm:w-auto">
+          اعمل حسابك ببلاش <Forward className="size-5" />
         </CtaLink>
       </CtaBand>
     </PublicShell>

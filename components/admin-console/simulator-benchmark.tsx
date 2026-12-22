@@ -9,7 +9,7 @@ import { GOVERNORATES } from "@/server/taxonomy/geo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
-import { DataTable } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
 import { cn } from "@/lib/utils"
 import { ELIGIBILITY_LABELS, EstimateTag, Field, NativeSelect, Note, Pill, RIGHTS_STATUS, Section, egp, errMsg, pct, num, useRiskConfirm } from "./shared"
 import type { ProviderConsoleRow } from "./types"
@@ -138,11 +138,11 @@ export function ProviderSimulator() {
       {res ? (
         <div className="mt-5 space-y-3">
           <Note tone="warning">
-            <strong>تقدير:</strong> {res.label}. متوسط سعر الكريدت المستخدم في الهامش: {res.avgPricePerCreditEgp !== null ? egp(res.avgPricePerCreditEgp) : "N/A (مفيش باقات مفعلة)"}.
+            <strong>تقدير:</strong> {res.label}. متوسط سعر العميل المستخدم في الهامش: {res.avgPricePerCreditEgp !== null ? egp(res.avgPricePerCreditEgp) : "لسه مفيش باقات مفعّلة"}.
           </Note>
-          <div className="-mx-4 -mb-4 border-t border-border">
+          <div className="-mx-5 border-t border-border px-5 pt-5 sm:-mx-6 sm:px-6 sm:pt-6">
             <DataTable
-              className="mx-0 mt-0 [&_table]:min-w-[53.75rem]"
+              className="[&_table]:min-w-[53.75rem]"
               caption="نتيجة المحاكاة"
               head={["المصدر", "الأهلية", "الحقوق / التصدير", "الافتراضات", <span key="c" className="block text-end">التكلفة التقديرية</span>, <span key="q" className="block text-end">لكل سجل مؤهل</span>, <span key="m" className="block text-end">الهامش المتوقع</span>]}
             >
@@ -152,12 +152,12 @@ export function ProviderSimulator() {
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
                       {r.name} {r.isDemo ? <Pill tone="warning">تجريبي</Pill> : null}
                     </p>
-                    <p dir="ltr" className="text-right font-mono text-xs text-muted-foreground">
+                    <p dir="ltr" className="text-end num text-xs text-muted-foreground">
                       {r.key}
                     </p>
                   </td>
                   <td className="max-w-56 whitespace-normal text-xs">
-                    {r.eligibility.eligible ? <Pill tone="success">مؤهل</Pill> : <span className="text-rose-300">{r.eligibility.reasons.map((x) => ELIGIBILITY_LABELS[x] ?? x).join("، ")}</span>}
+                    {r.eligibility.eligible ? <Pill tone="success">مؤهل</Pill> : <span className="text-destructive-ink">{r.eligibility.reasons.map((x) => ELIGIBILITY_LABELS[x] ?? x).join("، ")}</span>}
                   </td>
                   <td className="text-xs text-muted-foreground">
                     {RIGHTS_STATUS[r.rightsStatus]?.label ?? r.rightsStatus} · {r.exportable ? "تصدير مسموح" : "تصدير ممنوع"}
@@ -165,12 +165,12 @@ export function ProviderSimulator() {
                   <td className="whitespace-normal text-xs text-muted-foreground">
                     نسبة تأهيل {pct(r.assumptions.qualifiedYield * 100, 0)} ({r.assumptions.yieldSource === "OBSERVED_30D" ? "ملاحظة 30 يوم" : "افتراض 50%"}) · {num(r.assumptions.pages, 0)} صفحة × {num(r.assumptions.rawPerPage, 0)}
                   </td>
-                  <td className="text-end tabular-nums">{egp(r.estimatedCostEgp)}</td>
-                  <td className="text-end tabular-nums">
+                  <td className="text-end num">{egp(r.estimatedCostEgp)}</td>
+                  <td className="text-end num">
                     {egp(r.estimatedCostPerQualifiedEgp)}
                     <p className="text-xs text-muted-foreground">متوقع: {egp(r.expectedCostPerQualifiedEgp)}</p>
                   </td>
-                  <td className={cn("text-end tabular-nums", r.projectedGrossMarginPct !== null && r.projectedGrossMarginPct < 0 && "font-semibold text-rose-300")}>{pct(r.projectedGrossMarginPct)}</td>
+                  <td className={cn("text-end num", r.projectedGrossMarginPct !== null && r.projectedGrossMarginPct < 0 && "font-semibold text-destructive-ink")}>{pct(r.projectedGrossMarginPct)}</td>
                 </tr>
               ))}
             </DataTable>
@@ -238,14 +238,14 @@ export function ProviderBenchmark({ providers, onDone }: { providers: ProviderCo
     <Section
       title={
         <span className="flex items-center gap-2">
-          <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden /> اختبار حي محدود (Benchmark)
+          <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden /> اختبار حقيقي محدود
         </span>
       }
-      description="طلب حقيقي واحد صغير (حد أقصى 20 سجل، مهلة 25 ثانية، من غير retries). بيصرف فلوس فعلًا وبيتسجل كتكلفة BENCHMARK. مش بيخصم من محفظة أي عميل ومش بيحفظ نتائج."
+      description="طلب حقيقي واحد صغير (حد أقصى 20 سجل، مهلة 25 ثانية). بيصرف فلوس فعلًا وبيتسجل في التكاليف كاختبار. مش بيخصم من محفظة أي عميل ومش بيحفظ نتائج."
     >
       {dialog}
       {candidates.length === 0 ? (
-        <p className="text-[0.8125rem] text-muted-foreground">مفيش مصادر متثبتة للاختبار.</p>
+        <p className="text-sm text-muted-foreground">مفيش مصادر متثبتة للاختبار.</p>
       ) : (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
@@ -266,8 +266,8 @@ export function ProviderBenchmark({ providers, onDone }: { providers: ProviderCo
               <Input id="bm-budget" type="number" min={0.01} max={500} step="any" value={f.maxBudgetEgp} onChange={(e) => setF((x) => ({ ...x, maxBudgetEgp: e.target.value }))} />
             </Field>
           </div>
-          <div className="flex flex-col gap-3 rounded-md border border-rose-500/30 bg-rose-500/10 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex items-start gap-2 text-[0.8125rem] text-rose-200">
+          <div className="flex flex-col gap-3 rounded-md border border-destructive/25 bg-destructive-soft p-3 sm:flex-row sm:items-center sm:justify-between">
+            <label className="flex items-start gap-2 text-sm text-destructive-ink">
               <Checkbox checked={ack} onCheckedChange={(c) => setAck(c === true)} className="mt-0.5 bg-card" />
               <span>
                 فاهم إن الاختبار ده بيعمل طلب حقيقي للمورد وممكن يصرف لحد <strong>{egp(Number(f.maxBudgetEgp) || 0)}</strong>، وإنه بيحترم سقوف الصرف اليومية والشهرية.
@@ -279,9 +279,9 @@ export function ProviderBenchmark({ providers, onDone }: { providers: ProviderCo
           </div>
 
           {res ? (
-            <div className="rounded-md border border-border p-3 text-[0.8125rem]">
+            <div className="rounded-md border border-border p-3 text-sm">
               <p className="mb-2 text-xs font-semibold text-foreground">النتيجة (عيّنة صغيرة — مش مقياس نهائي للجودة)</p>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4 [&_dd]:tabular-nums [&_dd]:text-foreground [&_dt]:text-muted-foreground">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4 [&_dd]:num [&_dd]:text-foreground [&_dt]:text-muted-foreground">
                 <dt>خام</dt>
                 <dd>{res.raw}</dd>
                 <dt>فريد</dt>

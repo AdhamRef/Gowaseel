@@ -1,105 +1,86 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { Coins, ShieldCheck, Sparkles } from "lucide-react"
+import { AlertCircle, Coins, FileClock, Info, ShieldCheck } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
-import { HueDot } from "@/components/kit"
+import { AUTH } from "@/content/copy"
 import { cn } from "@/lib/utils"
+import { SavedPlanPanel } from "./draft-summary"
 
 /**
- * Sign-in / sign-up layout (Clay-style): one centred column on navy —
- * logo on top, a single raised card, a quiet link row and a strip of honest
- * trust points underneath. Behind it: a faded blueprint grid + soft pastel glow.
+ * Sign-in / sign-up layout (Direction B «بنكي», WP3): the account-opening form
+ * on the cool canvas. One form column; on desktop a "your saved plan" statement
+ * sits beside it (draft-summary.tsx) so the visitor sees nothing is lost.
+ * Under the form: a key-facts trust strip with the exact MESSAGING facts.
  */
-const TRUST = [
-  { icon: <Sparkles aria-hidden />, hue: "violet" as const, text: "معاينات مجانية قبل ما تدفع" },
-  { icon: <Coins aria-hidden />, hue: "amber" as const, text: "بتدفع على النتايج المؤهلة بس" },
-  { icon: <ShieldCheck aria-hidden />, hue: "emerald" as const, text: "مصادر واضحة واحترام للخصوصية" },
-]
 
-/** Wide screens only: a real Cairo street (Unsplash License, credited) beside the form. Illustrative, no claims. */
-const PANEL = {
-  src: "/landing/photos/cairo-ataba.webp",
-  title: "شركات ومحلات في كل منطقة في مصر.",
-  body: "اختار النشاط والمنطقة، وجوميكسو يجمعلك المتاح منها ببيانات تواصله.",
-  credit: "Photo: Ahmad Safwat / Unsplash — Ataba, Cairo",
+/** The preview half is claimed only while the free trial is on (caps.trial). */
+export function trustPoints(trial: boolean) {
+  return [
+    { icon: <ShieldCheck aria-hidden />, hue: "violet" as const, text: trial ? AUTH.trust.planTrial : AUTH.trust.plan },
+    { icon: <Coins aria-hidden />, hue: "amber" as const, text: AUTH.trust.pay },
+    { icon: <FileClock aria-hidden />, hue: "emerald" as const, text: AUTH.trust.source },
+  ]
 }
 
-function AuthPhotoPanel() {
+export function AuthLayout({ children, trust = true, trial = false, callbackUrl = null }: { children: ReactNode; trust?: boolean; trial?: boolean; callbackUrl?: string | null }) {
   return (
-    <aside aria-hidden className="relative hidden overflow-hidden border-s border-white/[0.06] lg:sticky lg:top-0 lg:block lg:h-dvh">
-      <img src={PANEL.src} alt="" decoding="async" className="gw-kenburns absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#070D1E] via-[#070D1E]/60 to-[#1d3d8f]/30" />
-      <div className="absolute inset-y-0 start-0 w-24 bg-gradient-to-r from-transparent to-[#070D1E]/70" />
-      <div className="absolute inset-x-0 bottom-0 p-10 xl:p-14">
-        <p className="max-w-md text-3xl font-extrabold leading-[1.4] text-white">{PANEL.title}</p>
-        <p className="mt-3 max-w-md text-base leading-7 text-white/80">{PANEL.body}</p>
-        <p dir="ltr" className="mt-8 text-[0.6875rem] text-white/50">
-          {PANEL.credit}
-        </p>
-      </div>
-    </aside>
-  )
-}
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="border-b bg-background">
+        <div className="mx-auto flex h-16 w-full max-w-[64rem] items-center justify-between gap-4 px-4 sm:px-6">
+          <Logo size="sm" />
+          <Link href="/contact?topic=SUPPORT" className="inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground">
+            {AUTH.footer.help}
+          </Link>
+        </div>
+      </header>
 
-export function AuthLayout({ children, trust = true }: { children: ReactNode; trust?: boolean }) {
-  return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-mk-navy">
-      <AuthBackdrop />
-      <main id="main" className="flex flex-1 flex-col items-center px-4 pb-10 pt-10 sm:pt-16">
-        <Logo size="md" />
-        <div className="mt-8 w-full max-w-[25rem]">{children}</div>
-
-        {trust ? (
-          <ul className="mt-10 grid w-full max-w-[25rem] gap-2.5 sm:max-w-[40rem] sm:grid-cols-3 sm:gap-4" aria-label="ليه جوميكسو">
-            {TRUST.map((t) => (
-              <li key={t.text} className="flex items-center gap-2 text-[0.8125rem] leading-5 text-muted-foreground">
-                <HueDot hue={t.hue} icon={t.icon} size="sm" />
-                {t.text}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+      <main id="main" className="flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
+        <div className="mx-auto grid w-full max-w-[64rem] grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="mx-auto w-full min-w-0 max-w-[30rem]">
+            {children}
+            {trust ? <TrustStrip trial={trial} /> : null}
+          </div>
+          <aside className="hidden lg:sticky lg:top-10 lg:block" aria-label={AUTH.panel.title}>
+            <SavedPlanPanel callbackUrl={callbackUrl} />
+          </aside>
+        </div>
       </main>
 
-      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-6 text-xs text-muted-foreground">
-        <span>© جوميكسو</span>
-        <Link href="/" className="hover:text-foreground">الموقع الرئيسي</Link>
-        <Link href="/terms" className="hover:text-foreground">الشروط</Link>
-        <Link href="/privacy" className="hover:text-foreground">الخصوصية</Link>
-        <Link href="/contact?topic=SUPPORT" className="hover:text-foreground">المساعدة</Link>
+      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-1 gap-y-1 px-4 pb-6 text-meta text-muted-foreground">
+        <span className="px-2">© جوميكسو</span>
+        <Link href="/" className="inline-flex h-11 items-center px-2 hover:text-foreground">{AUTH.footer.home}</Link>
+        <Link href="/terms" className="inline-flex h-11 items-center px-2 hover:text-foreground">{AUTH.footer.terms}</Link>
+        <Link href="/privacy" className="inline-flex h-11 items-center px-2 hover:text-foreground">{AUTH.footer.privacy}</Link>
       </footer>
     </div>
-    <AuthPhotoPanel />
-    </div>
   )
 }
 
-/** Decorative backdrop for auth/onboarding screens (parent: relative + isolate). */
-export function AuthBackdrop() {
+/** Key-facts strip (bank «key facts» box): one bordered strip, hairlines between facts. */
+function TrustStrip({ trial }: { trial: boolean }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[38.75rem] overflow-hidden">
-      <div className="glow-pastel absolute inset-0" />
-      <div className="bg-grid-lines mask-radial-top absolute inset-0" />
-    </div>
+    <ul aria-label="ليه جوميكسو" className="mt-6 divide-y rounded-xl border bg-card">
+      {trustPoints(trial).map((t) => (
+        <li key={t.text} className="flex items-center gap-3 px-4 py-3 text-sm text-foreground">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-primary [&>svg]:size-4">{t.icon}</span>
+          {t.text}
+        </li>
+      ))}
+    </ul>
   )
 }
 
-/** The raised card that holds an auth form. */
+/** The card that holds an auth form. */
 export function AuthCard({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("card-sheen rounded-2xl border border-white/[0.08] bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_2px_rgba(0,0,0,0.4),0_32px_64px_-28px_rgba(0,0,0,0.8),0_0_80px_-40px_rgba(59,103,214,0.45)] sm:p-8", className)}>
-      {children}
-    </div>
-  )
+  return <div className={cn("rounded-xl border bg-card p-5 text-card-foreground shadow-card sm:p-7", className)}>{children}</div>
 }
 
-/** Centred heading at the top of each auth card. */
+/** Heading at the top of each auth card (start-aligned, like a bank form). */
 export function AuthHeading({ title, description }: { title: string; description?: ReactNode }) {
   return (
-    <div className="mb-6 text-center">
-      <h1 className="text-[1.375rem] font-semibold tracking-tight text-foreground">{title}</h1>
-      {description ? <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{description}</p> : null}
+    <div className="mb-6">
+      <h1 className="font-display text-h2 font-bold text-foreground">{title}</h1>
+      {description ? <p className="mt-1.5 text-sm text-muted-foreground">{description}</p> : null}
     </div>
   )
 }
@@ -107,36 +88,38 @@ export function AuthHeading({ title, description }: { title: string; description
 /** "or" divider between social and email sign-in. */
 export function AuthDivider({ label = "أو" }: { label?: string }) {
   return (
-    <div className="relative my-5 text-center text-xs text-muted-foreground">
-      <span className="absolute inset-x-0 top-1/2 border-t border-border" aria-hidden />
-      <span className="relative bg-[#0F1935] px-3">{label}</span>
+    <div className="relative my-5 text-center text-meta text-muted-foreground">
+      <span className="absolute inset-x-0 top-1/2 border-t" aria-hidden />
+      <span className="relative bg-card px-3">{label}</span>
     </div>
   )
 }
 
 /** Small text row under the card ("Don't have an account? …"). */
 export function AuthFootnote({ children }: { children: ReactNode }) {
-  return <p className="mt-5 text-center text-[0.8125rem] text-muted-foreground [&_a]:font-medium [&_a]:text-link [&_a]:underline-offset-2 hover:[&_a]:underline">{children}</p>
+  return <p className="mt-5 text-center text-sm text-muted-foreground [&_a]:font-semibold [&_a]:text-primary [&_a]:underline-offset-4 hover:[&_a]:underline">{children}</p>
 }
 
 export function AuthAlert({ tone = "error", children }: { tone?: "error" | "info"; children: ReactNode }) {
+  const Icon = tone === "error" ? AlertCircle : Info
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
-      className={
-        tone === "error"
-          ? "mb-4 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[0.8125rem] leading-6 text-red-200"
-          : "mb-4 rounded-md border border-cta/30 bg-cta/10 px-3 py-2 text-[0.8125rem] leading-6 text-[#C9D8FF]"
-      }
+      className={cn(
+        "mb-5 flex items-start gap-2 rounded-lg px-3.5 py-3 text-sm ring-1 ring-inset",
+        tone === "error" ? "bg-destructive-soft text-destructive-ink ring-destructive/20" : "bg-info-soft text-info-ink ring-primary/15",
+      )}
     >
-      {children}
+      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>{children}</span>
     </p>
   )
 }
 
+/** Google's own multicolour «G» (brand artwork, kept as-is). */
 export function GoogleIcon() {
   return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden>
+    <svg className="size-[1.125rem]" viewBox="0 0 24 24" aria-hidden>
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />

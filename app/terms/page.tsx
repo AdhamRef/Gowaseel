@@ -6,11 +6,11 @@ import { BUSINESS, REFUND_TERMS } from "@/content/business"
 import { formatNumber } from "@/lib/client/format"
 
 export const metadata: Metadata = {
-  title: "الشروط والأحكام | جوميكسو",
+  title: "الشروط والأحكام",
   description: "شروط استخدام جوميكسو: الحساب، الباقات والرصيد، الدفع، الاسترجاع، وحدود المسؤولية.",
 }
 
-const link = `font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground ${focusRing}`
+const link = `font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary ${focusRing}`
 
 export default function TermsPage() {
   return (
@@ -78,7 +78,7 @@ export default function TermsPage() {
             وإحنا <strong>مش بنشوف ولا بنخزّن بيانات كارتك</strong> — بوابة الدفع هي اللي بتعالجها.
           </li>
           <li>
-            في الدفع بتحويل فودافون كاش، بترفع إثبات التحويل، وفريقنا بيراجعه يدويًا، والباقة بتتفعل بعد ما نتأكد إن المبلغ الصح وصل.
+            في الدفع بتحويل فودافون كاش، بترفع إثبات التحويل، وبيتراجع يدويًا، والباقة بتتفعل بعد ما نتأكد إن المبلغ الصح وصل.
           </li>
           <li>من حقنا نطلب معلومات إضافية أو نرفض أو نسترجع أي عملية فيها شبهة احتيال أو مبلغ غير مطابق.</li>
         </ul>
@@ -86,8 +86,8 @@ export default function TermsPage() {
 
       <LegalSection id="refunds" title="7. الاسترجاع والإلغاء">
         <p>
-          تقدر تسترجع ثمن الباقة كامل لو ما استخدمتش منها أي رصيد خلال {formatNumber(REFUND_TERMS.unusedRefundDays)} يوم من تفعيلها، والأخطاء
-          من ناحيتنا (زي الخصم المكرر) بنرجّعها دايمًا. التفاصيل وطريقة الطلب في{" "}
+          خلال {formatNumber(REFUND_TERMS.unusedRefundDays)} يوم من تفعيل الباقة، تقدر تسترجع تمن الرصيد اللي ما استخدمتوش منها بسعر العميل
+          في باقتك، والمبلغ كامل لو ما استخدمتش أي رصيد. والأخطاء من ناحيتنا (زي الخصم المكرر) بنرجّعها دايمًا. التفاصيل وطريقة الطلب في{" "}
           <Link href="/refund-policy" className={link}>
             سياسة الاسترجاع والإلغاء
           </Link>

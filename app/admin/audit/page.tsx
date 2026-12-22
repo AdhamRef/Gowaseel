@@ -5,11 +5,13 @@ import useSWR from "swr"
 import { FileClock } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
-import { DataTable, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { errorMessage, JsonDetails, Pager } from "@/components/admin-app/shared"
+import { RecordTable, RowLink } from "@/components/admin-app/table-helpers"
+import { ROLE_LABELS } from "@/components/admin-app/labels"
+import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, auditActionLabel, auditEntityLabel, auditHref, auditTone } from "@/components/admin-app/audit-labels"
 
 interface AuditItem {
   id: string
@@ -22,140 +24,111 @@ interface AuditItem {
   byUser: { email: string; name: string | null } | null
 }
 
-const ENTITY_SUGGESTIONS = ["PaymentOrder", "User", "CreditPackage", "AdminConfig", "CourseEnrollment", "Course", "SuppressionEntry", "Provider", "SearchJob"]
+const byLabel = (o: Record<string, string>) => Object.entries(o).sort((a, b) => a[1].localeCompare(b[1], "ar"))
+const ENTITIES = byLabel(AUDIT_ENTITY_LABELS)
+const ACTIONS = byLabel(AUDIT_ACTION_LABELS)
 
 export default function AdminAuditPage() {
   const [entity, setEntity] = useState("")
   const [action, setAction] = useState("")
-  const [filters, setFilters] = useState({ entity: "", action: "" })
   const [page, setPage] = useState(1)
+  const pick = (set: (v: string) => void) => (v: string) => {
+    setPage(1)
+    set(v === "ALL" ? "" : v)
+  }
+  const clear = () => {
+    setPage(1)
+    setEntity("")
+    setAction("")
+  }
 
   const qs = new URLSearchParams()
-  if (filters.entity) qs.set("entity", filters.entity)
-  if (filters.action) qs.set("action", filters.action)
+  if (entity) qs.set("entity", entity)
+  if (action) qs.set("action", action)
   if (page > 1) qs.set("page", String(page))
-  const { data, error, isLoading, mutate } = useSWR<{ total: number; page: number; items: AuditItem[] }>(`/api/admin/audit?${qs.toString()}`, fetcher)
+  const { data, error, mutate } = useSWR<{ total: number; page: number; items: AuditItem[] }>(`/api/admin/audit?${qs.toString()}`, fetcher)
 
   return (
     <Page>
-      <PageHeader title="سجل التدقيق" icon={<FileClock />} hue="slate" description="كل إجراء حساس بيتسجّل هنا ومش بيتمسح. الفلترة بالمطابقة الكاملة للاسم." />
+      <PageHeader title="سجل التدقيق" description="كل إجراء حساس بيتسجّل هنا: مين عمله، وامتى، وعلى إيه." />
 
       <Panel padded={false}>
-        <form
-          className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setPage(1)
-            setFilters({ entity: entity.trim(), action: action.trim().toUpperCase() })
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <Label htmlFor="audit-entity" className="shrink-0 text-xs font-normal text-muted-foreground">
-              الكيان (entity)
-            </Label>
-            <Input id="audit-entity" dir="ltr" maxLength={60} list="audit-entities" value={entity} onChange={(e) => setEntity(e.target.value)} placeholder="PaymentOrder" className="h-8 w-full font-mono text-xs sm:w-48" />
-            <datalist id="audit-entities">
-              {ENTITY_SUGGESTIONS.map((s) => (
-                <option key={s} value={s} />
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+          <Select value={entity || "ALL"} onValueChange={pick(setEntity)}>
+            <SelectTrigger aria-label="على إيه" className="w-full sm:w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">كل السجلات</SelectItem>
+              {ENTITIES.map(([v, l]) => (
+                <SelectItem key={v} value={v}>
+                  {l}
+                </SelectItem>
               ))}
-            </datalist>
-          </div>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="audit-action" className="shrink-0 text-xs font-normal text-muted-foreground">
-              الإجراء (action)
-            </Label>
-            <Input id="audit-action" dir="ltr" maxLength={60} value={action} onChange={(e) => setAction(e.target.value)} placeholder="PAYMENT_APPROVED" className="h-8 w-full font-mono text-xs sm:w-52" />
-          </div>
-          <div className="flex gap-2">
-            <Button type="submit" size="sm">
-              فلترة
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setEntity("")
-                setAction("")
-                setPage(1)
-                setFilters({ entity: "", action: "" })
-              }}
-            >
-              مسح
-            </Button>
-          </div>
-          {data ? <p className="text-[0.8125rem] text-muted-foreground tabular-nums sm:ms-auto">{formatNumber(data.total)} حدث</p> : null}
-        </form>
+            </SelectContent>
+          </Select>
+          <Select value={action || "ALL"} onValueChange={pick(setAction)}>
+            <SelectTrigger aria-label="الإجراء" className="w-full sm:w-64">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">كل الإجراءات</SelectItem>
+              {ACTIONS.map(([v, l]) => (
+                <SelectItem key={v} value={v}>
+                  {l}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {data ? <p className="num text-sm text-muted-foreground sm:ms-auto">{formatNumber(data.total)} حدث</p> : null}
+        </div>
 
-        <div className="p-4">
+        <div className="p-5 sm:p-6">
           {error ? (
             <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
-          ) : isLoading || !data ? (
+          ) : !data ? (
             <LoadingRows />
           ) : data.items.length === 0 ? (
             <EmptyState
               icon={<FileClock />}
-              title={filters.entity || filters.action ? "مفيش أحداث مطابقة" : "السجل فاضي لسه"}
-              description={filters.entity || filters.action ? "الفلترة بالمطابقة الكاملة — اتأكد من اسم الكيان أو الإجراء." : undefined}
+              title={entity || action ? "مفيش أحداث بالاختيار ده" : "السجل فاضي لسه"}
               action={
-                filters.entity || filters.action ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setEntity("")
-                      setAction("")
-                      setPage(1)
-                      setFilters({ entity: "", action: "" })
-                    }}
-                  >
-                    مسح الفلاتر
+                entity || action ? (
+                  <Button variant="outline" onClick={clear}>
+                    امسح الفلاتر
                   </Button>
                 ) : undefined
               }
             />
           ) : (
             <>
-              <DataTable caption="سجل التدقيق" head={["الوقت", "المنفّذ", "الكيان", "الإجراء", "التفاصيل"]} className="[&_td]:!align-top">
-                {data.items.map((a) => (
-                  <tr key={a.id}>
-                    <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(a.createdAt)}</td>
-                    <td className="text-xs">
-                      {a.byUser ? (
-                        <>
-                          <div className="font-medium text-foreground">{a.byUser.name ?? "—"}</div>
-                          <div className="text-muted-foreground" dir="ltr">
-                            {a.byUser.email}
-                          </div>
-                        </>
-                      ) : (
-                        <span className="text-muted-foreground">النظام</span>
-                      )}
-                      {a.actorRole ? (
-                        <div className="text-muted-foreground" dir="ltr">
-                          {a.actorRole}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="text-xs" dir="ltr">
-                      <div className="text-right font-medium text-foreground">{a.entity}</div>
-                      <div className="text-right font-mono text-muted-foreground">{a.entityId}</div>
-                    </td>
-                    <td>
-                      <StatusPill
-                        tone={/REJECT|DELETE|SUSPEND|REVOKE|KILL/.test(a.action) ? "danger" : /APPROVE|GRANT|CREATED|REGISTERED/.test(a.action) ? "success" : "neutral"}
-                        label={
-                          <span dir="ltr" className="font-mono text-[0.6875rem]">
-                            {a.action}
-                          </span>
-                        }
-                      />
-                    </td>
-                    <td>
-                      <JsonDetails value={a.meta} />
-                    </td>
-                  </tr>
-                ))}
-              </DataTable>
+              <RecordTable
+                caption="سجل التدقيق"
+                rows={data.items}
+                rowKey={(a) => a.id}
+                columns={[
+                  {
+                    head: "مين",
+                    card: "title",
+                    cell: (a) => (
+                      <>
+                        <div className="font-medium text-foreground">{a.byUser?.name || a.byUser?.email || "النظام"}</div>
+                        {a.actorRole && ROLE_LABELS[a.actorRole] ? <div className="text-meta font-normal text-muted-foreground">{ROLE_LABELS[a.actorRole]}</div> : null}
+                      </>
+                    ),
+                  },
+                  { head: "عمل إيه", card: "aside", cell: (a) => <StatusPill tone={auditTone(a.action)} label={auditActionLabel(a.action)} /> },
+                  {
+                    head: "على",
+                    cell: (a) => {
+                      const href = auditHref(a.entity, a.entityId)
+                      return href ? <RowLink href={href}>{auditEntityLabel(a.entity)}</RowLink> : auditEntityLabel(a.entity)
+                    },
+                  },
+                  { head: "الوقت", cell: (a) => <span className="whitespace-nowrap text-meta text-muted-foreground">{formatDate(a.createdAt)}</span> },
+                  { head: "التفاصيل", cell: (a) => <JsonDetails value={a.meta} summary="افتح" /> },
+                ]}
+              />
               <Pager page={data.page} pageSize={50} total={data.total} onPage={setPage} />
             </>
           )}

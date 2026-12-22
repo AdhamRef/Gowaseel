@@ -2,6 +2,7 @@ import { json, requireAdminUser, route } from "@/server/http"
 import { prisma } from "@/server/db"
 import { queueHealth } from "@/server/queue"
 import { lastMonths, revenueByMonth, trend } from "@/server/insights"
+import { paymentQueueSummary } from "@/server/payments/alerts"
 
 const DAY = 86400_000
 
@@ -28,10 +29,12 @@ export const GET = route(async () => {
       take: 6,
       select: { id: true, reference: true, kind: true, amountMinor: true, status: true, flags: true, updatedAt: true, userId: true },
     }),
-    prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 7, select: { id: true, action: true, entity: true, entityId: true, createdAt: true, byUser: { select: { name: true, email: true } } } }),
+    // Proof views stay in the full audit log; here they would push real events off the short list.
+    prisma.auditLog.findMany({ where: { action: { not: "SCREENSHOT_VIEWED" } }, orderBy: { createdAt: "desc" }, take: 7, select: { id: true, action: true, entity: true, entityId: true, createdAt: true, byUser: { select: { name: true, email: true } } } }),
     prisma.searchJob.count({ where: { status: { in: ["QUEUED", "RUNNING"] } } }),
     prisma.searchJob.count({ where: { status: "FAILED", createdAt: { gte: d7 } } }),
   ])
+  const paymentQueue = await paymentQueueSummary()
   const owners = await prisma.user.findMany({ where: { id: { in: [...new Set(orders.map((o) => o.userId))] } }, select: { id: true, name: true, email: true } })
   const byId = new Map(owners.map((u) => [u.id, u]))
   const revThis = series[series.length - 1]?.value ?? 0
@@ -49,6 +52,8 @@ export const GET = route(async () => {
       activeJobs,
       failedJobs7d: failed7,
     },
+    /** Phase 1: pending proofs + oldest waiting age (badge/inbox). */
+    paymentQueue,
     series,
     queue,
     orders: orders.map((o) => ({ ...o, user: byId.get(o.userId) ?? null })),

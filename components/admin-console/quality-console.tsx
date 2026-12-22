@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
+import { getCategory } from "@/server/taxonomy/categories"
+import { getGovernorate } from "@/server/taxonomy/geo"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { ExternalLink, Gauge, Loader2, Shuffle } from "lucide-react"
@@ -9,7 +11,8 @@ import { api, fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { Callout, DataTable, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { Callout, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
 import { ACTIVITY_LABEL, QUALITY_I18N, TIER_LABEL } from "@/content/copy/quality"
 import { cn } from "@/lib/utils"
 import { EstimateTag, egp, errMsg } from "./shared"
@@ -85,8 +88,8 @@ function RateCell({ r, label }: { r: Rate; label?: ReactNode }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {label}
-      <span className="font-semibold tabular-nums">{r.rate === null ? "—" : `${formatNumber(Math.round(r.rate * 1000) / 10)}%`}</span>
-      <span className="text-xs text-muted-foreground tabular-nums">
+      <span className="font-semibold num">{r.rate === null ? "—" : `${formatNumber(Math.round(r.rate * 1000) / 10)}%`}</span>
+      <span className="text-xs text-muted-foreground num">
         n={formatNumber(r.n)}
         {r.ci95 ? ` · 95%: ${formatNumber(Math.round(r.ci95[0] * 100))}–${formatNumber(Math.round(r.ci95[1] * 100))}%` : ""}
       </span>
@@ -105,7 +108,7 @@ function Choice<T extends string>({ name, value, onChange, options }: { name: st
           role="radio"
           aria-checked={value === o.v}
           onClick={() => onChange(o.v)}
-          className={cn("h-8 rounded-md border px-2.5 text-xs font-semibold", value === o.v ? "border-cta bg-cta/15 text-link" : "border-border bg-card hover:bg-muted")}
+          className={cn("h-11 rounded-full border px-4 text-sm md:h-9 md:px-3.5 font-semibold", value === o.v ? "border-primary bg-accent text-primary" : "border-border-strong bg-card hover:bg-canvas")}
         >
           {o.label}
         </button>
@@ -165,12 +168,12 @@ function ReviewCard({ item, onDone }: { item: SampleItem; onDone: () => void }) 
         <div className="rounded-md bg-muted p-2.5">
           <p className="font-semibold">للفحص اليدوي</p>
           {item.mapsUrl ? (
-            <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-link hover:underline">
+            <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-primary hover:underline">
               افتح على خرائط جوجل <ExternalLink className="h-3 w-3" aria-hidden />
             </a>
           ) : null}
           {item.phones.length ? (
-            <p dir="ltr" className="text-start tabular-nums">
+            <p dir="ltr" className="text-start num">
               {item.phones.join(" · ")}
             </p>
           ) : null}
@@ -237,7 +240,7 @@ function SampleWorkflow({ onRecorded }: { onRecorded: () => void }) {
   return (
     <Panel title="عيّنة للمراجعة اليدوية" description="عيّنة عشوائية من اللي ما اتراجعش. كل تقييم بيتسجّل مع سببه ومع توقعنا وقتها (من السيرفر).">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Choice name="نوع العيّنة" value={pool} onChange={(v) => { setPool(v); setItems(null) }} options={[{ v: "ACCEPTED", label: "شركات اتسلّمت" }, { v: "CLOSED", label: "اتشالت كمقفولة" }]} />
+        <Choice name="نوع العيّنة" value={pool} onChange={(v) => { setPool(v); setItems(null) }} options={[{ v: "ACCEPTED", label: "عملاء اتسلّموا" }, { v: "CLOSED", label: "اتشالت كمقفولة" }]} />
         <Button size="sm" variant="outline" disabled={loading} onClick={() => void draw()}>
           {loading ? <Loader2 className="animate-spin" aria-hidden /> : <Shuffle aria-hidden />} اسحب عيّنة
         </Button>
@@ -269,7 +272,7 @@ export function QualityConsole() {
 
   return (
     <Page>
-      <PageHeader icon={<Gauge />} hue="emerald" title="جودة الشركات والمعايرة" description="تقارير مجمّعة من غير بيانات تواصل، ومراجعة يدوية لعينات." />
+      <PageHeader title="جودة العملاء والمعايرة" description="تقارير مجمّعة من غير بيانات تواصل، ومراجعة يدوية لعينات." />
 
       <Callout tone="info" title="مش معايرة إحصائية">
         الدرجات قواعد واضحة. الأرقام تحت ملاحظات من مراجعات يدوية — مش بتغيّر الحدود أوتوماتيك، وأي نسبة على أقل من {formatNumber(c?.minSample ?? 30)} مراجعة متعلّمة «عينة صغيرة». غيّر الحدود من الإعدادات بس لما العينة تبقى كفاية وممثّلة.
@@ -281,7 +284,7 @@ export function QualityConsole() {
         ) : calib.error || !c ? (
           <ErrorState message={calib.error ? errMsg(calib.error) : "مفيش بيانات"} onRetry={() => void calib.mutate()} />
         ) : (
-          <div className="space-y-4 text-[0.8125rem]">
+          <div className="space-y-4 text-sm">
             <dl className="grid gap-2 sm:grid-cols-2">
               <div><dt className="text-xs text-muted-foreground">إغلاق غلط (اتشالت كمقفولة وهي شغالة)</dt><dd><RateCell r={c.judged.falseClosure} /></dd></div>
               <div><dt className="text-xs text-muted-foreground">متسلّمة ومش مناسبة</dt><dd><RateCell r={c.judged.irrelevant} /></dd></div>
@@ -289,11 +292,12 @@ export function QualityConsole() {
               <div><dt className="text-xs text-muted-foreground">وسيلة تواصل شغالة</dt><dd><RateCell r={c.judged.usableContact} /></dd></div>
               <div><dt className="text-xs text-muted-foreground">نسبة التكرار في المسار</dt><dd><RateCell r={c.pipeline.duplicateRate} /></dd></div>
               <div>
-                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">شركات مقبولة لكل 100 ج.م <EstimateTag /></dt>
-                <dd className="font-semibold tabular-nums">{c.pipeline.acceptedPer100EgpEstimate ?? "—"} <span className="text-xs font-normal text-muted-foreground">({formatNumber(c.pipeline.accepted)} شركة · {egp(c.pipeline.costEgpEstimate)})</span></dd>
+                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">عملاء مقبولين لكل 100 ج.م <EstimateTag /></dt>
+                <dd className="font-semibold num">{c.pipeline.acceptedPer100EgpEstimate ?? "—"} <span className="text-xs font-normal text-muted-foreground">({formatNumber(c.pipeline.accepted)} عميل · {egp(c.pipeline.costEgpEstimate)})</span></dd>
               </div>
             </dl>
-            <DataTable className="-mx-0 -mt-0" caption="النشاط الملاحظ حسب مستوى الأدلة" head={["مستوى الأدلة (توقعنا)", "اتلاقى شغال فعلًا"]}>
+            <div className="-mx-5 border-t border-border px-5 pt-5 sm:-mx-6 sm:px-6 sm:pt-6">
+            <DataTable caption="النشاط الملاحظ حسب مستوى الأدلة" head={["مستوى الأدلة (توقعنا)", "اتلاقى شغال فعلًا"]}>
               {Object.entries(c.judged.byActivity).map(([k, r]) => (
                 <tr key={k}>
                   <td>{ACTIVITY_LABEL[k]?.label ?? k}</td>
@@ -301,20 +305,23 @@ export function QualityConsole() {
                 </tr>
               ))}
             </DataTable>
-            <DataTable className="-mx-0 -mt-0" caption="الحدود مقابل الملاحظ" head={["الحد", "القيمة", "فوق الحد", "تحت الحد"]}>
+            </div>
+            <div className="-mx-5 border-t border-border px-5 pt-5 sm:-mx-6 sm:px-6 sm:pt-6">
+            <DataTable caption="الحدود مقابل الملاحظ" head={["الحد", "القيمة", "فوق الحد", "تحت الحد"]}>
               <tr>
                 <td>أقل مطابقة لمجموعة «ثقة أعلى» (مناسب للاستهداف)</td>
-                <td className="tabular-nums">{c.judged.match.threshold}</td>
+                <td className="num">{c.judged.match.threshold}</td>
                 <td><RateCell r={c.judged.match.relevantAtOrAbove} /></td>
                 <td><RateCell r={c.judged.match.relevantBelow} /></td>
               </tr>
               <tr>
                 <td>أقل قابلية تواصل (وسيلة شغالة)</td>
-                <td className="tabular-nums">{c.judged.contactability.threshold}</td>
+                <td className="num">{c.judged.contactability.threshold}</td>
                 <td><RateCell r={c.judged.contactability.usableAtOrAbove} /></td>
                 <td><RateCell r={c.judged.contactability.usableBelow} /></td>
               </tr>
             </DataTable>
+            </div>
             <p className="text-xs text-muted-foreground">
               باقي الحدود: حالة المصدر حالية لمدة {c.thresholds.statusMaxAgeDays} يوم · التقييم حديث لو أقل من {c.thresholds.reviewRecentDays} يوم · أقل مطابقة للتسليم {c.thresholds.minMatchScore}.
             </p>
@@ -336,17 +343,17 @@ export function QualityConsole() {
             {overview.data.items.map((j) => (
               <tr key={j.id}>
                 <td>
-                  <Link href={`/admin/jobs/${j.id}`} className="text-link hover:underline">
-                    {[j.target.categoryKey ?? j.target.keywords, j.target.governorateKey].filter(Boolean).join(" · ") || j.id.slice(-6)}
+                  <Link href={`/admin/jobs/${j.id}`} className="inline-flex min-h-11 items-center text-primary hover:underline md:min-h-0">
+                    {[getCategory(j.target.categoryKey)?.ar ?? j.target.keywords, getGovernorate(j.target.governorateKey ?? undefined)?.ar].filter(Boolean).join(" · ") || "حملة"}
                   </Link>
                   {j.isDemo ? <StatusPill label="تجريبي" tone="warning" /> : null}
                 </td>
                 <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(j.createdAt)}</td>
-                <td className="tabular-nums">{j.sourceRecords ?? "—"}</td>
-                <td className="tabular-nums">{formatNumber(j.accepted)} / {formatNumber(j.requested)}</td>
-                <td className="tabular-nums">{formatNumber(j.lowerConfidence)}</td>
-                <td className="tabular-nums">{formatNumber(j.excluded)}</td>
-                <td className="tabular-nums">{formatNumber(j.duplicates)}</td>
+                <td className="num">{j.sourceRecords ?? "—"}</td>
+                <td className="num">{formatNumber(j.accepted)} / {formatNumber(j.requested)}</td>
+                <td className="num">{formatNumber(j.lowerConfidence)}</td>
+                <td className="num">{formatNumber(j.excluded)}</td>
+                <td className="num">{formatNumber(j.duplicates)}</td>
               </tr>
             ))}
           </DataTable>

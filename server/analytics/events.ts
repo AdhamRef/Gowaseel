@@ -30,6 +30,10 @@ export const FUNNEL_EVENTS = [
   "campaign_generation_started",
   // Landing page (Dec 2026 CRO pass): which purchase question a visitor opened.
   "faq_opened",
+  // Phase 1 (server): a customer moved a delivered lead (CONTACTED, INTERESTED…) — the activation signal.
+  "lead_status_changed",
+  // Phase 1 (server): the customer allowed WhatsApp messages about payment and campaign readiness.
+  "whatsapp_opted_in",
 ] as const
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number]
 
@@ -54,6 +58,25 @@ export const CLIENT_EVENTS: ReadonlySet<FunnelEvent> = new Set<FunnelEvent>([
   "ai_configuration_failed",
   "strategy_viewed",
   "faq_opened",
+])
+
+/**
+ * Phase 1: client events that are NECESSARY to measure the purchase funnel.
+ * Without analytics consent they are still accepted, but stored with NO
+ * identifiers at all (no anonymous id, session id, user id or UTM, and the
+ * browser sets no cookie): anonymous aggregate counts only. With consent they
+ * are stored as usual. The Meta Pixel stays marketing-consent-gated.
+ */
+export const ESSENTIAL_CLIENT_EVENTS: ReadonlySet<FunnelEvent> = new Set<FunnelEvent>([
+  "landing_page_view",
+  "primary_cta_click",
+  "onboarding_started",
+  "location_selected",
+  "business_details_completed",
+  "campaign_configured",
+  "strategy_viewed",
+  "package_viewed",
+  "package_selected",
 ])
 
 export const SERVER_EVENTS: ReadonlySet<FunnelEvent> = new Set(FUNNEL_EVENTS.filter((e) => !CLIENT_EVENTS.has(e)))
@@ -91,6 +114,8 @@ const ALLOWED_KEYS = new Set([
   "format", "rows", "method", "previous", "submission",
   // Plan funnel: the priority chosen and whether the plan came from AI, cache or the deterministic fallback.
   "objective", "planSource",
+  // Phase 1: lead status moves, review latency.
+  "status", "first", "minutesFromProof",
 ])
 
 const SAFE_STRING = /^[\p{L}\p{N} _\-:./]{1,80}$/u
@@ -103,6 +128,9 @@ function cleanString(v: string): string | null {
   return s
 }
 
+const ID_KEYS = new Set(["orderId", "jobId"])
+const OBJECT_ID = /^[a-f0-9]{24}$/
+
 export type EventProps = Record<string, string | number | boolean | string[]>
 
 /** Keep only allow-listed, short, non-personal values. */
@@ -114,7 +142,8 @@ export function sanitizeProps(raw: unknown): EventProps {
     if (typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e9) out[k] = Math.round(v * 100) / 100
     else if (typeof v === "boolean") out[k] = v
     else if (typeof v === "string") {
-      const s = cleanString(v)
+      // Record ids (Mongo ObjectIds) can contain 7+ digits in a row — they are not phone numbers.
+      const s = ID_KEYS.has(k) && OBJECT_ID.test(v) ? v : cleanString(v)
       if (s) out[k] = s
     } else if (Array.isArray(v)) {
       const list = v.filter((x): x is string => typeof x === "string").map(cleanString).filter((x): x is string => !!x).slice(0, 10)
@@ -141,3 +170,5 @@ export function utmFromAttribution(a: { first?: { params?: Record<string, string
 /** Shared Meta event ids — the browser Pixel and the server CAPI use the same id (deduplication). */
 export const purchaseEventId = (orderId: string) => `purchase_${orderId}`
 export const checkoutEventId = (orderId: string) => `checkout_${orderId}`
+/** Meta CompleteRegistration: the browser Pixel and the server CAPI share this id (deduplication). */
+export const registrationEventId = (userId: string) => `registration_${userId}`

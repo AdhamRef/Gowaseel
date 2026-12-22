@@ -7,11 +7,11 @@ import { BusinessIdentity } from "@/components/public/business-identity"
 import { BUSINESS } from "@/content/business"
 
 export const metadata: Metadata = {
-  title: "سياسة الخصوصية | جوميكسو",
+  title: "سياسة الخصوصية",
   description: "إزاي جوميكسو بيجمع ويستخدم ويحمي ويحتفظ بالبيانات، وحقوقك عليها.",
 }
 
-const link = `font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground ${focusRing}`
+const link = `font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary ${focusRing}`
 
 export default function PrivacyPage() {
   const screenshotDays = formatNumber(DEFAULT_VODAFONE_CASH_CONFIG.screenshotRetentionDays)
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       <LegalSection id="account" title="2. بيانات حسابك">
         <ul>
           <li>بيانات التسجيل: الاسم، الإيميل، وكلمة سر مشفّرة (أو بيانات تسجيل الدخول من مزود خارجي لو استخدمته).</li>
-          <li>بيانات الاستخدام: عمليات البحث، القوائم المحفوظة، التصديرات، وسجل الكريدت — علشان نشغّل الخدمة ونحاسبك صح.</li>
+          <li>بيانات الاستخدام: عمليات البحث، القوائم المحفوظة، التصديرات، وسجل الرصيد — علشان نشغّل الخدمة ونحاسبك صح.</li>
           <li>بيانات تقنية محدودة: زي عنوان الـ IP ونوع المتصفح، لأغراض الأمان ومنع إساءة الاستخدام وتحديد معدل الطلبات.</li>
           <li>رسايلك لينا من صفحة التواصل.</li>
         </ul>
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             لما تدفع بفودافون كاش بترفع <strong>سكرين شوت للتحويل</strong>. الصورة بتتخزن بشكل خاص (مش بلينك عام)، ومحدش بيشوفها غير
-            فريق مراجعة المدفوعات المصرّح له.
+            المسؤول المصرّح له بمراجعة المدفوعات.
           </li>
           <li>
             بنحتفظ بالسكرين شوت لمدة محدودة (الإعداد الافتراضي حاليًا {screenshotDays} يوم) وبعدها بيتمسح، مع الاحتفاظ بسجل قرار
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           </li>
           <li>رقم المحفظة اللي حوّلت منه ورقم العملية <strong>اختياريين</strong>، وبيساعدونا نراجع التحويل أسرع.</li>
           <li>
-            السجلات المالية (الطلبات، المبالغ، قرارات المراجعة، حركات الكريدت) بنحتفظ بيها للمدة اللي يطلبها القانون المصري، حتى لو
+            السجلات المالية (الطلبات، المبالغ، قرارات المراجعة، حركات الرصيد) بنحتفظ بيها للمدة اللي يطلبها القانون المصري، حتى لو
             طلبت حذف حسابك.
           </li>
         </ul>
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
 
       <LegalSection id="use" title="6. بنستخدم البيانات في إيه؟">
         <ul>
-          <li>تشغيل الخدمة: البحث، عرض النتائج، التصدير، وحساب الكريدت.</li>
+          <li>تشغيل الخدمة: البحث، عرض النتائج، التصدير، وحساب الرصيد.</li>
           <li>مراجعة المدفوعات وتفعيل الباقات، والاسترجاع لما يتطلب.</li>
           <li>الأمان ومنع الاحتيال وإساءة الاستخدام.</li>
           <li>التواصل معاك بخصوص حسابك وطلباتك.</li>

@@ -4,151 +4,198 @@ import { REFUND_TERMS } from "@/content/business"
 const clients = (n: number) => `${n.toLocaleString("en-US")} ${n >= 3 && n <= 10 ? "عملاء" : "عميل"}`
 
 /**
- * Homepage + industry landing copy (Gomexo landing v4, all light — docs/LANDING_CRO.md).
- * Flow: light hero panel + numbers rail → the shift (photo) → how it works (panel)
- * → promises + social proof → pricing (panel) → FAQ → final photo panel.
+ * Homepage + industry landing copy — Direction B «كشف حساب عملاءك» (Dec 21 2026).
+ * The brief is MESSAGING.md; rewrites from .audit/reports/copy.md §3–§4.
+ * Flow: hero (brief bar + live statement) → key facts + founder → before/after
+ * → how it works (tracker) → what arrives (one annotated line + what counts)
+ * → proof (real reviews only) → pricing (receipts) → FAQ → final (the vault band).
  *
  * Rules (owner, Dec 2026):
- *  - Nothing dark. The only "old way" is the struck gray text in the shift section
- *    and the trust receipt.
+ *  - CTAs promise getting clients, never «اشتري/ادفع». Payment shows up inside
+ *    the /start flow and in the pricing section, which stays on the page.
+ *  - «ببلاش» describes the PLAN, never the clients.
  *  - The people a buyer finds are «عملاء», never «شركات».
- *  - No sample industries or sellers: visitors who don't see themselves leave.
- *  - Short: eyebrows 1–3 words, no lead paragraphs.
- *  - Capability numbers only (from the taxonomy), never database or customer counts.
- * Claims that depend on a capability (AI, export, checkout, free preview) come in
- * pairs or as functions; pages pick them via getPublicCapabilities().
+ *  - One noun per stage: «خطة» (free, before payment) · «حملة» (the paid run) · «قايمة عملاء» (what arrives).
+ *  - Nothing negative: the "old way" is only quiet gray struck-through text.
+ *  - Capability numbers only (from the taxonomy), never database or customer counts. No «0» stat.
+ * Claims that depend on a capability (AI, export, free preview) come in pairs or
+ * as functions; pages pick them via getPublicCapabilities().
  */
 
-/** Hero subheadline: shared by both headline arms and by the /for pages. */
+/** Hero subheadline: shared by both headline arms. /for pages use their own `heroSub` (industries.ts). */
 export const HERO_SUB = {
-  data: "اختار نوع نشاط عملائك والمنطقة، واستلم عملاء محتملين ببيانات التواصل المتاحة في حملة واحدة منظمة.",
-  ai: "اختار نوع نشاط عملائك والمنطقة، واستلم عملاء محتملين ببيانات التواصل المتاحة في حملة واحدة منظمة، ومع كل عميل رسالة بداية تعدّلها.",
+  data: "بتبيع لأصحاب المحلات والشركات الصغيرة؟ حدد بتبيع لمين وفين، وجوميكسو يجمعلك قايمة عملاء ببيانات التواصل المتاحة.",
+  ai: "بتبيع لأصحاب المحلات والشركات الصغيرة؟ حدد بتبيع لمين وفين، وجوميكسو يجمعلك قايمة عملاء ببيانات تواصلهم، ومع كل عميل رسالة أولى تعدّلها وتبعتها.",
 } as const
 
 /**
- * A/B experiment (lib/experiments.ts `heroV3`). Variant "A" is the control.
- * A = outcome-led, B = control-led ("you decide, we collect").
+ * A/B experiment `heroV4` (lib/experiments.ts): headline AND its CTA together.
+ * A = outcome-led (control), C = pain-led. Both CTAs go to the same place (/start)
+ * and share one button style and colour (the test is the words only).
+ * Arm C follows MESSAGING.md (copy.md §3): «…بالساعات. …في قايمة واحدة.».
  */
 export const HERO_VARIANTS = {
   A: {
-    headline: "لاقي عملاء جداد لشغلك في أي محافظة في مصر.",
-    lead: "لاقي عملاء جداد لشغلك",
-    accent: "في أي محافظة في مصر.",
+    headline: "عملاء جداد لشغلك، من غير ما تدوّر بنفسك.",
+    lead: "عملاء جداد لشغلك،",
+    accent: "من غير ما تدوّر بنفسك.",
+    cta: "لاقيلي عملائي",
   },
-  B: {
-    headline: "حدد مين عميلك، وجوميكسو يجمعهملك.",
-    lead: "حدد مين عميلك،",
-    accent: "وجوميكسو يجمعهملك.",
+  C: {
+    headline: "بطّل تدوّر على عملاء بالساعات. خلّيهم يوصلولك في قايمة واحدة.",
+    lead: "بطّل تدوّر على عملاء بالساعات.",
+    accent: "خلّيهم يوصلولك في قايمة واحدة.",
+    cta: "جهّز قايمة عملائي",
   },
 } as const
 
-/** A/B (lib/experiments.ts `ctaV3`). Both name the same next step: /start (free plan, no signup). */
-export const CTA_VARIANTS = {
-  A: "جهّز خطة عملائك ببلاش",
-  B: "ابدأ ببلاش دلوقتي",
-} as const
+export type HeroArm = keyof typeof HERO_VARIANTS
 
 export const HOME = {
   nav: {
     links: [
       { href: "/#how", label: "إزاي بيشتغل" },
-      { href: "/#pricing", label: "الأسعار" },
+      { href: "/pricing", label: "الأسعار" },
       { href: "/#faq", label: "أسئلة شائعة" },
     ],
     signin: "دخول",
-    /** Short form of the primary CTA (same destination). /start and the plan are free. */
-    cta: "ابدأ ببلاش",
+    /** Short form of the primary CTA (same destination): makes it clear the click is free. */
+    cta: "جهّز خطتك ببلاش",
     ctaHref: "/start",
+    menu: "القائمة",
+    openMenu: "افتح القائمة",
+    contact: "تواصل معانا",
+    skip: "انتقل للمحتوى",
   },
 
   hero: {
     /** Capability badge; both numbers come from the taxonomy (server/taxonomy). */
-    /** «+150» is wrapped in an LTR isolate so the plus sign stays before the number in RTL text. */
     badge: { types: "نوع نشاط", governorates: "محافظة" },
-    /** Under the CTA. True to /start: two screens, no signup. */
-    micro: "شاشتين بس · من غير تسجيل",
+    /** Under the CTA. True to /start: two screens, no signup; the PLAN is free. */
+    micro: "خطتك ببلاش · من غير تسجيل ولا دفع",
+    /** Three short reasons right under the CTA (true for every visitor). */
+    checks: ["خطتك ببلاش في شاشتين", "من غير تسجيل ولا دفع", "المكرر مش بيتحسب عليك"],
+    /** Founder line under the CTA (only once FOUNDER is enabled with a name). */
+    founder: { role: "صاحب جوميكسو", note: "عندك سؤال قبل ما تبدأ؟ كلّمني واتساب، وهرد بنفسي.", cta: "كلّمني واتساب", waText: "أهلًا أدهم، عندي سؤال عن جوميكسو" },
     trial: (n: number) => `معاينة ببلاش لأول ${clients(n)} بعد التسجيل`,
-    /** Hero figure (dark map): Egypt as a dot map, the chosen area pulses, clients light up there and land in the campaign. Neutral and labelled: no industry, seller or real names. */
-    figure: {
-      label: "مثال توضيحي: خريطة مصر، والعملاء المحتملين بيظهروا في المنطقة اللي اخترتها ويوصلوا حملتك ببيانات التواصل المتاحة",
-      title: "حملتك",
-      area: "القاهرة",
-      count: "عميل محتمل وصل حملتك",
-      live: "بيوصلوا دلوقتي",
-      tokens: { type: "نوع النشاط اللي تختاره", area: "القاهرة", phone: "لازم تليفون" },
-      name: "اسم العميل",
-      footer: "كل عميل بمصدره وتاريخ جلبه",
-      export: "تصدير Excel",
-      ai: "رسالة بداية جاهزة",
+    /** The brief bar: optional; whatever is picked is carried into /start. */
+    picker: {
+      label: "حدد عملاءك",
+      type: "نوع العملاء",
+      typeAny: "أي نوع نشاط",
+      gov: "المحافظة",
+      govAny: "أي محافظة",
+      hint: "اختياري، وتقدر تغيّره بعدين",
+      searchType: "دوّر على النشاط… مثلًا: مطاعم، عيادات",
+      searchGov: "دوّر على المحافظة…",
+      emptyType: "مفيش نشاط بالاسم ده. تقدر تكتبه في الخطوة الجاية.",
+      emptyGov: "مفيش محافظة بالاسم ده.",
+      quick: "عملاء بيشتغل معاهم ناس زيك:",
+    },
+    /**
+     * The live statement beside the copy. Neutral until the visitor picks a type/area,
+     * then it re-titles and every line shows their choice. Illustrative: generic kinds,
+     * masked numbers, one caption «مثال توضيحي — مش بيانات حقيقية».
+     */
+    statement: {
+      label: "مثال توضيحي لكشف عملاء على جوميكسو: كل عميل سطر بنوعه ومنطقته ومصدره وتاريخ جلبه، وببيانات التواصل المتاحة",
+      title: (type: string, area: string) => `كشف عملاء · ${type} · ${area}`,
+      typeDefault: "نوع عملائك",
+      govDefault: "القاهرة",
+      meta: "كل سطر = عميل واحد من رصيدك",
+      source: "بيانات أعمال عامة",
+      date: "اتجاب النهارده",
+      footerCount: "كل عميل بمصدره وتاريخ جلبه",
+      footerFree: "المكرر: مش بيتحسب",
+      caption: "مثال توضيحي — مش بيانات حقيقية",
     },
   },
 
-  /** The numbers card that overlaps the bottom of the hero panel. */
-  numbers: {
-    types: "نوع نشاط جاهز تستهدفه، أو اكتب أي نشاط",
+  /** Key facts box under the hero (bank "key facts" strip). No zero, no ∞. */
+  facts: {
+    label: "بالأرقام",
+    types: "نوع نشاط تستهدفه، أو اكتب أي نشاط",
     governorates: "محافظة في مصر",
-    expiry: "رصيدك مالوش تاريخ انتهاء",
-    refund: { figure: `${REFUND_TERMS.unusedRefundDays} يوم`, label: "استرجاع كامل لو ما استخدمتش رصيدك" },
+    once: { figure: "دفعة واحدة", label: "من غير اشتراك ولا تجديد" },
+    expiry: { figure: "رصيد مفتوح", label: "مالوش تاريخ انتهاء" },
   },
 
-  /** The old way (gray, struck through) vs the Gomexo way. Every "now" line is a real feature. */
+  /** The old way (gray, struck through) vs the Gomexo way. Every "now" line is a real feature. Pains are in customers' words (MESSAGING.md). */
   shift: {
-    eyebrow: "الفرق",
+    eyebrow: "قبل وبعد",
     headline: "إنت ركّز في البيع. والتدوير علينا.",
+    oldLabel: "الطريقة القديمة",
+    nowLabel: "مع جوميكسو",
     rows: [
-      { old: "تدوير ونسخ بالساعات", now: "اختار النشاط والمنطقة، والعملاء يتجمعولك" },
-      { old: "شيتات مكررة ومجهولة المصدر", now: "المكرر مش بيتحسب، والمصدر واضح" },
-      { old: "متابعة من الذاكرة", now: "حالة لكل عميل: اتواصلت، مهتم، محفوظ" },
+      { old: "ساعات تدوير ونسخ أرقام واحد واحد", now: "اختار النوع والمنطقة، وقايمتك بتتجمع لوحدها" },
+      { old: "شيت أرقام نصه مكرر ومجهول المصدر", now: "المكرر مش بيتحسب، ومع كل عميل مصدره وتاريخه" },
+      { old: "شغل واقف لما المعارف تخلص", now: "حملة جديدة لأي محافظة، وقت ما الشغل يهدى" },
     ],
-    /** Unsplash License, illustration only — never presented as a customer. */
-    photo: { src: "/landing/photos/client-call.webp", credit: "Photo: Vitaly Gariev / Unsplash" },
   },
 
-  /** Mirrors the real journey: /start (2 screens) → free plan → package → delivered campaign. */
+  /** Mirrors the real journey: /start (2 screens) → free plan → balance → delivered campaign. */
   how: {
     eyebrow: "إزاي بيشتغل",
     headline: "تلات خطوات. وأولهم ببلاش.",
-    start: "ابدأ من هنا · ببلاش",
+    start: "جهّز خطتك ببلاش",
+    examples: "الشاشات مثال توضيحي",
+    free: "ببلاش",
     steps: {
       plan: {
-        title: "قولنا بتبيع إيه، ولمين، وفين",
-        body: "شاشتين، من غير تسجيل.",
-        mock: { offer: "بتقدم إيه لعملائك؟", who: "مين عملاءك؟", where: "فين؟", cta: "جهّز خطتي" },
+        title: "قولنا بتبيع لمين وفين",
+        body: "شاشتين، من غير تسجيل ولا دفع.",
+        mock: { who: "مطاعم", where: "الجيزة", cta: "جهّز خطتي" },
       },
       reveal: {
-        title: "شوف خطتك واختار باقتك",
-        body: "خطة استهداف ببلاش، وبعدها تختار رصيدك.",
-        mock: { title: "خطتك جاهزة", free: "ببلاش", lines: ["أنواع النشاط المناسبة", "المنطقة", "شروط التواصل"] },
+        title: "شوف خطتك، واختار عدد العملاء",
+        body: "خطتك ببلاش. لو عجبتك، اختار رصيد عملاء وادفع مرة واحدة.",
+        mock: { title: "خطتك", lines: [{ k: "النوع", v: "مطاعم" }, { k: "المنطقة", v: "الجيزة" }, { k: "الدفع", v: "مرة واحدة" }] },
       },
       deliver: {
-        title: "استلم عملاءك وابدأ",
+        title: "استلم عملاءك وابدأ تكلّمهم",
         body: "ببيانات التواصل المتاحة، وإنت بتكلمهم بطريقتك.",
         export: " وتقدر تنزّلهم Excel.",
-        ai: " ومع كل عميل رسالة بداية.",
+        ai: " ومع كل عميل رسالة أولى.",
       },
     },
   },
 
-  /** One labelled client record (ClientRecord in lead-anatomy.tsx). */
+  /** One labelled client line (step 3 of how it works). */
   record: {
-    name: "اسم العميل",
+    name: "مطعم · الدقي",
     srName: "عميل محتمل – مثال توضيحي",
-    area: "مدينة نصر، القاهرة",
-    phone: "010 •••• ••41",
-    status: "اتواصلت",
+    area: "الدقي، الجيزة",
+    phone: "01012345541",
+    status: "جديد",
   },
 
-  /** Promises (all true today: POLICY, REFUND_TERMS) + the social-proof stack. */
-  trust: {
-    eyebrow: "وعدنا ليك",
-    headline: "ابدأ وإنت مطمّن.",
-    promises: {
-      charge: { title: "بتدفع على اللي يوصلك بس" },
-      expiry: { title: "رصيدك مالوش تاريخ انتهاء", body: "دفعة واحدة، من غير اشتراك." },
-      refund: { title: "فلوسك بترجعلك كاملة", body: `في أول ${REFUND_TERMS.unusedRefundDays} يوم، لو ما استخدمتش رصيدك.`, link: "سياسة الاسترجاع" },
+  /**
+   * What arrives + what you pay. Every line is true today:
+   * POLICY, REFUND_TERMS, the campaign statuses and the gated export/AI.
+   */
+  value: {
+    eyebrow: "اللي بيوصلك",
+    headline: "اللي بيوصلك واضح. واللي بتدفعه أوضح.",
+    record: {
+      title: "كل عميل بأرقامه ومكانه ومصدره",
+      body: "سطر واحد لكل عميل: نوعه ومنطقته، بيانات التواصل المتاحة، ومصدره وتاريخ جلبه. وإنت بتعلّم حالته وإنت بتكلمه.",
+      sample: { name: "كافيه الن•••• للمشروبات", sub: "كافيهات · مدينة نصر، القاهرة", phone: "010 •••• ••41", source: "بيانات أعمال عامة", date: "اتجاب النهارده" },
+      notes: [
+        { n: 1, title: "نوعه ومنطقته", body: "بندوّر حسب اختيارك، ونوع النشاط زي ما هو مسجّل في المصدر." },
+        { n: 2, title: "بيانات التواصل المتاحة", body: "تليفون، موقع، خريطة، حسب المنشور." },
+        { n: 3, title: "مصدره وتاريخ جلبه", body: "عشان تعرف جه منين وإمتى." },
+        { n: 4, title: "واحد من رصيدك", body: "بيتحسب بس لو وصلك فعلًا." },
+      ],
     },
+    status: {
+      title: "تابع كل عميل بحالته",
+      flow: ["جديد", "اتواصلت", "مهتم"],
+    },
+    export: { title: "نزّلهم Excel", body: "ملف جاهز، ومعاه رابط كل عميل على الخريطة." },
+    ai: { title: "رسالة أولى لكل عميل", body: "تعدّلها وتبعتها إنت بنفسك." },
+    charge: { title: "بتدفع على اللي يوصلك بس", receiptTitle: "إيه اللي بيتحسب من رصيدك" },
     /**
-     * What counts against the balance. Only the two cases the pipeline skips for
+     * What counts against the balance. Only the cases the pipeline skips for
      * free (server/discovery/qualify.ts + dedupe). NEVER add «مش مطابق لشروطك»:
      * clients outside the chosen area or type ARE charged.
      */
@@ -157,33 +204,41 @@ export const HOME = {
       skipped: ["عميل مكرر", "من غير بيانات تواصل"],
       skippedNote: "مش بيتحسب",
     },
+    expiry: { title: "رصيدك مالوش تاريخ انتهاء", body: "دفعة واحدة، من غير اشتراك ولا تجديد." },
+    refund: {
+      title: "غيّرت رأيك؟ تمن الرصيد اللي ما استخدمتوش بيرجعلك",
+      body: `اطلب الاسترجاع خلال أول ${REFUND_TERMS.unusedRefundDays} يوم من التفعيل، ونرجّعلك تمن العملاء اللي ما استلمتهمش بنفس سعر العميل في باقتك، على نفس محفظة فودافون كاش.`,
+      link: "سياسة الاسترجاع",
+    },
   },
 
   pricing: {
     eyebrow: "الأسعار",
-    headline: "اختار رصيدك. وادفع مرة واحدة.",
+    headline: "اختار عدد العملاء. مرة واحدة، من غير اشتراك.",
     unsure: { title: "مش متأكد تختار أنهي باقة؟", body: "ابدأ بخطتك المجانية، وقرّر بعدها." },
     all: "كل تفاصيل الأسعار",
   },
 
   faqEyebrow: "أسئلة شائعة",
-  faqHeadline: "أسئلة قبل ما تبدأ",
+  faqHeadline: "اللي بيسألوه قبل ما يبدأوا",
+  faqTopics: { all: "الكل", payment: "الدفع", data: "البيانات", refund: "الاسترجاع", privacy: "الخصوصية" },
   faqAside: {
     title: "لسه عندك سؤال؟",
+    body: "اسألني على واتساب، وهرد عليك بنفسي.",
+    sign: "أدهم",
     cta: "كلّمنا",
     /** Only with a real WhatsApp number (content/business.ts), never a placeholder. */
-    whatsapp: "كلّمنا على واتساب",
-    photo: { src: "/landing/photos/phone-hand.webp", credit: "Photo: Murat Ts. / Unsplash" },
+    whatsapp: "كلّمني واتساب",
+    hours: "مواعيد الرد",
   },
 
   final: {
     headline: "عملاءك موجودين. يلا نوصلك ليهم.",
     lead: "خطتك في شاشتين، ببلاش ومن غير تسجيل.",
     trial: (n: number) => `معاينة ببلاش لأول ${clients(n)}`,
-    chips: ["بتدفع على اللي يوصلك بس"],
-    photo: { src: "/landing/photos/cairo-nile.webp", credit: "Photo: Hatem Ramadan / Unsplash" },
+    chips: ["بتدفع على اللي يوصلك بس", "مرة واحدة، من غير اشتراك", "رصيدك مالوش تاريخ انتهاء"],
   },
 
   /** Mobile sticky CTA (components/public/landing/sticky-cta.tsx). */
-  sticky: { micro: "ببلاش · من غير تسجيل" },
+  sticky: { micro: "خطتك ببلاش · من غير تسجيل" },
 } as const

@@ -14,7 +14,7 @@ export const GET = route(async (req) => {
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      select: { id: true, type: true, amount: true, reservedDelta: true, availableAfter: true, reservedAfter: true, referenceType: true, referenceId: true, reason: true, createdAt: true },
+      select: { id: true, type: true, unit: true, amount: true, reservedDelta: true, availableAfter: true, reservedAfter: true, referenceType: true, referenceId: true, reason: true, createdAt: true },
     }),
   ])
   return json({ total, page, pageSize, items })

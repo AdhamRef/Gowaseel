@@ -5,27 +5,22 @@
  * Winners are judged on APPROVED paid conversions, never clicks alone.
  *
  * Each copy rewrite retires the old keys so old and new data never mix:
- * `hero`/`cta` (Oct 2026) → `headline`/`ctaCopy` (Dec 18) → `heroV3`/`ctaV3` (Dec 19, landing v3).
+ * `hero`/`cta` (Oct 2026) → `headline`/`ctaCopy` (Dec 18) → `heroV3`/`ctaV3` (Dec 19, landing v3)
+ * → `heroV4` (Dec 21, landing v6: headline and its CTA tested together; arms A and C).
  * Old cookie entries are ignored by parseVariants; old events keep their raw key.
+ *
+ * The `color` test (blue A vs green B buttons) was retired on Dec 21 2026: the owner chose
+ * Direction B (bank-grade blue), so every visitor sees the blue primary and the green arm
+ * no longer exists. Leftover `color:*` cookie entries are ignored by parseVariants.
  */
 export const EXPERIMENTS = {
-  /** Experiment A — hero headline: outcome-led (A) vs control-led (B) (HERO_VARIANTS). */
-  heroV3: ["A", "B"],
-  /** Experiment B — primary CTA wording (CTA_VARIANTS). */
-  ctaV3: ["A", "B"],
-  /**
-   * Experiment C — primary button colour: A = trust blue (#3B67D6),
-   * B = deep green (#0E837D, "go"/growth, stands out from the blue links).
-   * Applied before first paint by the inline script in app/layout.tsx.
-   */
-  color: ["A", "B"],
+  /** Experiment A — hero headline + its CTA, tested together: outcome-led (A, control) vs pain-led (C) (HERO_VARIANTS). */
+  heroV4: ["A", "C"],
 } as const
 
 /** Admin labels (funnel report). */
 export const EXPERIMENT_LABELS: Record<keyof typeof EXPERIMENTS, string> = {
-  heroV3: "A — العنوان (ديسمبر 2026 v3)",
-  ctaV3: "B — كلام الزرار (ديسمبر 2026 v3)",
-  color: "C — لون الزرار",
+  heroV4: "A — العنوان والزرار (ديسمبر 2026 v6)",
 }
 
 export type ExperimentKey = keyof typeof EXPERIMENTS

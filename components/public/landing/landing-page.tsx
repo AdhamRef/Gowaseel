@@ -6,14 +6,14 @@ import { CATEGORIES } from "@/server/taxonomy/categories"
 import { GOVERNORATES } from "@/server/taxonomy/geo"
 import { Faq } from "./faq"
 import { FinalCta } from "./final-cta"
-import { Hero, NumbersBand } from "./hero"
+import { Hero, KeyFacts } from "./hero"
 import { Shift } from "./pains"
 import { Pricing } from "./pricing"
 import { Reveal } from "./reveal"
-import { Partners, PreviewBanner } from "./social-proof"
+import { Partners, PreviewBanner, ProofSection } from "./social-proof"
 import { StepJourney } from "./step-journey"
 import { StickyCta } from "./sticky-cta"
-import { Trust } from "./trust"
+import { Value } from "./value"
 
 /** Capability numbers come from the taxonomy itself: «+150» is 159 types floored to tens. */
 const TYPES = Math.floor(CATEGORIES.length / 10) * 10
@@ -21,11 +21,12 @@ const GOVS = GOVERNORATES.length
 
 /**
  * The landing template shared by the homepage and the industry ad pages
- * (/for/[industry]), landing v5 — ALL DARK, like the rest of the product (docs/LANDING_CRO.md):
- * hero panel with the Egypt map + numbers rail (+ partners) → the shift (photo) → how it works
- * (panel) → promises + social proof → pricing (panel) → FAQ → final photo panel,
- * plus a sticky CTA on phones. No light bands. Every claim is gated on `caps`.
- * One primary action everywhere: `ctaLabel` → `ctaHref` (/start).
+ * (/for/[industry]) — Direction B «بنكي» (design-system-b §7 WP2):
+ * hero (brief bar + live statement + founder chip) → key facts → partners
+ * (real only) → before/after → how it works → what arrives + what counts → proof
+ * (real reviews only) → pricing (receipts) → FAQ (help centre) → the vault band,
+ * plus the phone action bar. Bands alternate paper/canvas; one navy band (#final).
+ * Every claim is gated on `caps`. One primary action: `ctaLabel` → `ctaHref` (/start).
  */
 export async function LandingPage({
   caps,
@@ -35,11 +36,11 @@ export async function LandingPage({
   proofPreview = false,
 }: {
   caps: PublicCapabilities
-  hero: { lead: string; accent?: string; subheadline: string }
+  hero: { lead: string; accent?: string; subheadline: string; quickPicks?: readonly string[]; eyebrow?: string }
   ctaLabel: string
   /** Builder entry; industry pages preselect their audience. */
   ctaHref?: string
-  /** Preview mode: also show sample contact details and the preview banner (lib/public/proof-preview.ts). */
+  /** Preview mode: sample reviews, partners, founder and contact details, with a banner (lib/public/proof-preview.ts). */
   proofPreview?: boolean
 }) {
   const proof = await getSocialProof(proofPreview)
@@ -47,28 +48,21 @@ export async function LandingPage({
   return (
     <PublicShell>
       {proof.preview && anyMock ? <PreviewBanner /> : null}
-      <Hero
-        badge={
-          <>
-            <span dir="ltr">+{TYPES}</span> {HOME.hero.badge.types} · {GOVS} {HOME.hero.badge.governorates}
-          </>
-        }
-        {...hero}
-        ctaLabel={ctaLabel}
-        ctaHref={ctaHref}
-        trial={caps.trial ? HOME.hero.trial(caps.trialSize) : null}
-        exportOn={caps.export}
-        ai={caps.ai}
-      />
-      {/* Marks the hero's bottom edge: the phone sticky CTA appears past it. */}
+      <Hero {...hero} ctaLabel={ctaLabel} ctaHref={ctaHref} trial={caps.trial ? HOME.hero.trial(caps.trialSize) : null} />
+      {/* Marks the hero's bottom edge: the phone action bar appears past it. */}
       <div id="hero-sentinel" aria-hidden />
-      <NumbersBand types={TYPES} governorates={GOVS} />
+      <section aria-label={HOME.facts.label} className="bg-background pb-12 pt-2 md:pb-16">
+        <div className="container-page">
+          <KeyFacts types={TYPES} governorates={GOVS} />
+        </div>
+      </section>
       <Partners items={proof.partners} />
       <Shift />
       <StepJourney caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
-      <Trust proof={proof} />
+      <Value caps={caps} />
+      <ProofSection proof={proof} />
       <Pricing ctaLabel={ctaLabel} ctaHref={ctaHref} />
-      <Faq caps={caps} contact={proof.contact} />
+      <Faq caps={caps} contact={proof.contact} founder={proof.founder} />
       <FinalCta caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <StickyCta ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <Reveal />

@@ -2,11 +2,10 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { Database } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatNumber } from "@/lib/client/format"
 import { ErrorState, LoadingRows, Page, PageHeader } from "@/components/kit"
-import { SegmentedTabs } from "@/components/kit/tabs"
+import { AdminTabs } from "@/components/admin-app/admin-tabs"
 import { errorMessage } from "@/components/admin-app/shared"
 import type { DcFilters } from "@/components/data-center/shared"
 import { DcOverview, type DcStats } from "./overview"
@@ -34,18 +33,16 @@ export function DataCenterConsole({ canEdit }: { canEdit: boolean }) {
     <Page>
       <PageHeader
         title="مركز البيانات"
-        icon={<Database />}
-        hue="plum"
-        description="كل شركة لقتها أي حملة بتتحفظ هنا مرة واحدة وبتفضل — حتى لو أكتر من عميل لقاها. استكشفها، وافتحها لعملاء معيّنين."
-        actions={data ? <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(data.total)} شركة</span> : undefined}
+        description="كل نشاط لقته أي حملة بيتحفظ هنا مرة واحدة، حتى لو أكتر من عميل لقاه. استكشفها، وافتحها لعملاء معيّنين."
+        actions={data ? <span className="text-sm text-muted-foreground num">{formatNumber(data.total)} نشاط</span> : undefined}
       />
-      <SegmentedTabs
+      <AdminTabs
         label="أقسام مركز البيانات"
         value={tab}
         onChange={setTab}
         options={[
           { value: "overview", label: "نظرة عامة" },
-          { value: "explore", label: "استكشف الشركات" },
+          { value: "explore", label: "استكشف الأنشطة" },
           { value: "access", label: "وصول العملاء", count: data?.activeGrants || undefined },
         ]}
       />

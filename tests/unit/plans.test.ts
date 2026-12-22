@@ -17,7 +17,7 @@ describe("plans (content/plans.ts)", () => {
     expect(planCompanies(growth, before)).toBe(OFFER.active ? 1000 : 500)
     expect(offerLive(after)).toBe(false)
     expect(planCompanies(growth, after)).toBe(500)
-    expect(planCompanies(PLANS[0], before)).toBe(OFFER.active ? 500 : 200)
+    expect(planCompanies(PLANS[0], before)).toBe(OFFER.active ? 300 : 200)
     expect(planCompanies(PLANS[0], after)).toBe(200)
   })
 

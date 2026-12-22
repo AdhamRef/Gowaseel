@@ -83,7 +83,8 @@ describe("payment & pricing copy stays honest", () => {
   })
   it("approval notification text reflects the campaign", () => {
     expect(PAYMENT.approvedNotification("مطاعم في الجيزة")).toBe("باقتك اتفعلت — كمّل حملة مطاعم في الجيزة")
-    expect(PAYMENT.approvedBody(150, 150, 10, true)).toContain("150 كريدت، و150 تحليل ورسالة، و10 بحث متعمق")
+    expect(PAYMENT.approvedBody(150, 150, 10, true)).toContain("150 عميل، ومعاهم 150 رسالة أولى، و10 قراية موقع عميل")
+    expect(PAYMENT.approvedBody(150, 0, 0, false)).not.toMatch(/كريدت|شركة/)
     expect(PAYMENT.approvedBody(50, 0, 0, false)).not.toContain("تحليل")
   })
 })

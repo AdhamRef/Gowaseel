@@ -89,9 +89,15 @@ describe("deriveCapabilities (what public pages may claim)", () => {
 })
 
 describe("faqFor", () => {
-  it("only answers that hold right now", () => {
-    expect(faqFor(NO_CAPABILITIES).map((f) => f.id)).toEqual(["intent", "expiry", "contacts", "failure"])
-    expect(faqFor({ ...NO_CAPABILITIES, trial: true, checkout: true }).map((f) => f.id)).toEqual(["intent", "try", "expiry", "contacts", "failure", "topup"])
+  it("asks in the buyer's order; payment only with checkout", () => {
+    expect(faqFor(NO_CAPABILITIES).map((f) => f.id)).toEqual(["intent", "sheets", "sources", "try", "contacts", "expiry", "failure", "legal"])
+    expect(faqFor({ ...NO_CAPABILITIES, trial: true, checkout: true }).map((f) => f.id)).toEqual(["intent", "sheets", "sources", "try", "contacts", "expiry", "failure", "legal", "wallet", "topup"])
+  })
+
+  it("never promises the free preview while it is off", () => {
+    const tryA = (trial: boolean) => faqFor({ ...NO_CAPABILITIES, trial }).find((f) => f.id === "try")!.a
+    expect(tryA(false)).not.toMatch(/معاينة/)
+    expect(tryA(true)).toMatch(/معاينة/)
   })
 })
 
@@ -103,7 +109,7 @@ describe("faqFor answers follow AI availability", () => {
   })
 })
 
-describe("landing v5 (all dark)", () => {
+describe("landing v7 (light everywhere, Direction B)", () => {
   const ROOT = path.resolve(__dirname, "../..")
   const files = [
     ...readdirSync(path.join(ROOT, "components/public/landing"))
@@ -115,16 +121,23 @@ describe("landing v5 (all dark)", () => {
   ]
   const src = files.map((f) => ({ f, t: readFileSync(path.join(ROOT, f), "utf8") }))
 
-  it("has no light surfaces or white washes (the whole product is dark)", () => {
-    const light = /(?<![\w-])bg-white(?![\w/-])|#fff(?:fff)?(?![0-9a-f])|rgba\(255,\s*255,\s*255,\s*0?\.[5-9]|bg-slate-(?:50|100)\b|themeColor: "#fff/i
-    for (const { f, t } of src) expect(t, f).not.toMatch(light)
+  it("the root is light (no .theme-light override layer, no legacy mk-* names)", () => {
+    const read = (f: string) => readFileSync(path.join(ROOT, f), "utf8")
+    const css = read("app/globals.css")
+    expect(css).not.toMatch(/\.theme-light\s*[,{]/)
+    expect(css).toMatch(/:root \{\s*color-scheme: light;/)
+    expect(css).not.toMatch(/\bmk-/)
+    // White hairlines vanish on white: only the blue closing band may use white washes.
+    for (const { f, t } of src.filter((x) => !x.f.endsWith("final-cta.tsx"))) expect(t, f).not.toMatch(/\b(?:ring|border|divide)-white\/\[0\.0/)
   })
 
-  it("the root layout is dark (class, colour scheme, browser bar)", () => {
-    const layout = readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8")
-    expect(layout).toMatch(/className=\{`dark /)
-    expect(layout).toMatch(/themeColor: "#070D1E"/)
-    expect(layout).toMatch(/colorScheme: "dark"/)
+  it("the whole product is light (no dark class); every page sets a white browser bar", () => {
+    const read = (f: string) => readFileSync(path.join(ROOT, f), "utf8")
+    const layout = read("app/layout.tsx")
+    expect(layout).not.toMatch(/className=\{`dark|className="dark/)
+    expect(layout).toMatch(/colorScheme: "light"/)
+    expect(layout).toMatch(/themeColor: "#FFFFFF"/)
+    for (const f of ["app/page.tsx", "app/pricing/page.tsx", "app/for/[industry]/page.tsx"]) expect(read(f), f).toMatch(/themeColor: "#FFFFFF"/)
   })
 
   it("no heavy blur on phones (backdrop blur or >=8px blur only behind an sm:/md:/lg: prefix)", () => {
@@ -137,13 +150,46 @@ describe("landing v5 (all dark)", () => {
     expect("audiences" in HOME).toBe(false)
   })
 
+  it("«ببلاش» is about the plan, never the clients; CTAs never say buy", () => {
+    const all = JSON.stringify(HOME)
+    expect(all).not.toMatch(/عملاء(ك)? ببلاش|عميل ببلاش/)
+    for (const s of [HOME.nav.cta, ...Object.values(HOME.hero.picker)]) expect(s).not.toMatch(/اشتري|ادفع/)
+  })
+
+  it("no stock photos on the landing (the product is the visual)", () => {
+    for (const { f, t } of src) expect(t, f).not.toMatch(/landing\/photos\//)
+  })
+
   it("bills truthfully: only duplicates and no-contact records are struck as free", () => {
-    expect(HOME.trust.receipt.skipped).toEqual(["عميل مكرر", "من غير بيانات تواصل"])
-    expect(HOME.trust.receipt.counted.label).not.toMatch(/مؤهل/)
+    expect(HOME.value.receipt.skipped).toEqual(["عميل مكرر", "من غير بيانات تواصل"])
+    expect(HOME.value.receipt.counted.label).not.toMatch(/مؤهل/)
     for (const s of [BILLING_NOTE.body, POLICY.chargeOnDelivery]) expect(s).not.toMatch(/الناقص|المؤهلين|مش مطابق/)
     // Only the phone/website the buyer asked for is a free skip — never area or type, so never a vague «شرط».
     const billing = [BILLING_NOTE.body, POLICY.chargeOnDelivery, ...PRICING.unitsExplained.map((u) => u.body), JSON.stringify(PRICING)]
     for (const s of billing) expect(s).not.toMatch(/شرط حطيته|مش مطابق/)
     expect(BILLING_NOTE.body).toContain("ناقصه التليفون أو الموقع اللي طلبته")
+  })
+})
+
+describe("Dec 21 round: no 'we're new', searchable hero, one field look, /start order", () => {
+  const ROOT = path.resolve(__dirname, "../..")
+  const read = (f: string) => readFileSync(path.join(ROOT, f), "utf8")
+  it("never tells visitors the product is new; no proof section without real reviews", () => {
+    expect(read("content/social-proof.ts")).not.toMatch(/جديد\./)
+    expect(read("components/public/landing/social-proof.tsx")).toMatch(/if \(!reviews\.length\) return null/)
+  })
+  it("hero pickers (the shared brief bar) are searchable, not native selects", () => {
+    const hero = read("components/public/landing/brief.tsx")
+    expect(hero).not.toMatch(/<select\b/)
+    expect(hero.match(/<SearchSelect\b/g)?.length).toBe(2)
+  })
+  it("inputs, textareas, selects and pickers share the field tokens", () => {
+    for (const f of ["components/ui/input.tsx", "components/ui/textarea.tsx", "components/ui/select.tsx", "components/inputs/search-select.tsx"]) expect(read(f), f).toMatch(/FIELD_BASE/)
+    for (const f of ["app/contact/contact-form.tsx", "components/funnel/start-flow.tsx"]) expect(read(f), f).not.toMatch(/<select\b/)
+  })
+  it("/start asks for clients + area first, then the business", () => {
+    const flow = read("components/funnel/start-flow.tsx")
+    expect(flow.indexOf("F.audience.typesQ")).toBeGreaterThan(0)
+    expect(flow.indexOf("F.audience.typesQ")).toBeLessThan(flow.indexOf("F.business.industryQ"))
   })
 })

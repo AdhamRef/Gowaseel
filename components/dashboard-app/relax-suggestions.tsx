@@ -47,20 +47,19 @@ export function RelaxSuggestions({ items, locale = "ar" }: { items: RelaxSuggest
   }
 
   return (
-    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} aria-labelledby="relax-title" className="border-b border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 text-xs leading-5 lg:px-5">
-      <p id="relax-title" className="flex items-center gap-1.5 font-semibold text-amber-100">
-        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden /> {t.title}
+    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} aria-labelledby="relax-title" className="rounded-xl border border-warning/25 bg-warning-soft px-4 py-3 text-meta sm:px-5">
+      <p id="relax-title" className="flex items-center gap-1.5 font-semibold text-warning-ink">
+        <SlidersHorizontal className="size-4" aria-hidden /> {t.title}
       </p>
-      <p className="mt-0.5 text-amber-200/90">{t.intro}</p>
+      <p className="mt-0.5 text-warning-ink">{t.intro}</p>
       <ul className="mt-2 flex flex-wrap gap-2">
         {items.map((s) => (
-          <li key={s.key} className="flex items-center gap-2 rounded-lg border border-amber-500/25 bg-card px-2.5 py-1.5">
+          <li key={s.key} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
             <span className="font-semibold text-foreground">{label(s.key)}</span>
             <span className="text-muted-foreground">{fill(t.excluded, { n: num(s.excluded) })}</span>
             <Button
               size="sm"
               variant="outline"
-              className="h-7"
               onClick={() => {
                 idem.current = null
                 setPending(s)

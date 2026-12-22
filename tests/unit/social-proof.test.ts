@@ -2,7 +2,6 @@ import { existsSync } from "fs"
 import path from "path"
 import { describe, expect, it, vi } from "vitest"
 import { PARTNERS, TESTIMONIALS } from "@/content/social-proof"
-import { HOME } from "@/content/copy"
 
 // No database in unit tests: approved in-app reviews come back empty.
 vi.mock("@/server/reviews/public", async (orig) => ({ ...(await orig<typeof import("@/server/reviews/public")>()), approvedTestimonials: async () => [] }))
@@ -33,25 +32,43 @@ describe("social proof (content/social-proof.ts)", () => {
   })
 })
 
-describe("landing photos", () => {
-  it("every section photo exists and is credited", () => {
-    const photos = [HOME.shift.photo, HOME.faqAside.photo, HOME.final.photo]
-    for (const p of photos) {
-      expect(existsSync(pub(p.src)), p.src).toBe(true)
-      expect(p.credit).toContain("Unsplash")
-    }
-  })
-})
-
 describe("samples (content/social-proof-mocks.ts)", () => {
   it("are OFF for normal visitors of the live site", async () => {
     const { isProofPreview } = await import("@/lib/public/proof-preview")
     expect(isProofPreview(undefined, { NODE_ENV: "production" })).toBe(false)
     expect(isProofPreview("yes", { NODE_ENV: "production", VERCEL_ENV: "production" })).toBe(false)
-    expect(isProofPreview("preview", { NODE_ENV: "production" })).toBe(true)
-    expect(isProofPreview(["preview"], { NODE_ENV: "production" })).toBe(true)
     expect(isProofPreview(undefined, { NODE_ENV: "development" })).toBe(true)
     expect(isProofPreview(undefined, { NODE_ENV: "production", VERCEL_ENV: "preview" })).toBe(true)
+  })
+
+  it("?proof=preview on production works only for a signed-in admin", async () => {
+    const { isProofPreview } = await import("@/lib/public/proof-preview")
+    const prod = { NODE_ENV: "production", VERCEL_ENV: "production" }
+    expect(isProofPreview("preview", prod)).toBe(false)
+    expect(isProofPreview(["preview"], prod, { isAdmin: false })).toBe(false)
+    expect(isProofPreview("preview", prod, { isAdmin: true })).toBe(true)
+    expect(isProofPreview(["preview"], prod, { isAdmin: true })).toBe(true)
+    expect(isProofPreview("yes", prod, { isAdmin: true })).toBe(false)
+    expect(isProofPreview(undefined, prod, { isAdmin: true })).toBe(false)
+  })
+
+  it("resolveProofPreview reads the session only when the param is present", async () => {
+    vi.resetModules()
+    const getCurrentUser = vi.fn(async () => ({ role: "CLIENT" }))
+    vi.doMock("@/lib/auth-utils", () => ({ getCurrentUser }))
+    vi.stubEnv("NODE_ENV", "production")
+    vi.stubEnv("VERCEL_ENV", "production")
+    try {
+      const { resolveProofPreview } = await import("@/server/public/social-proof")
+      expect(await resolveProofPreview(undefined)).toBe(false)
+      expect(getCurrentUser).not.toHaveBeenCalled()
+      expect(await resolveProofPreview("preview")).toBe(false)
+      getCurrentUser.mockResolvedValueOnce({ role: "ADMIN" })
+      expect(await resolveProofPreview("preview")).toBe(true)
+    } finally {
+      vi.unstubAllEnvs()
+      vi.doUnmock("@/lib/auth-utils")
+    }
   })
 
   it("point at existing files", async () => {
@@ -60,28 +77,31 @@ describe("samples (content/social-proof-mocks.ts)", () => {
     for (const r of MOCK_REVIEWS) if (r.audio) expect(existsSync(pub(r.audio.src)), r.audio.src).toBe(true)
   })
 
-  it("live visitors see labelled samples (no purchase badge, no audio) but never fake contact details", async () => {
+  it("live visitors NEVER see samples: no invented reviews, partners, founder or contact details", async () => {
     const { getSocialProof } = await import("@/server/public/social-proof")
     const live = await getSocialProof(false)
-    // Only while no real entries exist (TESTIMONIALS/PARTNERS empty in this repo state).
-    if (!TESTIMONIALS.length) {
-      expect(live.reviews.length).toBeGreaterThan(0)
-      for (const r of live.reviews) {
-        expect(r.mock).toBe(true)
-        expect(r.verified).toBe(false)
-        expect(r.audio).toBeUndefined()
-      }
-    }
-    if (!PARTNERS.length) expect(live.partners.every((p) => p.mock)).toBe(true)
+    expect(live.preview).toBe(false)
+    expect(live.reviews.some((r) => r.mock)).toBe(false)
+    expect(live.partners.some((p) => p.mock)).toBe(false)
+    expect(live.founder?.mock ?? false).toBe(false)
     expect(live.contact?.mock ?? false).toBe(false)
-    const preview = await getSocialProof(true)
-    expect(preview.preview).toBe(true)
+    if (!TESTIMONIALS.length) expect(live.reviews).toEqual([])
+    if (!PARTNERS.length) expect(live.partners).toEqual([])
   })
 
-  it("samples use roles, not invented personal names", async () => {
-    const { MOCK_REVIEWS, MOCK_FOUNDER } = await import("@/content/social-proof-mocks")
-    for (const r of MOCK_REVIEWS) expect(r.name).not.toMatch(/^(محمد|أحمد|مصطفى|محمود|علي|سارة|منى|اسم)/)
-    expect(MOCK_FOUNDER.name).toContain("جوميكسو")
+  it("preview mode shows labelled samples, never with a purchase badge", async () => {
+    const { getSocialProof } = await import("@/server/public/social-proof")
+    const preview = await getSocialProof(true)
+    expect(preview.preview).toBe(true)
+    if (!TESTIMONIALS.length) {
+      expect(preview.reviews.length).toBeGreaterThan(0)
+      for (const r of preview.reviews) {
+        expect(r.mock).toBe(true)
+        expect(r.verified).toBe(false)
+      }
+      // One featured case study at most.
+      expect(preview.reviews.filter((r) => r.featured).length).toBeLessThanOrEqual(1)
+    }
   })
 })
 

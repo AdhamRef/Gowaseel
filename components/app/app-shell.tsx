@@ -5,16 +5,34 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import useSWR from "swr"
 import { signOut } from "next-auth/react"
-import { Bell, ChevronDown, ChevronLeft, ChevronRight, Coins, Globe, HelpCircle, Home, Keyboard, LifeBuoy, LogOut, Menu, Plus, Search, Settings, Shield, Sparkles, X } from "lucide-react"
+import { Bell, ChevronsUpDown, Globe, Home, LifeBuoy, LogOut, Menu, PanelRightClose, PanelRightOpen, Plus, Search, Shield, X } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  useSidebar,
+} from "@/components/ui/sidebar"
+import { LiveDot } from "@/components/kit/status-badge"
 import { fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { cn } from "@/lib/utils"
-import { PAYMENT } from "@/content/copy"
-import { ADMIN_NAV, CREATE_ITEMS, NEW_CAMPAIGN_HREF, USER_NAV, type NavGroup, type NavLink } from "./nav"
+import { DASHBOARD, PAYMENT } from "@/content/copy"
+import { clientsFromCredits, isLowBalance, useLastPurchase } from "./balance"
+import { ADMIN_NAV, CREATE_ITEMS, NEW_CAMPAIGN_HREF, USER_ACCOUNT_LINKS, USER_NAV, isNavActive, visibleNav, type NavBadgeKey, type NavGroup, type NavLink } from "./nav"
 
 export interface ShellUser {
   name: string | null
@@ -22,12 +40,31 @@ export interface ShellUser {
   role: "CLIENT" | "OPERATOR" | "ADMIN"
 }
 
-const ROLE_LABEL: Record<ShellUser["role"], string> = { CLIENT: "حساب شخصي", OPERATOR: "دعم فني", ADMIN: "مدير النظام" }
-const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
-const W_FULL = "w-[15.5rem]"
-const W_MINI = "w-[4.25rem]"
-const row = "flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm text-foreground/80 transition-colors hover:bg-white/[0.05] hover:text-foreground"
-const iconBtn = "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground"
+/** Wait level of the oldest item behind a badge (PaymentQueueSummary.oldestLevel). */
+export type NavBadgeLevel = "ok" | "warn" | "late"
+
+/** One nav badge: a count, plus an optional wait level that colours it (admin pending payments). */
+export interface NavBadge {
+  count: number
+  level?: NavBadgeLevel | null
+  /** Screen-reader / tooltip text, e.g. «3 تحويلات مستنية · أقدم واحد من 47 دقيقة». */
+  label?: string
+}
+
+export interface AppShellProps {
+  variant: "user" | "admin"
+  user: ShellUser
+  children: ReactNode
+  /** Nav groups. Default: USER_NAV for "user", ADMIN_NAV for "admin". */
+  nav?: NavGroup[]
+  /**
+   * Badge values by `NavLink.badgeKey`. When omitted for "admin", the shell reads
+   * `GET /api/me → paymentQueue` itself (pending payments + oldest wait level).
+   */
+  badges?: Partial<Record<NavBadgeKey, NavBadge>>
+  /** Sidebar expanded at first paint (read the `sidebar_state` cookie on the server). Default true. */
+  defaultOpen?: boolean
+}
 
 interface Notice {
   id: string
@@ -50,9 +87,21 @@ interface WalletLite {
   availableCredits: number
   reservedCredits: number
   trialRemaining: number
-  aiAvailable?: number
+  creditsPerRecord?: number
   /** Open payment order (awaiting transfer / under review / needs info). */
   openOrder?: { id: string; reference: string; status: string } | null
+}
+
+interface MeLite {
+  paymentQueue?: { pendingReview: number; needsInfo: number; oldestWaitingMinutes: number | null; oldestLevel: NavBadgeLevel | null }
+}
+
+const ROLE_LABEL: Record<ShellUser["role"], string> = { CLIENT: "حسابك", OPERATOR: "دعم فني", ADMIN: "مدير النظام" }
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+const BADGE_TONE: Record<NavBadgeLevel, string> = {
+  ok: "bg-primary text-primary-foreground",
+  warn: "bg-warning text-warning-foreground",
+  late: "bg-destructive text-destructive-foreground",
 }
 
 function initials(u: ShellUser) {
@@ -61,333 +110,235 @@ function initials(u: ShellUser) {
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : src.slice(0, 2)).toUpperCase()
 }
 
-/** Wraps an element with a side tooltip when the sidebar is collapsed. */
-function Tip({ show, label, children }: { show: boolean; label: ReactNode; children: ReactNode }) {
-  if (!show) return <>{children}</>
-  return (
-    <Tooltip delayDuration={80}>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="left" sideOffset={10} className="rounded-lg px-3 py-2 text-[0.8125rem] font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)]">
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  )
+/** «3 تحويلات مستنية · أقدم واحد من 47 دقيقة» */
+export function paymentBadgeFromQueue(q: MeLite["paymentQueue"] | null | undefined): NavBadge | undefined {
+  if (!q) return undefined
+  const count = q.pendingReview
+  const age = q.oldestWaitingMinutes
+  const ageText = age == null ? "" : age < 60 ? ` · أقدم واحد من ${formatNumber(age)} دقيقة` : ` · أقدم واحد من ${formatNumber(Math.floor(age / 60))} ساعة`
+  return { count, level: q.oldestLevel ?? "ok", label: `${formatNumber(count)} تحويل مستني مراجعة${ageText}` }
 }
 
 /**
- * Workspace shell: an icon rail (tooltips on hover) that expands OVER the
- * page — content never shifts. Expanded closes on outside click, Esc or
- * navigation. Primary "new campaign" action, nav and a balance card that is
- * the single link to credits & billing. Pages own their headers.
+ * App + admin shell (design-system-b §5.9) on the shadcn Sidebar: expanded with
+ * labels by default at desktop (16rem, opt-in 4rem icon rail, state in the
+ * `sidebar_state` cookie), a sheet from the right on phones, and a slim top bar
+ * with search, notifications and the «رصيد عملاء» pill. Pages own their headers.
  */
-export function AppShell({ variant, user, children }: { variant: "user" | "admin"; user: ShellUser; children: ReactNode }) {
+export function AppShell({ defaultOpen = true, ...props }: AppShellProps) {
+  return (
+    <SidebarProvider defaultOpen={defaultOpen} className="bg-canvas">
+      <ShellInner {...props} />
+    </SidebarProvider>
+  )
+}
+
+function ShellInner({ variant, user, children, nav, badges: badgesProp }: Omit<AppShellProps, "defaultOpen">) {
   const pathname = usePathname()
   const router = useRouter()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const { setOpenMobile, state, toggleSidebar } = useSidebar()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(true)
-  const home = variant === "admin" ? "/admin" : "/dashboard"
+  const isUser = variant === "user"
+  const home = isUser ? "/dashboard" : "/admin"
 
-  const { data: wallet } = useSWR<WalletLite>(variant === "user" ? "/api/wallet" : null, fetcher, { refreshInterval: 60_000 })
-  const { data: notes, mutate: mutateNotes } = useSWR<{ items: Notice[]; unread: number }>(variant === "user" ? "/api/notifications" : null, fetcher, { refreshInterval: 60_000 })
-  const { data: overview } = useSWR<Overview>(variant === "admin" ? "/api/admin/overview" : null, fetcher, { refreshInterval: 60_000 })
+  const { data: wallet } = useSWR<WalletLite>(isUser ? "/api/wallet" : null, fetcher, { refreshInterval: 60_000 })
+  const { data: notes, mutate: mutateNotes } = useSWR<{ items: Notice[]; unread: number }>(isUser ? "/api/notifications" : null, fetcher, { refreshInterval: 60_000 })
+  const { data: overview } = useSWR<Overview>(!isUser ? "/api/admin/overview" : null, fetcher, { refreshInterval: 60_000 })
+  const { data: me } = useSWR<MeLite>(!isUser && !badgesProp ? "/api/me" : null, fetcher, { refreshInterval: 60_000 })
+  const { data: dc } = useSWR<{ access: { state: string } | null }>(isUser ? "/api/data-center/access" : null, fetcher, { revalidateOnFocus: false })
+  const lastPurchase = useLastPurchase(isUser)
 
-  const { data: dc } = useSWR<{ access: { state: string } | null }>(variant === "user" ? "/api/data-center/access" : null, fetcher, { revalidateOnFocus: false })
-  const groups = useMemo(() => {
-    const all = variant === "admin" ? ADMIN_NAV : USER_NAV
-    const has = { dataCenter: !!dc?.access }
-    return all.map((g) => ({ ...g, items: g.items.filter((i) => !i.requires || has[i.requires]) }))
-  }, [variant, dc])
+  const groups = useMemo(() => visibleNav(nav ?? (isUser ? USER_NAV : ADMIN_NAV), { dataCenter: !!dc?.access }), [nav, isUser, dc])
 
-  const badges = { pendingPayments: overview?.pendingPayments ?? 0, unread: notes?.unread ?? 0 }
+  const badges: Partial<Record<NavBadgeKey, NavBadge>> = badgesProp ?? {
+    pendingPayments: paymentBadgeFromQueue(me?.paymentQueue) ?? (overview ? { count: overview.pendingPayments } : undefined),
+    unread: notes ? { count: notes.unread } : undefined,
+  }
 
+  const cpr = wallet?.creditsPerRecord ?? 1
+  const clients = wallet ? clientsFromCredits(wallet.availableCredits, cpr) : null
+  const low = !!wallet && isLowBalance(wallet.availableCredits, lastPurchase)
+
+  // Close the phone sheet on navigation.
+  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile])
+
+  // Admin: the waiting count in the tab title, «(3) …».
+  const pending = badges.pendingPayments?.count ?? 0
   useEffect(() => {
-    setMobileOpen(false)
-    setCollapsed(true)
-  }, [pathname])
+    if (isUser) return
+    const base = document.title.replace(/^\(\d+\)\s*/, "")
+    document.title = pending > 0 ? `(${pending}) ${base}` : base
+  }, [isUser, pending, pathname])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCollapsed(true)
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
         setPaletteOpen((o) => !o)
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
-        e.preventDefault()
-        toggleCollapsed()
       }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  function toggleCollapsed() {
-    setCollapsed((c) => !c)
-  }
-
-  const isActive = (i: NavLink) => {
-    const base = i.href.split("?")[0]
-    if (i.exact) return pathname === base
-    return [base, ...(i.alsoActive ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))
-  }
-
   const go = (href: string) => {
     setPaletteOpen(false)
     router.push(href)
   }
-
   const markAllRead = async () => {
     await fetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
     void mutateNotes()
   }
 
-  const renderSidebar = (mini: boolean) => (
-    <div className="flex h-full flex-col">
-      {/* Brand + workspace */}
-      <div className={cn("flex h-14 shrink-0 items-center gap-1.5 border-b border-border/70", mini ? "justify-center px-2" : "pl-2 pr-3.5")}>
-        {mini ? (
-          <Tip show label="الرئيسية">
-            <Link href={home} className={cn("flex h-9 w-9 items-center justify-center rounded-xl bg-card shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_2px_6px_rgba(0,0,0,0.4)]", focus)} aria-label="الرئيسية">
-              <Logo href={null} size="xs" showWordmark={false} />
-            </Link>
-          </Tip>
-        ) : (
-          <>
-            <Logo href={home} size="sm" />
-            <span className="flex-1" />
-            <NotificationsMenu variant={variant} notes={notes} overview={overview} onReadAll={markAllRead} />
-          </>
-        )}
-      </div>
+  const allLinks = useMemo(() => [...groups.flatMap((g) => g.items), ...(isUser ? USER_ACCOUNT_LINKS : [])], [groups, isUser])
+  const current = allLinks.find((i) => isNavActive(pathname, i))
 
-      <div className={cn("flex min-h-0 flex-1 flex-col pb-3 pt-4", mini ? "items-center px-2" : "px-3")}>
-        {/* Primary action + search */}
-        <div className={cn("mb-5 space-y-2", mini ? "flex flex-col items-center" : "")}>
-          {variant === "user" ? (
-            <Tip show={mini} label="حملة جديدة">
-              <Link
-                href={NEW_CAMPAIGN_HREF}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg bg-cta font-semibold text-white shadow-[0_6px_16px_-8px_rgba(59,103,214,0.6)] transition-colors hover:bg-cta-hover",
-                  mini ? "h-9 w-9 justify-center" : "h-10 w-full px-3 text-sm",
-                  focus,
-                )}
-              >
-                <Plus className="h-4 w-4 shrink-0" aria-hidden />
-                {mini ? <span className="sr-only">حملة جديدة</span> : <span className="flex-1 text-start">حملة جديدة</span>}
-                {!mini ? <Sparkles className="h-4 w-4 text-[#f9a8d4]" aria-hidden /> : null}
-              </Link>
-            </Tip>
-          ) : null}
-          <Tip show={mini} label={<span>بحث سريع <span dir="ltr" className="opacity-70">Ctrl K</span></span>}>
-            <button onClick={() => setPaletteOpen(true)} className={cn(mini ? iconBtn : row, focus)}>
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              {mini ? <span className="sr-only">بحث</span> : <span className="flex-1 text-start">بحث سريع</span>}
-              {!mini ? (
-                <kbd className="rounded-[0.3rem] border border-border bg-card px-1.5 font-sans text-[0.6875rem] leading-5 text-muted-foreground" dir="ltr">
-                  Ctrl K
-                </kbd>
-              ) : null}
-            </button>
-          </Tip>
-        </div>
-
-        <nav aria-label="القائمة الرئيسية" className={cn("flex-1 space-y-5", mini && "flex flex-col items-center")}>
-          {groups.map((g: NavGroup, gi) => (
-            <div key={gi} className={cn(mini && "flex flex-col items-center")}>
-              {g.title && !mini ? <p className="mb-2 px-2.5 text-xs font-semibold text-muted-foreground">{g.title}</p> : null}
-              {g.title && mini && gi > 0 ? <div aria-hidden className="mb-4 h-px w-7 bg-border" /> : null}
-              <ul className="space-y-1">
-                {g.items.map((i) => {
-                  const active = isActive(i)
-                  const badge = i.badgeKey ? badges[i.badgeKey] : 0
-                  return (
-                    <li key={i.href}>
-                      <Tip
-                        show={mini}
-                        label={
-                          <span className="flex items-center gap-2">
-                            {i.label}
-                            {badge > 0 ? <span className="rounded-full bg-brand-magenta px-1.5 text-[0.6875rem] font-semibold text-mint-foreground tabular-nums">{badge}</span> : null}
-                          </span>
-                        }
-                      >
-                        <Link
-                          href={i.href}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "group relative flex h-9 items-center gap-3 rounded-lg text-sm transition-colors",
-                            mini ? "w-9 justify-center" : "px-2.5",
-                            active ? "bg-white/[0.07] font-semibold text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]" : "text-foreground/80 hover:bg-white/[0.05] hover:text-foreground",
-                            focus,
-                          )}
-                        >
-                          {active && !mini ? <span aria-hidden className="absolute -right-3 top-1.5 h-6 w-1 rounded-l-full bg-link" /> : null}
-                          <i.icon className={cn("h-4 w-4 shrink-0", active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} aria-hidden />
-                          {mini ? <span className="sr-only">{i.label}</span> : <span className="flex-1 truncate">{i.label}</span>}
-                          {badge > 0 ? (
-                            mini ? (
-                              <span aria-label={`${badge}`} className="absolute left-1.5 top-1.5 h-2 w-2 rounded-full bg-brand-magenta ring-2 ring-sidebar" />
-                            ) : (
-                              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-mint/10 px-1.5 text-xs font-semibold text-mint-ink tabular-nums">{badge}</span>
-                            )
-                          ) : null}
-                        </Link>
-                      </Tip>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        {/* Balance meter */}
-        {variant === "user" ? (
-          mini ? (
-            <Tip
-              show
-              label={
-                <span className="block space-y-0.5">
-                  <span className="block">{wallet ? formatNumber(wallet.availableCredits) : "—"} كريدت</span>
-                  {wallet?.aiAvailable ? <span className="block opacity-80">{formatNumber(wallet.aiAvailable)} تحليل AI</span> : null}
-                  {wallet?.openOrder ? <span className="block text-amber-200">{PAYMENT.openOrder[wallet.openOrder.status]}</span> : null}
-                </span>
-              }
-            >
-              <Link href="/dashboard/credits" className={cn(iconBtn, "relative mt-4 bg-card shadow-[0_0_0_1px_rgba(255,255,255,0.08)]", isActive({ href: "/dashboard/credits", label: "", icon: Coins, alsoActive: ["/dashboard/billing"] }) && "ring-2 ring-link/70", focus)} aria-label="رصيدك والباقات">
-                <Coins className="h-4 w-4 text-orange-300" aria-hidden />
-                {wallet?.openOrder ? <span aria-hidden className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-sidebar" /> : null}
-              </Link>
-            </Tip>
-          ) : (
-            <Link
-              href="/dashboard/credits"
-              className={cn(
-                "card-sheen relative isolate mt-4 block overflow-hidden rounded-xl border bg-card px-3.5 py-3 transition-colors hover:border-[#3A4E80]",
-                isActive({ href: "/dashboard/credits", label: "", icon: Coins, alsoActive: ["/dashboard/billing"] }) ? "border-link/60" : "border-border",
-                focus,
-              )}
-            >
-              <div aria-hidden className="glow-pastel pointer-events-none absolute inset-0 -z-10 opacity-90" />
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-muted-foreground">
-                  <Coins className="h-4 w-4 text-orange-300" aria-hidden /> رصيدك والباقات
-                </span>
-                <span className="rounded-md bg-cta px-2 py-0.5 text-xs font-semibold text-white">اشحن</span>
-              </div>
-              <p className="mt-2 text-xl font-bold leading-tight text-foreground tabular-nums">
-                {wallet ? formatNumber(wallet.availableCredits) : "—"} <span className="text-sm font-medium text-muted-foreground">كريدت</span>
-              </p>
-              <div className="mt-1.5 space-y-1 text-xs text-muted-foreground">
-                {wallet?.aiAvailable ? (
-                  <p className="flex items-center gap-1 tabular-nums text-mint-ink">
-                    <Sparkles className="h-3 w-3" aria-hidden /> {formatNumber(wallet.aiAvailable)} تحليل ذكاء اصطناعي
-                  </p>
-                ) : null}
-                {wallet && wallet.reservedCredits > 0 ? <p className="tabular-nums">{formatNumber(wallet.reservedCredits)} محجوز لحملة شغالة</p> : null}
-                {wallet && wallet.trialRemaining > 0 ? <p className="text-emerald-300 tabular-nums">+ {formatNumber(wallet.trialRemaining)} معاينة مجانية</p> : null}
-              </div>
-            </Link>
-          )
-        ) : null}
-        {/* Payment status is always one click away (spec §11). */}
-        {variant === "user" && !mini && wallet?.openOrder ? (
-          <Link
-            href={`/dashboard/billing/${wallet.openOrder.id}`}
-            className={cn("mt-2 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/15", focus)}
-          >
-            <span aria-hidden className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500 motion-reduce:animate-none" />
-            <span className="min-w-0 flex-1 truncate">{PAYMENT.openOrder[wallet.openOrder.status]}</span>
-            <span dir="ltr" className="font-mono text-[0.6875rem] font-medium opacity-70">{wallet.openOrder.reference}</span>
-          </Link>
-        ) : null}
-
-        {/* Footer */}
-        <div className={cn("mt-4 space-y-1 border-t border-border/70 pt-3", mini && "flex w-full flex-col items-center")}>
-          {mini ? <NotificationsMenu variant={variant} notes={notes} overview={overview} onReadAll={markAllRead} mini /> : null}
-          <HelpMenu mini={mini} onPalette={() => setPaletteOpen(true)} onGo={go} />
-          <WorkspaceMenu user={user} variant={variant} mini={mini} onGo={go} />
-          <Tip show={mini} label="وسّع القائمة">
-            <button onClick={toggleCollapsed} aria-label={mini ? "وسّع القائمة" : "صغّر القائمة"} className={cn("hidden lg:flex", mini ? iconBtn : row, focus)}>
-              {mini ? <ChevronLeft className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />}
-              {!mini ? (
-                <>
-                  <span className="flex-1 text-start">صغّر القائمة</span>
-                  <kbd className="rounded-[0.3rem] border border-border bg-card px-1.5 font-sans text-[0.6875rem] leading-5 text-muted-foreground" dir="ltr">
-                    Ctrl \
-                  </kbd>
-                </>
-              ) : null}
-            </button>
-          </Tip>
-        </div>
-      </div>
-    </div>
-  )
-
-  const paletteItems = useMemo(() => groups.flatMap((g) => g.items), [groups])
+  const creditsPill = isUser ? (
+    <Link
+      href="/dashboard/credits"
+      className={cn(
+        "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors md:h-9",
+        low ? "bg-warning-soft text-warning-ink ring-1 ring-inset ring-warning/30 hover:bg-warning-soft/80" : "bg-accent text-accent-foreground hover:bg-accent/80",
+        focus,
+      )}
+    >
+      <span className="max-sm:sr-only">{DASHBOARD.balance.title}</span>
+      <span className="num">{clients == null ? "—" : formatNumber(clients)}</span>
+      <span className="sm:sr-only">{DASHBOARD.balance.leads}</span>
+      {low ? <span className="sr-only">· {DASHBOARD.lowBalance.pill}</span> : null}
+    </Link>
+  ) : null
 
   return (
-    <div className="app-canvas min-h-dvh">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:right-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-cta focus:px-3 focus:py-1.5 focus:text-sm focus:text-white">
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground">
         تخطي للمحتوى
       </a>
 
-      {/* Desktop sidebar: expands over the page (content keeps the rail's width) */}
-      {!collapsed ? <div aria-hidden className="fixed inset-0 z-30 hidden bg-black/40 backdrop-blur-[1px] lg:block" onClick={() => setCollapsed(true)} /> : null}
-      <aside
-        className={cn(
-          "group/side fixed inset-y-0 right-0 z-40 hidden overflow-hidden border-l border-sidebar-border bg-sidebar transition-[width,box-shadow] duration-200 ease-out lg:block",
-          collapsed ? W_MINI : cn(W_FULL, "shadow-[-24px_0_48px_-24px_rgba(0,0,0,0.8)]"),
-        )}
-      >
-        {renderSidebar(collapsed)}
-      </aside>
-
-      {/* Mobile drawer */}
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 right-0 w-[17.5rem] border-l border-sidebar-border bg-sidebar shadow-2xl">
-            <button onClick={() => setMobileOpen(false)} aria-label="اقفل القائمة" className={cn("absolute -left-11 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-card text-foreground shadow-md", focus)}>
-              <X className="h-4 w-4" />
-            </button>
-            {renderSidebar(false)}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="lg:pr-[4.25rem]">
-        {/* Mobile top bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-card/95 px-3 backdrop-blur lg:hidden">
-          <button onClick={() => setMobileOpen(true)} aria-label="افتح القائمة" className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-white/[0.06]", focus)}>
-            <Menu className="h-5 w-5" />
+      <Sidebar side="right" collapsible="icon" className="border-sidebar-border">
+        <SidebarHeader className="h-16 flex-row items-center gap-2 border-b border-sidebar-border px-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+          <span className="group-data-[collapsible=icon]:hidden">
+            <Logo href={home} size="md" />
+          </span>
+          <span className="hidden group-data-[collapsible=icon]:block">
+            <Logo href={home} size="xs" showWordmark={false} />
+          </span>
+          {!isUser ? <Badge tone="info" className="group-data-[collapsible=icon]:hidden">لوحة الأدمن</Badge> : null}
+          <span className="flex-1" />
+          <button type="button" onClick={() => setOpenMobile(false)} aria-label="اقفل القائمة" className={cn("flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-accent md:hidden", focus)}>
+            <X className="size-5" aria-hidden />
           </button>
-          <Logo href={home} size="xs" />
-          <div className="mr-auto flex items-center gap-1">
-            <button onClick={() => setPaletteOpen(true)} aria-label="بحث" className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-white/[0.06]", focus)}>
-              <Search className="h-[1.125rem] w-[1.125rem]" />
-            </button>
-            {variant === "user" ? (
-              <Link href={NEW_CAMPAIGN_HREF} aria-label="حملة جديدة" className={cn("flex h-9 items-center gap-1 rounded-lg bg-cta px-3 text-sm font-semibold text-white hover:bg-cta-hover", focus)}>
-                <Plus className="h-4 w-4" aria-hidden /> حملة
-              </Link>
-            ) : null}
-          </div>
+        </SidebarHeader>
+
+        <SidebarContent className="py-2">
+          {isUser ? (
+            <SidebarGroup>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={{ children: "حملة جديدة", side: "left" }}
+                    // Tinted, not solid: the page keeps the only primary button in view.
+                    className="bg-accent font-semibold text-accent-foreground ring-1 ring-inset ring-primary/20 hover:bg-primary/15 hover:text-accent-foreground active:bg-primary/20 active:text-accent-foreground"
+                  >
+                    <Link href={NEW_CAMPAIGN_HREF}>
+                      <Plus aria-hidden />
+                      <span>حملة جديدة</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+          ) : null}
+
+          <nav aria-label="القائمة الرئيسية">
+            {groups.map((g, gi) => (
+              <SidebarGroup key={g.title ?? gi}>
+                {g.title ? <SidebarGroupLabel>{g.title}</SidebarGroupLabel> : null}
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {g.items.map((i) => (
+                      <NavItem key={i.href} item={i} active={isNavActive(pathname, i)} badge={i.badgeKey ? badges[i.badgeKey] : undefined} />
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
+          </nav>
+        </SidebarContent>
+
+        <SidebarFooter className="gap-2 border-t border-sidebar-border p-3">
+          {isUser && wallet?.openOrder ? (
+            <Link
+              href={`/dashboard/billing/${wallet.openOrder.id}`}
+              className={cn("flex min-h-11 items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-meta font-semibold text-warning-ink group-data-[collapsible=icon]:hidden", focus)}
+            >
+              {wallet.openOrder.status === "PENDING_REVIEW" ? <LiveDot /> : <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{PAYMENT.openOrder[wallet.openOrder.status] ?? wallet.openOrder.status}</span>
+                <span className="block text-xs font-medium">
+                  <bdi dir="ltr" className="num">
+                    {wallet.openOrder.reference}
+                  </bdi>
+                </span>
+              </span>
+            </Link>
+          ) : null}
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <UserMenu user={user} variant={variant} onGo={go} onPalette={() => setPaletteOpen(true)} />
+            </SidebarMenuItem>
+            <SidebarMenuItem className="hidden md:block">
+              <SidebarMenuButton onClick={toggleSidebar} tooltip={{ children: "وسّع القائمة", side: "left" }} aria-expanded={state === "expanded"}>
+                {state === "expanded" ? <PanelRightClose aria-hidden /> : <PanelRightOpen aria-hidden />}
+                <span>صغّر القائمة</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
+
+      <div className="flex min-h-svh min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-1 sm:gap-2 border-b bg-background/90 px-3 backdrop-blur sm:px-4 lg:gap-4 lg:px-6">
+          <MobileMenuButton />
+          <span className="md:hidden">
+            <Logo href={home} size="xs" />
+          </span>
+          {current ? (
+            <nav aria-label="المسار" className="hidden min-w-0 items-center gap-1.5 text-sm md:flex">
+              <span className="truncate font-semibold text-foreground">{current.label}</span>
+            </nav>
+          ) : null}
+          <span className="flex-1" />
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className={cn("hidden h-9 w-56 items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-sm text-subtle-foreground transition-colors hover:bg-canvas lg:flex", focus)}
+          >
+            <Search className="size-4" aria-hidden />
+            <span className="flex-1 text-start">بحث سريع</span>
+            <kbd dir="ltr" className="num rounded border bg-muted px-1.5 text-xs text-muted-foreground">
+              Ctrl K
+            </kbd>
+          </button>
+          <Button variant="ghost" size="icon" className="hidden sm:inline-flex lg:hidden" onClick={() => setPaletteOpen(true)} aria-label="بحث سريع">
+            <Search aria-hidden />
+          </Button>
+          <NotificationsMenu variant={variant} notes={notes} overview={overview} onReadAll={markAllRead} />
+          {creditsPill}
         </header>
 
-        <main id="main" className="min-w-0">
+        <main id="main" className="min-w-0 flex-1">
           {children}
         </main>
       </div>
 
-      <CommandDialog open={paletteOpen} onOpenChange={setPaletteOpen} title="بحث سريع" description="انتقل لأي صفحة أو نفّذ إجراء سريع">
+      <CommandDialog open={paletteOpen} onOpenChange={setPaletteOpen} title="بحث سريع" description="انتقل لأي صفحة أو ابدأ حملة">
         <CommandInput placeholder="اكتب اسم صفحة أو إجراء…" />
         <CommandList>
           <CommandEmpty>مفيش نتايج.</CommandEmpty>
-          {variant === "user" ? (
-            <CommandGroup heading="إنشاء">
+          {isUser ? (
+            <CommandGroup heading="ابدأ">
               {CREATE_ITEMS.map((c) => (
                 <CommandItem key={c.href} onSelect={() => go(c.href)}>
                   <c.icon /> {c.label}
@@ -396,7 +347,7 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
             </CommandGroup>
           ) : null}
           <CommandGroup heading="الصفحات">
-            {paletteItems.map((i) => (
+            {allLinks.map((i) => (
               <CommandItem key={i.href} onSelect={() => go(i.href)}>
                 <i.icon /> {i.label}
               </CommandItem>
@@ -404,53 +355,101 @@ export function AppShell({ variant, user, children }: { variant: "user" | "admin
           </CommandGroup>
         </CommandList>
       </CommandDialog>
-    </div>
+    </>
   )
 }
 
-function WorkspaceMenu({ user, variant, mini, onGo }: { user: ShellUser; variant: "user" | "admin"; mini: boolean; onGo: (href: string) => void }) {
+function NavItem({ item: i, active, badge }: { item: NavLink; active: boolean; badge?: NavBadge }) {
+  const count = badge?.count ?? 0
+  const tone = BADGE_TONE[badge?.level ?? "ok"]
+  const label = count > 0 && badge?.label ? `${i.label} · ${badge.label}` : i.label
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={{ children: label, side: "left" }}>
+        <Link href={i.href} aria-current={active ? "page" : undefined}>
+          <i.icon strokeWidth={1.75} aria-hidden />
+          <span>{i.label}</span>
+        </Link>
+      </SidebarMenuButton>
+      {count > 0 ? (
+        <>
+          <SidebarMenuBadge className={tone} aria-label={badge?.label ?? `${formatNumber(count)}`}>
+            {formatNumber(count)}
+          </SidebarMenuBadge>
+          {/* Rail mode: a small corner number, never just a dot (§5.9). */}
+          <span aria-hidden className={cn("num pointer-events-none absolute end-0.5 top-0.5 hidden h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-xs font-semibold leading-none ring-2 ring-sidebar group-data-[collapsible=icon]:flex", tone)}>
+            {count > 99 ? "99+" : count}
+          </span>
+        </>
+      ) : null}
+    </SidebarMenuItem>
+  )
+}
+
+function MobileMenuButton() {
+  const { setOpenMobile } = useSidebar()
+  return (
+    <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpenMobile(true)} aria-label="افتح القائمة">
+      <Menu aria-hidden />
+    </Button>
+  )
+}
+
+function UserMenu({ user, variant, onGo, onPalette }: { user: ShellUser; variant: "user" | "admin"; onGo: (href: string) => void; onPalette: () => void }) {
   const staff = user.role === "ADMIN" || user.role === "OPERATOR"
   return (
     <DropdownMenu>
-      <Tip show={mini} label={user.name || user.email}>
-        <DropdownMenuTrigger className={cn("flex min-w-0 items-center gap-2.5 rounded-lg text-right hover:bg-white/[0.05]", mini ? "h-9 w-9 justify-center" : "h-11 w-full px-2", focus)} aria-label="حسابك">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cta/20 text-xs font-bold text-link-ink ring-1 ring-inset ring-cta/30">{initials(user)}</span>
-          {!mini ? (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-foreground">{variant === "admin" ? "إدارة جوميكسو" : user.name || user.email}</span>
-                <span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</span>
-              </span>
-              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-            </>
-          ) : null}
-        </DropdownMenuTrigger>
-      </Tip>
-      <DropdownMenuContent side="top" align="start" className="w-64">
-        <div className="flex items-center gap-2.5 px-2 py-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cta/20 text-xs font-semibold text-link-ink ring-1 ring-inset ring-cta/30">{initials(user)}</span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium text-foreground">{user.name || user.email}</span>
-            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+      <DropdownMenuTrigger asChild>
+        <SidebarMenuButton size="lg" tooltip={{ children: user.name || user.email, side: "left" }}>
+          <span className="sr-only">حسابك:</span>
+          <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-semibold text-primary">
+            {initials(user)}
           </span>
-        </div>
+          <span className="min-w-0 flex-1 text-start leading-tight">
+            <span className="block truncate text-sm font-semibold text-foreground">{variant === "admin" ? "إدارة جوميكسو" : user.name || user.email}</span>
+            <span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</span>
+          </span>
+          <ChevronsUpDown className="size-4 text-subtle-foreground" aria-hidden />
+        </SidebarMenuButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-64">
+        <DropdownMenuLabel className="font-normal">
+          <span className="block truncate text-sm font-semibold text-foreground">{user.name || user.email}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            <bdi dir="ltr">{user.email}</bdi>
+          </span>
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => onGo("/dashboard/settings")}>
-          <Settings /> الإعدادات
-        </DropdownMenuItem>
+        {variant === "user"
+          ? USER_ACCOUNT_LINKS.map((l) => (
+              <DropdownMenuItem key={l.href} onSelect={() => onGo(l.href)}>
+                <l.icon /> {l.label}
+              </DropdownMenuItem>
+            ))
+          : null}
         {staff ? (
           variant === "admin" ? (
             <DropdownMenuItem onSelect={() => onGo("/dashboard")}>
-              <Home /> مساحة المستخدم
+              <Home /> مساحة العميل
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => onGo("/admin")}>
-              <Shield /> لوحة الإدارة
+              <Shield /> لوحة الأدمن
             </DropdownMenuItem>
           )
         ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onPalette}>
+          <Search /> بحث سريع
+          <kbd dir="ltr" className="num ms-auto text-xs text-muted-foreground">
+            Ctrl K
+          </kbd>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onGo("/contact?topic=SUPPORT")}>
+          <LifeBuoy /> كلّم الدعم
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onGo("/")}>
-          <Globe /> الموقع الرئيسي
+          <Globe /> الموقع
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => signOut({ callbackUrl: "/" })}>
@@ -461,56 +460,33 @@ function WorkspaceMenu({ user, variant, mini, onGo }: { user: ShellUser; variant
   )
 }
 
-function HelpMenu({ mini, onPalette, onGo }: { mini: boolean; onPalette: () => void; onGo: (href: string) => void }) {
-  return (
-    <DropdownMenu>
-      <Tip show={mini} label="المساعدة">
-        <DropdownMenuTrigger className={cn(mini ? iconBtn : row, focus)}>
-          <HelpCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          {mini ? <span className="sr-only">المساعدة</span> : <span className="flex-1 text-start">المساعدة</span>}
-        </DropdownMenuTrigger>
-      </Tip>
-      <DropdownMenuContent side="top" align="start" className="w-60">
-        <DropdownMenuItem onSelect={onPalette}>
-          <Keyboard /> بحث سريع
-          <kbd className="mr-auto rounded-[0.25rem] border border-border px-1 font-sans text-[0.625rem] text-muted-foreground" dir="ltr">
-            Ctrl K
-          </kbd>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onGo("/contact?topic=SUPPORT")}>
-          <LifeBuoy /> تواصل مع الدعم
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function NotificationsMenu({ variant, notes, overview, onReadAll, mini = false }: { variant: "user" | "admin"; notes?: { items: Notice[]; unread: number }; overview?: Overview; onReadAll: () => void; mini?: boolean }) {
+function NotificationsMenu({ variant, notes, overview, onReadAll }: { variant: "user" | "admin"; notes?: { items: Notice[]; unread: number }; overview?: Overview; onReadAll: () => void }) {
   const router = useRouter()
   const adminItems = overview
     ? [
-        { n: overview.pendingPayments, label: "طلب دفع مستني مراجعة", href: "/admin/payments" },
-        { n: overview.needsInfoPayments, label: "طلب مستني معلومات من العميل", href: "/admin/payments?status=NEEDS_INFO" },
+        { n: overview.pendingPayments, label: "تحويل مستني مراجعة", href: "/admin/payments" },
+        { n: overview.needsInfoPayments, label: "طلب مستني معلومة من العميل", href: "/admin/payments?status=NEEDS_INFO" },
         { n: overview.openContacts, label: "رسالة تواصل مفتوحة", href: "/admin/privacy" },
         { n: overview.mergeCandidates, label: "تطابق محتاج مراجعة", href: "/admin/data" },
-        { n: overview.failedJobs7d, label: "بحث فشل آخر 7 أيام", href: "/admin/jobs?status=FAILED" },
+        { n: overview.failedJobs7d, label: "حملة وقفت آخر 7 أيام", href: "/admin/jobs?status=FAILED" },
       ].filter((x) => x.n > 0)
     : []
   const count = variant === "admin" ? adminItems.reduce((s, x) => s + x.n, 0) : notes?.unread ?? 0
+  const label = count ? `الإشعارات (${formatNumber(count)} جديد)` : "الإشعارات"
 
   return (
     <DropdownMenu>
-      <Tip show={mini} label={count ? `الإشعارات (${count} جديد)` : "الإشعارات"}>
-        <DropdownMenuTrigger className={cn("relative shrink-0", mini ? iconBtn : "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-white/[0.05] hover:text-foreground", focus)} aria-label={count ? `الإشعارات (${count} جديد)` : "الإشعارات"}>
-          <Bell className="h-4 w-4" />
-          {count > 0 ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand-magenta ring-2 ring-sidebar" /> : null}
-        </DropdownMenuTrigger>
-      </Tip>
-      <DropdownMenuContent align="start" className="w-[22rem] p-0">
-        <div className="flex h-11 items-center justify-between border-b border-border px-3">
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative" aria-label={label}>
+          <Bell aria-hidden />
+          {count > 0 ? <span aria-hidden className="absolute end-2 top-2 size-2 rounded-full bg-destructive ring-2 ring-background" /> : null}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-1.5rem))] p-0">
+        <div className="flex h-12 items-center justify-between border-b px-3">
           <p className="text-sm font-semibold text-foreground">{variant === "admin" ? "محتاج انتباهك" : "الإشعارات"}</p>
           {variant === "user" && count > 0 ? (
-            <button onClick={onReadAll} className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline">
+            <button onClick={onReadAll} className={cn("h-9 rounded-md px-2 text-meta font-medium text-primary hover:underline", focus)}>
               اعتبرها اتقرت
             </button>
           ) : null}
@@ -519,24 +495,24 @@ function NotificationsMenu({ variant, notes, overview, onReadAll, mini = false }
           {variant === "admin" ? (
             adminItems.length ? (
               adminItems.map((x) => (
-                <DropdownMenuItem key={x.href} onSelect={() => router.push(x.href)} className="py-2">
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-mint/10 px-1.5 text-[0.6875rem] font-semibold text-mint-ink tabular-nums">{x.n}</span>
+                <DropdownMenuItem key={x.href} onSelect={() => router.push(x.href)} className="min-h-11">
+                  <span className="num flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-primary">{formatNumber(x.n)}</span>
                   <span className="text-sm text-foreground">{x.label}</span>
                 </DropdownMenuItem>
               ))
             ) : (
-              <p className="px-3 py-8 text-center text-sm text-muted-foreground">كل حاجة تمام — مفيش حاجة مستنياك.</p>
+              <p className="px-3 py-8 text-center text-sm text-muted-foreground">كله تمام، مفيش حاجة مستنياك.</p>
             )
           ) : notes?.items?.length ? (
             <div className="max-h-[24rem] overflow-y-auto">
               {notes.items.slice(0, 8).map((n) => (
-                <DropdownMenuItem key={n.id} onSelect={() => n.link && router.push(n.link)} className="flex-col items-start gap-0.5 py-2">
+                <DropdownMenuItem key={n.id} onSelect={() => n.link && router.push(n.link)} className="flex-col items-start gap-0.5 py-2.5">
                   <span className="flex w-full items-center gap-2">
-                    {!n.readAt ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-magenta" aria-label="جديد" /> : null}
-                    <span className="truncate text-sm font-medium text-foreground">{n.title}</span>
+                    {!n.readAt ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-label="جديد" /> : null}
+                    <span className="truncate text-sm font-semibold text-foreground">{n.title}</span>
                   </span>
-                  <span className="line-clamp-2 text-xs text-muted-foreground">{n.body}</span>
-                  <span className="text-[0.6875rem] text-muted-foreground">{formatDate(n.createdAt)}</span>
+                  <span className="line-clamp-2 text-meta text-muted-foreground">{n.body}</span>
+                  <span className="text-xs text-subtle-foreground">{formatDate(n.createdAt)}</span>
                 </DropdownMenuItem>
               ))}
             </div>

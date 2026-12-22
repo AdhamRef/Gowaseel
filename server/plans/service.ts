@@ -13,6 +13,9 @@ import { estimateTokens } from "../ai/prompt"
 import { compilePlan } from "./compile"
 import { activeFilterSupport } from "./source"
 import { PLAN_PROMPT_VERSION, callPlanModel, candidateCategories, clarificationFor, planTextViolations, type ClarificationKind } from "./ai"
+import { catalogPackage } from "../payments/plans"
+import { trackServer } from "../analytics/ingest"
+import { estimateCoverage, scopeOf, type CoverageEstimate } from "./coverage"
 import { areaLabel, categoryChips, criteriaLabels, fallbackConfig, fallbackPresentation, toPublicPlan, type PublicPlan } from "./presentation"
 import { PLAN_SCHEMA_VERSION, normalizeInputs, planConfigSchema, planFingerprint, planPresentationSchema, planInputsSchema, type Objective, type PlanConfig, type PlanInputs, type PlanPresentation } from "./schema"
 
@@ -296,6 +299,30 @@ export async function applyClarification(v: PlanViewer, id: string, objective: O
     data: { inputs: inputs as unknown as Prisma.InputJsonValue, config: config as unknown as Prisma.InputJsonValue, presentation: presentation as unknown as Prisma.InputJsonValue },
   })
   return publicOf(updated)
+}
+
+// ------------------------------ Phase 1: package pick + coverage ------------------------------
+
+/**
+ * Remember the package the customer picked on the plan reveal (no account
+ * needed). Checkout and the dashboard recommend exactly this package. Records
+ * `package_selected` server-side (no consent needed for a server event).
+ */
+export async function selectPlanPackage(v: PlanViewer, id: string, packageKey: string): Promise<PublicPlan> {
+  const plan = await loadOwned(v, id)
+  if (!catalogPackage(packageKey)) throw new AppError("NOT_FOUND", "الباقة غير متاحة")
+  if ((LOCKED_AFTER_PURCHASE as readonly string[]).includes(plan.status) && plan.status !== "PAYMENT_PENDING") throw new AppError("CONFLICT", "الخطة دي اتدفعت بالفعل")
+  const updated = plan.packageKey === packageKey ? plan : await prisma.audiencePlan.update({ where: { id: plan.id }, data: { packageKey } })
+  await trackServer("package_selected", { userId: v.userId, dedupeKey: `package_selected:${plan.id}:${packageKey}`, props: { packageKey, placement: "plan" } })
+  return publicOf(updated)
+}
+
+/** Honest coverage estimate for the plan reveal (owned plans only; cached, see coverage.ts). */
+export async function getPlanCoverage(v: PlanViewer, id: string): Promise<CoverageEstimate> {
+  const plan = await loadOwned(v, id)
+  const scope = scopeOf(plan)
+  if (!scope) throw new AppError("CONFLICT", "الخطة لسه مش جاهزة")
+  return estimateCoverage(plan.id, scope)
 }
 
 // ------------------------------ Server-only access ------------------------------

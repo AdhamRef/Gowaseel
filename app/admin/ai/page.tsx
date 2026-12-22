@@ -2,7 +2,7 @@
 
 import { useState, type RefObject } from "react"
 import useSWR from "swr"
-import { AlertTriangle, Coins, Cpu, KeyRound, Sparkles } from "lucide-react"
+import { AlertTriangle, Coins, KeyRound, Sparkles } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { Callout, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
@@ -60,11 +60,11 @@ const egp = (n: number) => `${new Intl.NumberFormat("en-US", { maximumFractionDi
 
 type IntKey = "maxOutputTokensPerLead" | "batchSize" | "timeoutMs" | "retryCount" | "maxLeadsPerCampaign" | "maxDeepResearchPerCampaign"
 const INTS: IntFieldDef<IntKey>[] = [
-  { key: "maxOutputTokensPerLead", label: "أقصى Output tokens لكل شركة", min: 100, max: 4000 },
-  { key: "batchSize", label: "عدد الشركات في الطلب الواحد (Batch)", min: 1, max: 20, hint: "أكبر = أرخص، بس الخطأ بيأثر على شركات أكتر." },
+  { key: "maxOutputTokensPerLead", label: "أقصى توكنز لكل عميل", min: 100, max: 4000 },
+  { key: "batchSize", label: "عدد العملاء في الطلب الواحد", min: 1, max: 20, hint: "أكبر يعني أرخص، بس الخطأ بيأثر على عملاء أكتر." },
   { key: "timeoutMs", label: "مهلة الطلب (ملي ثانية)", min: 5000, max: 180000 },
   { key: "retryCount", label: "عدد مرات إعادة المحاولة", min: 0, max: 3 },
-  { key: "maxLeadsPerCampaign", label: "أقصى شركات في حملة الذكاء الاصطناعي", min: 1, max: 1000 },
+  { key: "maxLeadsPerCampaign", label: "أقصى عملاء في حملة الذكاء الاصطناعي", min: 1, max: 1000 },
   { key: "maxDeepResearchPerCampaign", label: "أقصى بحث متعمق في الحملة", min: 0, max: 200 },
 ]
 type DecKey = "inputPricePer1MUsd" | "outputPricePer1MUsd" | "usdToEgp" | "maxCostPerCampaignEgp" | "dailyBudgetEgp" | "monthlyBudgetEgp"
@@ -113,9 +113,9 @@ function AiForm({ initial, builder }: { initial: AiConfig; builder: RefObject<((
   }
 
   const toggle = (id: string, checked: boolean, set: (v: boolean) => void, label: string) => (
-    <div className="flex h-9 items-center gap-3">
+    <div className="flex min-h-11 items-center gap-3">
       <Switch id={id} checked={checked} onCheckedChange={set} />
-      <Label htmlFor={id} className="text-[0.8125rem]">
+      <Label htmlFor={id} className="text-sm">
         {label} {checked ? "شغال" : "متوقف"}
       </Label>
     </div>
@@ -125,15 +125,15 @@ function AiForm({ initial, builder }: { initial: AiConfig; builder: RefObject<((
     <>
       <FormSection title="التشغيل" description="إيقافه بيمنع إنشاء حملات ذكاء اصطناعي جديدة. حملات «بيانات فقط» بتفضل شغالة.">
         {toggle("ai-enabled", enabled, setEnabled, "تحليلات الذكاء الاصطناعي")}
-        {toggle("ai-mock", mock, setMock, "تحليل تجريبي للحملات التجريبية (Demo)")}
+        {toggle("ai-mock", mock, setMock, "تحليل تجريبي للحملات التجريبية")}
       </FormSection>
       <FormSection title="الموديل" description="المفتاح نفسه بيتقري من متغير البيئة على السيرفر بس، ومش بيتخزن هنا.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="الموديل" required error={errors.model} hint="مثال: gpt-5-mini">
-            {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={model} onChange={(e) => setModel(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="font-mono" />}
+            {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={model} onChange={(e) => setModel(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="num" />}
           </Field>
-          <Field label="API base URL" required error={errors.apiBaseUrl}>
-            {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={apiBaseUrl} onChange={(e) => setApiBaseUrl(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="font-mono" />}
+          <Field label="رابط الـ API" required error={errors.apiBaseUrl}>
+            {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={apiBaseUrl} onChange={(e) => setApiBaseUrl(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="num" />}
           </Field>
         </div>
       </FormSection>
@@ -142,7 +142,7 @@ function AiForm({ initial, builder }: { initial: AiConfig; builder: RefObject<((
           {DECS.map((d) => (
             <Field key={d.key} label={d.label} required error={errors[d.key]} hint={d.hint}>
               {({ id, describedBy, invalid }) => (
-                <Input id={id} dir="ltr" inputMode="decimal" value={decs[d.key]} onChange={(e) => setDecs((s) => ({ ...s, [d.key]: e.target.value }))} aria-invalid={invalid} aria-describedby={describedBy} className="tabular-nums" />
+                <Input id={id} dir="ltr" inputMode="decimal" value={decs[d.key]} onChange={(e) => setDecs((s) => ({ ...s, [d.key]: e.target.value }))} aria-invalid={invalid} aria-describedby={describedBy} className="num" />
               )}
             </Field>
           ))}
@@ -155,7 +155,7 @@ function AiForm({ initial, builder }: { initial: AiConfig; builder: RefObject<((
           ))}
         </div>
       </FormSection>
-      <FormSection title="البحث المتعمق" description="قراءة الصفحة الرئيسية وصفحة تواصل واحدة من موقع الشركة نفسها (بيحترم robots.txt). بيتخصم من رصيد البحث المتعمق.">
+      <FormSection title="البحث المتعمق" description="قراءة الصفحة الرئيسية وصفحة تواصل واحدة من موقع النشاط نفسه (بيحترم robots.txt). بيتخصم من رصيد البحث المتعمق.">
         {toggle("ai-research", research, setResearch, "البحث المتعمق")}
       </FormSection>
     </>
@@ -220,20 +220,20 @@ function AudienceForm({ initial, builder }: { initial: AudienceConfig; builder: 
   return (
     <>
       <FormSection title="التشغيل" description="طلب واحد صغير لكل خطة جديدة فعلًا. فتح الخطة تاني أو اختيار باقة مش بيعمل أي طلب. لو الذكاء الاصطناعي متوقف، الخطة بتتجهز بالقواعد الثابتة.">
-        <div className="flex h-9 items-center gap-3">
+        <div className="flex min-h-11 items-center gap-3">
           <Switch id="aud-enabled" checked={enabled} onCheckedChange={setEnabled} />
-          <Label htmlFor="aud-enabled" className="text-[0.8125rem]">
+          <Label htmlFor="aud-enabled" className="text-sm">
             خطط الاستهداف بالذكاء الاصطناعي {enabled ? "شغالة" : "متوقفة"}
           </Label>
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="الموديل" required error={errors.model} hint="موديل صغير ورخيص بيدعم JSON منظم.">
-            {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={model} onChange={(e) => setModel(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="font-mono" />}
+            {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" value={model} onChange={(e) => setModel(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="num" />}
           </Field>
           {AUD_DECS.map((d) => (
             <Field key={d.key} label={d.label} required error={errors[d.key]} hint={d.hint}>
               {({ id, describedBy, invalid }) => (
-                <Input id={id} dir="ltr" inputMode="decimal" value={decs[d.key]} onChange={(e) => setDecs((x) => ({ ...x, [d.key]: e.target.value }))} aria-invalid={invalid} aria-describedby={describedBy} className="tabular-nums" />
+                <Input id={id} dir="ltr" inputMode="decimal" value={decs[d.key]} onChange={(e) => setDecs((x) => ({ ...x, [d.key]: e.target.value }))} aria-invalid={invalid} aria-describedby={describedBy} className="num" />
               )}
             </Field>
           ))}
@@ -250,6 +250,8 @@ function AudienceForm({ initial, builder }: { initial: AudienceConfig; builder: 
   )
 }
 
+const AI_STATUS: Record<string, string> = { PENDING: "في الانتظار", QUEUED: "في الانتظار", RUNNING: "بيتحلل", COMPLETED: "خلص", PARTIAL: "خلص جزئيًا", FAILED: "فشل", CANCELLED: "اتلغى", SKIPPED: "من غير تحليل" }
+
 function StatusPanel() {
   const { data, error, isLoading, mutate } = useSWR<AiStatus>("/api/admin/ai", fetcher)
   if (error) return <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
@@ -258,7 +260,7 @@ function StatusPanel() {
     <div className="space-y-5">
       {!data.keyConfigured ? (
         <Callout tone="warning" title="مفتاح الـ API مش متضاف">
-          ضيف <code dir="ltr" className="font-mono">{data.keyEnvVar}</code> في متغيرات البيئة للسيرفر والـ worker. لحد ما يتضاف، حملات الذكاء الاصطناعي الحقيقية مقفولة والعملاء يقدروا يستخدموا «بيانات فقط».
+          ضيف <code dir="ltr" className="num">{data.keyEnvVar}</code> في متغيرات البيئة للسيرفر والـ worker. لحد ما يتضاف، حملات الذكاء الاصطناعي الحقيقية مقفولة والعملاء يقدروا يستخدموا «بيانات فقط».
         </Callout>
       ) : null}
       <KpiStrip
@@ -270,7 +272,7 @@ function StatusPanel() {
         ]}
       />
       <Panel title="الاستخدام" padded>
-        <dl className="grid grid-cols-2 gap-4 text-[0.8125rem] sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           {[
             ["Input tokens (الشهر)", formatNumber(data.month.inputTokens)],
             ["Output tokens (الشهر)", formatNumber(data.month.outputTokens)],
@@ -279,14 +281,14 @@ function StatusPanel() {
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs text-muted-foreground">{k}</dt>
-              <dd className="mt-1 font-semibold tabular-nums text-foreground">{v}</dd>
+              <dd className="mt-1 font-semibold num text-foreground">{v}</dd>
             </div>
           ))}
         </dl>
         {data.campaignsByAiStatus.length ? (
           <div className="mt-4 flex flex-wrap gap-2">
             {data.campaignsByAiStatus.map((c) => (
-              <StatusPill key={c.status} tone={c.status === "FAILED" ? "danger" : c.status === "COMPLETED" ? "success" : "neutral"} label={`${c.status}: ${formatNumber(c.count)}`} />
+              <StatusPill key={c.status} tone={c.status === "FAILED" ? "danger" : c.status === "COMPLETED" ? "success" : "neutral"} label={`${AI_STATUS[c.status] ?? "حالة تانية"}: ${formatNumber(c.count)}`} />
             ))}
           </div>
         ) : null}
@@ -295,9 +297,9 @@ function StatusPanel() {
         <Panel title="آخر الأخطاء" padded={false}>
           <ul className="divide-y divide-border">
             {data.recentErrors.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[0.8125rem]">
-                <span className="font-mono text-xs" dir="ltr">
-                  {e.errorCode ?? "ERROR"} · {e.model} · batch {e.batchSize}
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-sm">
+                <span className="num text-xs" dir="ltr">
+                  {e.errorCode ?? "—"} · {e.model}
                 </span>
                 <span className="text-xs text-muted-foreground">{formatDate(e.createdAt)}</span>
               </li>
@@ -312,12 +314,12 @@ function StatusPanel() {
 export default function AdminAiPage() {
   return (
     <Page>
-      <PageHeader title="الذكاء الاصطناعي" icon={<Cpu />} hue="violet" description="تحليل الفرص ورسايل التواصل: الموديل، الأسعار، الميزانيات والحدود." />
+      <PageHeader title="الذكاء الاصطناعي" description="تحليل الفرص ورسايل التواصل: الموديل، الأسعار، الميزانيات والحدود." />
       <StatusPanel />
       <ConfigEditor<AiConfig> configKey="ai" title="إعدادات الذكاء الاصطناعي" description="كل حفظ بيعمل نسخة جديدة مع سببه.">
         {({ value, builder }) => <AiForm initial={value} builder={builder} />}
       </ConfigEditor>
-      <ConfigEditor<AudienceConfig> configKey="audience" title="خطط الاستهداف (الـ Onboarding)" description="خطة واحدة = طلب واحد صغير بحد أقصى للتوكنز. الحدود دي بتتطبق قبل أي طلب.">
+      <ConfigEditor<AudienceConfig> configKey="audience" title="خطط الاستهداف بعد التسجيل" description="خطة واحدة = طلب واحد صغير بحد أقصى للتوكنز. الحدود دي بتتطبق قبل أي طلب.">
         {({ value, builder }) => <AudienceForm initial={value} builder={builder} />}
       </ConfigEditor>
     </Page>

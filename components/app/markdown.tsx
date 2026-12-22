@@ -15,7 +15,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
     if (m.index > last) out.push(text.slice(last, m.index))
     const tok = m[0]
     if (tok.startsWith("**")) out.push(<strong key={`${keyBase}-${i++}`}>{tok.slice(2, -2)}</strong>)
-    else out.push(<code key={`${keyBase}-${i++}`} className="rounded-[0.25rem] bg-muted px-1 py-0.5 text-[0.9em]">{tok.slice(1, -1)}</code>)
+    else out.push(<code key={`${keyBase}-${i++}`} className="rounded-sm bg-muted px-1 py-0.5 text-sm">{tok.slice(1, -1)}</code>)
     last = m.index + tok.length
   }
   if (last < text.length) out.push(text.slice(last))
@@ -38,7 +38,7 @@ export function Markdown({ source }: { source: string }) {
       const Tag = list.ordered ? "ol" : "ul"
       const k = `l${blocks.length}`
       blocks.push(
-        <Tag key={k} className={`my-3 space-y-1 pr-5 leading-7 marker:text-muted-foreground ${list.ordered ? "list-decimal" : "list-disc"}`}>
+        <Tag key={k} className={`my-3 space-y-1 ps-5 leading-7 marker:text-muted-foreground ${list.ordered ? "list-decimal" : "list-disc"}`}>
           {list.items.map((it, idx) => <li key={idx}>{inline(it, `${k}-${idx}`)}</li>)}
         </Tag>,
       )
@@ -75,5 +75,5 @@ export function Markdown({ source }: { source: string }) {
   }
   flushPara()
   flushList()
-  return <div className="text-[0.9375rem] text-foreground/90 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground">{blocks}</div>
+  return <div className="text-base text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground">{blocks}</div>
 }

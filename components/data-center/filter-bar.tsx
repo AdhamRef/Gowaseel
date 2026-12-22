@@ -34,7 +34,7 @@ const ACTIVITY: ChoiceOption<string>[] = [
   ...Object.entries(ACTIVITY_LABEL).map(([v, a]) => ({ v, label: a.label })),
 ]
 
-const trigger = "h-10 min-w-[11rem] rounded-xl border-border bg-card text-sm shadow-none"
+const trigger = "min-w-[11rem]"
 const inPop = "h-10! sm:w-full"
 
 /**
@@ -97,8 +97,8 @@ export function DcFilterBar({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر باسم الشركة…" aria-label="دوّر باسم الشركة" className="h-10 rounded-xl ps-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" aria-hidden />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر بالاسم…" aria-label="دوّر بالاسم" className="ps-9" />
         </div>
         <SearchSelect
           value={typeValue}
@@ -109,6 +109,7 @@ export function DcFilterBar({
           searchPlaceholder="دوّر في أنواع النشاط…"
           emptyText="مفيش نوع بالاسم ده."
           ariaLabel="نوع النشاط"
+          size="md"
           triggerClassName={trigger}
         />
         <SearchSelect
@@ -120,6 +121,7 @@ export function DcFilterBar({
           searchPlaceholder="دوّر في المحافظات…"
           emptyText="مفيش محافظة بالاسم ده."
           ariaLabel="المحافظة"
+          size="md"
           triggerClassName={trigger}
         />
         {value.governorateKey && !basic ? (
@@ -132,19 +134,20 @@ export function DcFilterBar({
             searchPlaceholder="دوّر في المدن…"
             emptyText="مفيش مدينة بالاسم ده."
             ariaLabel="المدينة"
-            triggerClassName={trigger}
+            size="md"
+          triggerClassName={trigger}
           />
         ) : null}
         {basic ? null : (
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 gap-2 rounded-xl">
-              <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            <Button variant="outline">
+              <SlidersHorizontal aria-hidden />
               فلاتر أكتر
-              {more ? <span className="rounded-full bg-cta px-1.5 text-[0.6875rem] font-semibold text-white tabular-nums">{more}</span> : null}
+              {more ? <span className="num inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{more}</span> : null}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-[22rem] space-y-4 rounded-2xl p-4">
+          <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))] space-y-4 rounded-xl p-4">
             <TriField id="dc-phone" icon={<Phone />} label="تليفون" value={value.hasPhone} onChange={(v) => set({ hasPhone: v === ANY ? undefined : v })} />
             <TriField id="dc-web" icon={<Globe />} label="موقع إلكتروني" value={value.hasWebsite} onChange={(v) => set({ hasWebsite: v === ANY ? undefined : v })} />
             <TriField id="dc-mail" icon={<Mail />} label="إيميل" value={value.hasEmail} onChange={(v) => set({ hasEmail: v === ANY ? undefined : v })} />
@@ -193,13 +196,13 @@ export function DcFilterBar({
         </Popover>
         )}
         <div className="ms-auto flex items-center gap-2">
-          <ArrowDownWideNarrow className="h-4 w-4 text-muted-foreground" aria-hidden />
+          <ArrowDownWideNarrow className="size-4 text-muted-foreground" aria-hidden />
           <ChoiceSelect
             value={(value.sort as "newest") ?? "newest"}
             onChange={(v) => set({ sort: v === "newest" ? undefined : v })}
             options={basic ? SORTS.filter((o) => o.v === "newest" || o.v === "name") : SORTS}
             label="الترتيب"
-            className="h-10! w-[11rem] rounded-xl sm:w-[11rem]"
+            className="w-[11rem]"
           />
         </div>
       </div>
@@ -213,11 +216,11 @@ export function DcFilterBar({
                   if (c.key === "q") setQ("")
                   set(c.clear)
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-white/[0.06]"
+                className="inline-flex h-11 items-center gap-1 rounded-full border border-primary/30 bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-secondary md:h-9"
                 aria-label={`شيل فلتر ${c.label}`}
               >
                 {c.label}
-                <X className="h-3 w-3" aria-hidden />
+                <X className="size-3.5" aria-hidden />
               </button>
             </li>
           ))}
@@ -228,7 +231,7 @@ export function DcFilterBar({
                 setQ("")
                 onChange({})
               }}
-              className="px-2 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="inline-flex h-11 items-center px-2 text-sm font-semibold text-primary underline-offset-4 hover:underline md:h-9"
             >
               امسح الكل
             </button>

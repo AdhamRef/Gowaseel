@@ -1,7 +1,7 @@
-import { PLAN } from "@/content/copy"
 import { PlansList } from "@/components/dashboard-app/plans-list"
 
-export const metadata = { title: PLAN.list.title }
+// Same title as PlansList's header («خطط الاستهداف»); a literal because plans-list is a client module.
+export const metadata = { title: "خطط الاستهداف" }
 
 export default function PlansPage() {
   return <PlansList />

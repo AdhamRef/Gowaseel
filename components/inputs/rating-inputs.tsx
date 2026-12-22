@@ -82,7 +82,7 @@ export function StarRatingInput({
               <Star className="h-8 w-8 text-white/[0.12]" fill="currentColor" strokeWidth={1.25} aria-hidden />
               {fill ? (
                 <span className="absolute inset-y-0 start-0 flex overflow-hidden" style={{ width: `${fill * 100}%` }} aria-hidden>
-                  <Star className="h-8 w-8 shrink-0 text-amber-400" fill="currentColor" strokeWidth={1.25} />
+                  <Star className="h-8 w-8 shrink-0 text-warning" fill="currentColor" strokeWidth={1.25} />
                 </span>
               ) : null}
               {/* Two hit areas per star: the start half = n − ½, the end half = n. */}
@@ -96,7 +96,7 @@ export function StarRatingInput({
         {hover ? valueText(fmt(hover)) : value ? valueText(fmt(value)) : anyLabel}
       </span>
       {value ? (
-        <button type="button" onClick={() => onChange(null)} className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
+        <button type="button" onClick={() => onChange(null)} className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
           <X className="h-3 w-3" aria-hidden /> {clearLabel}
         </button>
       ) : null}
@@ -136,7 +136,7 @@ export function ReviewCountInput({
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", disabled && "opacity-60")} dir={rtl ? "rtl" : "ltr"}>
       <span className={cn("inline-flex min-w-[9.5rem] items-center gap-2 text-sm font-semibold tabular-nums", n ? "text-foreground" : "text-muted-foreground")}>
-        <MessageSquareText className="h-4 w-4 text-link-ink" aria-hidden /> {text}
+        <MessageSquareText className="h-4 w-4 text-accent-foreground" aria-hidden /> {text}
       </span>
       <Slider
         id={id}
@@ -148,7 +148,7 @@ export function ReviewCountInput({
         disabled={disabled}
         onValueChange={([i]) => onChange(REVIEW_STOPS[i] || null)}
         thumbProps={{ "aria-label": label, "aria-valuetext": text }}
-        className="max-w-sm flex-1 py-2 [&_[data-slot=slider-range]]:bg-cta [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-cta"
+        className="max-w-sm flex-1 py-2 [&_[data-slot=slider-range]]:bg-primary [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-primary"
       />
     </div>
   )

@@ -12,9 +12,9 @@ export const BUSINESS = {
   tradeName: "جوميكسو",
   tradeNameEn: "Gomexo",
   /** Your full legal name, exactly as on your national ID (Arabic). */
-  ownerName: "",
+  ownerName: "أدهم سليمان",
   /** Same name in English (as on your bank account, if it has one). */
-  ownerNameEn: "",
+  ownerNameEn: "Adham Soliman",
   /** Legal form shown on the site. */
   legalForm: "نشاط فردي (شخص طبيعي)",
   /** Support email customers and Paymob will use — a domain email looks most trustworthy. */
@@ -22,7 +22,7 @@ export const BUSINESS = {
   /** Support phone in international format, e.g. "+20 10 0000 0000". */
   phone: "",
   /** WhatsApp number if different from phone (international format, digits only for the link). */
-  whatsapp: "",
+  whatsapp: "+20 155 874 1895",
   /** Mailing address: at least governorate + city; a full street address is better for review. */
   address: "",
   /** Support hours. */
@@ -38,7 +38,7 @@ export const BUSINESS = {
  * promises shown in /refund-policy and /terms; change them here only.
  */
 export const REFUND_TERMS = {
-  /** A package with NO credits used can be refunded in full within this many days of activation. */
+  /** Within this many days of activation, the unused part of a package is refunded at its per-client price (nothing used = full refund). */
   unusedRefundDays: 30,
   /** How long we take to review a refund request. */
   reviewBusinessDays: 3,

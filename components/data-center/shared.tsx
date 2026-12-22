@@ -87,9 +87,9 @@ export function ChannelIcons({ has, className }: { has: { phone: boolean; websit
         <span
           key={label}
           title={on ? `فيه ${label}` : `مفيش ${label}`}
-          className={cn("inline-flex h-6 w-6 items-center justify-center rounded-md", on ? "bg-emerald-500/10 text-emerald-300" : "bg-muted/60 text-muted-foreground")}
+          className={cn("inline-flex size-7 items-center justify-center rounded-md", on ? "bg-success-soft text-success-ink" : "bg-muted text-subtle-foreground")}
         >
-          <Icon className="h-3.5 w-3.5" aria-hidden />
+          <Icon className="size-4" aria-hidden />
         </span>
       ))}
     </span>
@@ -99,10 +99,10 @@ export function ChannelIcons({ has, className }: { has: { phone: boolean; websit
 export function RatingCell({ rating, count }: { rating: number | null | undefined; count: number | null | undefined }) {
   if (rating == null) return <span className="text-muted-foreground">—</span>
   return (
-    <span className="inline-flex items-center gap-1 tabular-nums">
-      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden />
-      <span className="font-medium">{rating.toFixed(1)}</span>
-      {count != null ? <span className="text-xs text-muted-foreground">({formatNumber(count)})</span> : null}
+    <span className="num inline-flex items-center gap-1">
+      <Star className="size-4 fill-warning text-warning" aria-hidden />
+      <span className="font-semibold text-foreground">{rating.toFixed(1)}</span>
+      {count != null ? <span className="text-meta text-muted-foreground">({formatNumber(count)})</span> : null}
     </span>
   )
 }
@@ -111,7 +111,7 @@ export function TypeCell({ categoryKey, raw }: { categoryKey: string | null; raw
   const Icon = categoryIcon(categoryKey)
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="truncate">{typeName(categoryKey, raw)}</span>
     </span>
   )

@@ -7,13 +7,16 @@
  * Orders already created keep the price and quantities they were created with.
  *
  * Honesty rules (Egyptian Consumer Protection Law 181/2018 + payment reviewers):
- *  - `regularCompanies` is what the plan gives AFTER the offer. «1000 بدل 500»
- *    is only true if the plan really goes back to 500 when the offer ends.
+ *  - `regularCompanies` is what the plan gives AFTER the offer. Never show it
+ *    as a struck-through "was" quantity («بدل 500»): that quantity was never
+ *    sold. Show the offer as a dated bonus (OFFER.bonusLine / OFFER.afterLine).
  *  - After OFFER.endsAt the offer disappears on its own and every plan shows
  *    its regular quantity.
  *  - Numbers like "+15,000 شركة" are shown from the LIVE database
  *    (see TRUST below), never typed in.
  */
+
+import { BUSINESS, REFUND_TERMS } from "@/content/business"
 
 export type LibraryAccess = "NONE" | "BASIC" | "FULL"
 
@@ -53,14 +56,21 @@ export interface Plan {
 
 /** Launch offer. Set `active: false` (or let `endsAt` pass) to end it. */
 /** Reassurance line under every button (the refund window itself is in GUARANTEE and /refund-policy). */
-export const CTA_NOTE = "دفعة واحدة · من غير اشتراك · استرجاع كامل لو ما استخدمتش الرصيد"
+export const CTA_NOTE = `مرة واحدة · من غير اشتراك · تقدر تسترد تمن اللي ما استخدمتوش خلال ${REFUND_TERMS.unusedRefundDays} يوم`
 
 export const OFFER = {
   active: true,
   /** End of the offer (Cairo time is UTC+2/+3): after it, plans show their regular quantities. */
   endsAt: "2027-01-07T21:59:00Z",
-  /** After «1000 عميل بدل 500» on the first feature line: names the real end date (Cairo time). */
+  /** Names the real end date (Cairo time), e.g. «بنفس السعر لحد 7 يناير». */
   samePrice: () => `بنفس السعر لحد ${offerEndLabel()}`,
+  /**
+   * Honest offer framing (replaces the «بدل 500» strike-through): the extra clients are a dated bonus.
+   * Pass formatted numbers. bonusLine(num(offer - regular)) → «+500 عميل زيادة بنفس السعر لو طلبت لحد 7 يناير».
+   */
+  bonusLine: (extra: string) => `+${extra} عميل زيادة بنفس السعر لو طلبت لحد ${offerEndLabel()}`,
+  /** Small factual line under the number: what the plan gives once the offer ends. */
+  afterLine: (regular: string) => `بعد ${offerEndLabel()} الباقة دي فيها ${regular} عميل`,
 }
 
 /** «7 يناير»: the offer end date in Cairo time, Western digits (same on server and client). */
@@ -72,63 +82,61 @@ export const PLANS: Plan[] = [
   {
     key: "basic",
     name: "الباقة الأساسية",
-    tagline: "الانطلاقة المثالية لتجربة جوميكسو.",
+    tagline: "تجرّب بيها حملة واحدة على نوع ومنطقة.",
     priceEgp: 399,
     regularCompanies: 200,
-    offerCompanies: 500,
+    offerCompanies: 300,
     aiPerCompany: true,
-    deepResearchShare: 0.1,
+    deepResearchShare: 0,
     exportAllowed: true,
     library: "NONE",
     replacementGuarantee: false,
     prioritySupport: false,
     highlighted: false,
-    features: ["الاسم والعنوان المتاح", { text: "ملف Excel / CSV جاهز للشغل على طول، ومعاه رابط كل عميل على الخريطة", needs: "export" }, "لوحة تحكم جوميكسو لإدارة وتنظيم العملاء"],
-    cta: { label: "ابدأ دلوقتي", style: "secondary" },
+    features: ["الاسم والتليفون والموقع والعنوان، حسب المتاح", { text: "ملف Excel / CSV جاهز للشغل على طول، ومعاه رابط كل عميل على الخريطة", needs: "export" }, "لوحة تحكم جوميكسو لإدارة وتنظيم العملاء"],
+    cta: { label: "ابدأ بـ{n} عميل", style: "secondary" },
   },
   {
     key: "growth",
     name: "باقة النمو",
-    tagline: "الباقة اللي بننصح بيها لأفضل عائد من حملتك.",
+    tagline: "أرخص سعر للعميل تقريبًا، ومعاها استبدال الأرقام اللي مش شغالة.",
     priceEgp: 799,
     regularCompanies: 500,
     offerCompanies: 1000,
     aiPerCompany: true,
     deepResearchShare: 0.1,
     exportAllowed: true,
-    library: "BASIC",
+    library: "NONE",
     replacementGuarantee: true,
     prioritySupport: false,
     highlighted: true,
     badge: "بننصح بيها",
     includes: "كل مميزات الباقة الأساسية، وكمان:",
     features: [
-      "وصول لمكتبة جوميكسو الحية: عملاء بيزيدوا مع كل حملة، تدوّر وتفلتر فيها (بيتفعّل لحسابك من فريقنا)",
       "استبدال أي رقم يطلع مش شغال بعميل في رصيدك، بطلب من صفحة التواصل",
     ],
-    cta: { label: "احجز العرض", afterOffer: "اختار باقة النمو", style: "primary" },
+    cta: { label: "هات {n} عميل", style: "primary" },
   },
   {
     key: "scale",
     name: "باقة التوسع",
-    tagline: "مصممة للي عايز يوصل لعملاء أكتر بسرعة.",
+    tagline: "لو بتستهدف أكتر من مجال أو محافظة.",
     priceEgp: 1499,
     regularCompanies: 1000,
     offerCompanies: 2000,
     aiPerCompany: true,
     deepResearchShare: 0.1,
     exportAllowed: true,
-    library: "FULL",
+    library: "NONE",
     replacementGuarantee: true,
     prioritySupport: true,
     highlighted: false,
     includes: "كل مميزات الباقات السابقة، وكمان:",
     features: [
-      "وصول كامل لمكتبة جوميكسو الحية بكل الفلاتر (بيتفعّل لحسابك من فريقنا)",
-      "رصيد يكفي تستهدف مناطق و مجالات مختلفة",
+      "رصيد يكفي تستهدف مناطق ومجالات مختلفة",
       "دعم فني بأولوية",
     ],
-    cta: { label: "ابدأ التوسع", style: "secondary" },
+    cta: { label: "هات {n} عميل", style: "secondary" },
   },
 ]
 
@@ -140,17 +148,7 @@ export const PLANS: Plan[] = [
  */
 export const BILLING_NOTE = {
   title: "الرقم ده رصيد عملاء بتستخدمه في حملتك.",
-  body: "بتدفع بس على العملاء اللي بيوصلوك — المكرر، واللي مالوش بيانات تواصل أو ناقصه التليفون أو الموقع اللي طلبته، مش بيتحسب. واللي ماتستخدمش بيفضل في رصيدك ومش بينتهي.",
-}
-
-/** «ماذا تحصل في مكتبة جوميكسو الحية؟» strip under the cards. */
-export const LIBRARY_STRIP = {
-  title: "إيه اللي بتاخده في مكتبة جوميكسو الحية؟",
-  items: [
-    { icon: "search", title: "بحث وفلترة في أي وقت", body: "دوّر بنوع النشاط والمحافظة والمدينة، ولاقي فرص جديدة غير قايمتك الأساسية." },
-    { icon: "growth", title: "مكتبة بتكبر كل يوم", body: "كل حملة على جوميكسو بتضيف عملاء جداد للمكتبة، فاختياراتك بتزيد مع الوقت." },
-    { icon: "contacts", title: "خد العميل ببيانات التواصل", body: "اختار العملاء اللي يناسبوك، ويتضافوا لحسابك ببيانات التواصل المتاحة وتصدّرها Excel." },
-  ],
+  body: "مش بيتخصم من رصيدك غير العملاء اللي بيوصلوك — المكرر، واللي مالوش بيانات تواصل أو ناقصه التليفون أو الموقع اللي طلبته، مش بيتحسب. واللي ماتستخدمش بيفضل في رصيدك ومش بينتهي.",
 }
 
 /**
@@ -164,26 +162,30 @@ export const TRUST = {
   customersLine: (n: string) => `بيثق فينا +${n} عميل`,
   databaseLine: (n: string) => `+${n} عميل محتمل في قاعدة البيانات`,
   logos: [] as { src: string; alt: string }[],
-  points: ["دفع آمن بمراجعة يدوية لكل تحويل", "بياناتك محمية حسب قانون حماية البيانات 151 لسنة 2020", "دعم بالعربي من فريق مصري"],
+  points: ["كل تحويل بيتراجع يدويًا قبل التفعيل", "بياناتك محمية حسب قانون حماية البيانات 151 لسنة 2020", `دعم بالعربي على واتساب، ${BUSINESS.hours}`],
 }
 
-/** Money-back badge. The number of days comes from REFUND_TERMS (content/business.ts) so the badge always matches the refund policy. */
+/**
+ * Money-back badge. The number of days comes from REFUND_TERMS (content/business.ts) so the badge always matches the refund policy.
+ * Policy (Dec 2026): within the window, the UNUSED part of a package is refunded pro rata at the package's own per-client price
+ * (nothing used = full refund). Delivered clients are not refunded. Admins compute and pay it by hand (see /refund-policy).
+ */
 export const GUARANTEE = {
-  title: (days: string) => `استرجاع كامل في أول ${days} يوم`,
-  body: "لو ما استخدمتش أي رصيد من باقتك، فلوسك بترجعلك كاملة. التفاصيل في سياسة الاسترجاع.",
+  title: (days: string) => `تقدر تسترد تمن الرصيد اللي ما استخدمتوش خلال أول ${days} يوم`,
+  body: "لو حملتك جابت عملاء أقل من رصيدك أو غيّرت رأيك، اطلب الاسترجاع ونرجّعلك تمن الباقي بنفس سعر العميل في باقتك. والمكرر واللي مالوش بيانات تواصل مش بيتحسب أصلًا.",
 }
 
 /** Extra questions on /pricing (above the general FAQ). */
 export const PLAN_FAQ = [
   {
-    id: "library",
-    q: "إيه هي مكتبة جوميكسو الحية؟",
-    a: "مكتبة عملاء بتتجمع وبتكبر مع كل حملة على جوميكسو. مع باقة النمو بتدوّر فيها بالاسم والنوع والمحافظة، ومع باقة التوسع بتاخد كل الفلاتر. أي عميل تاخده من المكتبة بيتضاف لحسابك ببيانات التواصل المتاحة.",
+    id: "refund",
+    q: "لو حملتي جابت عملاء أقل من رصيدي؟",
+    a: `الرصيد اللي ما اتستخدمش بيرجع لحسابك تلقائي ومالوش تاريخ انتهاء. ولو عايز فلوسه، اطلبها في أول ${REFUND_TERMS.unusedRefundDays} يوم من تفعيل الباقة، وبنرجّعلك تمن الرصيد الباقي بنفس سعر العميل في باقتك، والفلوس بترجع لنفس محفظة فودافون كاش.`,
   },
   {
     id: "replacement",
     q: "إزاي استبدال الأرقام اللي مش شغالة بيتم؟",
-    a: "لو رقم عميل اتسلملك طلع مش شغال، ابعتلنا من صفحة التواصل (موضوع «استبدال رقم مش شغال») اسم الحملة والعميل. بنراجعه، ولو طلع فعلًا مش شغال بنرجّعلك عميل في رصيدك.",
+    a: "مع باقة النمو وباقة التوسع: لو رقم عميل اتسلملك طلع مش شغال، ابعتلنا من صفحة التواصل (موضوع «استبدال رقم مش شغال») اسم الحملة والعميل. بنراجعه، ولو طلع فعلًا مش شغال بنرجّعلك عميل في رصيدك.",
   },
   {
     id: "offer",

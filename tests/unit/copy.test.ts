@@ -63,9 +63,13 @@ describe("errors", () => {
 })
 
 describe("A/B variants", () => {
-  it("define control and challenger for hero and CTA", () => {
-    expect(Object.keys(COPY.HERO_VARIANTS)).toEqual(["A", "B"])
-    expect(Object.keys(COPY.CTA_VARIANTS)).toEqual(["A", "B"])
+  it("define control (A) and challenger (C) for the hero, each with its own CTA", () => {
+    expect(Object.keys(COPY.HERO_VARIANTS)).toEqual(["A", "C"])
+    for (const v of Object.values(COPY.HERO_VARIANTS)) {
+      expect(v.headline).toBe(`${v.lead} ${v.accent}`)
+      // CTAs promise getting clients, never buying (owner, Dec 21 2026).
+      expect(v.cta).not.toMatch(/اشتري|ادفع|باقة/)
+    }
   })
 })
 

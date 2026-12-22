@@ -8,7 +8,9 @@ import { toast } from "sonner"
 import { Bookmark, ChevronLeft, Plus } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
-import { EmptyState, ErrorState, HueDot, LoadingRows, Page, PageHeader, Panel, focusRing } from "@/components/kit"
+import { EMPTY } from "@/content/copy"
+import { DataTable, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, focusRing } from "@/components/kit"
+import { StatementGhostLine } from "@/components/kit/statement"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -24,6 +26,19 @@ export default function ListsPage() {
   )
 }
 
+/** What a follow-up list looks like before it exists. */
+function ListPreview() {
+  return (
+    <div>
+    <p className="mb-2 text-meta text-subtle-foreground">شكلها هيبقى كده</p>
+    <ul className="divide-y divide-border rounded-lg border border-dashed border-border-strong bg-card text-start">
+      <StatementGhostLine label="مطاعم المعادي — متابعة" />
+      <StatementGhostLine label="عيادات أسنان — اتصلت بيهم" />
+    </ul>
+    </div>
+  )
+}
+
 function Lists() {
   const router = useRouter()
   const sp = useSearchParams()
@@ -32,7 +47,7 @@ function Lists() {
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
 
-  // "+ جديد → قائمة فاضية" lands here with ?new=1.
+  // "قايمة فاضية" quick action lands here with ?new=1.
   useEffect(() => {
     if (sp.get("new") === "1") {
       setOpen(true)
@@ -48,7 +63,7 @@ function Lists() {
       const res = await api<{ list?: { id: string } }>("/api/lists", { body: { name: name.trim() } })
       setName("")
       setOpen(false)
-      toast.success("القائمة اتعملت")
+      toast.success("القايمة اتعملت")
       mutate()
       if (res?.list?.id) router.push(`/dashboard/lists/${res.list.id}`)
     } catch (err) {
@@ -58,81 +73,105 @@ function Lists() {
     }
   }
 
+  const empty = !!data && data.items.length === 0
+
   return (
     <Page>
       <PageHeader
-        title="القوائم"
-        icon={<Bookmark />}
-        hue="emerald"
-        description="جمّع الشركات المهمة من أي حملة في قائمة واحدة — للمتابعة أو التصدير."
+        title="القوايم"
+        description="العملاء اللي عايز تتابعهم من كل حملاتك، في قوايم بأسماء تختارها."
         actions={
-          <Button onClick={() => setOpen(true)}>
-            <Plus aria-hidden /> قائمة جديدة
-          </Button>
+          empty ? null : (
+            <Button onClick={() => setOpen(true)}>
+              <Plus aria-hidden /> قايمة جديدة
+            </Button>
+          )
         }
       />
 
-      <Panel padded={false} title={<span className="flex items-center gap-2">كل القوائم {data ? <span className="text-xs font-normal text-muted-foreground tabular-nums">{formatNumber(data.items.length)}</span> : null}</span>}>
-        {error ? (
-          <div className="p-4">
-            <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
-          </div>
-        ) : !data ? (
-          <div className="p-4">
-            <LoadingRows rows={4} />
-          </div>
-        ) : data.items.length === 0 ? (
-          <EmptyState
-            icon={<Bookmark />}
-            title="مفيش قوائم لسه"
-            description="افتح أي حملة، اختار الشركات اللي تهمك واضغط «حفظ في قائمة» — أو اعمل قائمة فاضية دلوقتي."
-            action={
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button onClick={() => setOpen(true)}>قائمة جديدة</Button>
-                <Button asChild variant="outline">
-                  <Link href="/dashboard/jobs">افتح الحملات</Link>
-                </Button>
-              </div>
-            }
-          />
-        ) : (
-          <ul className="divide-y divide-border">
+      {error ? (
+        <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
+      ) : !data ? (
+        <LoadingRows rows={4} />
+      ) : empty ? (
+        <EmptyState
+          icon={<Bookmark />}
+          preview={<ListPreview />}
+          title={EMPTY.lists.title}
+          description={`${EMPTY.lists.body} من أي حملة: اختار العملاء واضغط «احفظ في قايمة».`}
+          action={
+            <Button size="lg" onClick={() => setOpen(true)}>
+              <Plus aria-hidden /> {EMPTY.lists.cta}
+            </Button>
+          }
+        />
+      ) : (
+        <Panel
+          title={
+            <span className="flex items-center gap-2">
+              كل القوايم <span className="num text-meta font-normal text-muted-foreground">{formatNumber(data.items.length)}</span>
+            </span>
+          }
+          className="max-md:border-0 max-md:bg-transparent max-md:shadow-none [&>div:first-child]:max-md:hidden [&>div:last-child]:max-md:p-0"
+        >
+          <DataTable
+            caption="قوايمك"
+            head={["القايمة", "العملاء", "آخر تعديل", ""]}
+            rows={data.items}
+            renderCard={(l) => (
+              <Link href={`/dashboard/lists/${l.id}`} className={cn("flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-border-strong", focusRing)}>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                  <Bookmark className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base font-semibold text-foreground">{l.name}</span>
+                  <span className="block truncate text-meta text-muted-foreground">{l.description || `آخر تعديل ${formatDate(l.updatedAt, false)}`}</span>
+                </span>
+                <span className="num shrink-0 text-meta text-muted-foreground">
+                  <span className="font-semibold text-foreground">{formatNumber(l.itemCount)}</span> عميل
+                </span>
+                <ChevronLeft className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
+              </Link>
+            )}
+          >
             {data.items.map((l) => (
-              <li key={l.id}>
-                <Link href={`/dashboard/lists/${l.id}`} className={cn("group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.04]", focusRing)}>
-                  <HueDot hue="emerald" icon={<Bookmark />} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.8125rem] font-medium text-foreground group-hover:underline">{l.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{l.description || `آخر تعديل ${formatDate(l.updatedAt, false)}`}</p>
-                  </div>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    <span className="font-medium text-foreground">{formatNumber(l.itemCount)}</span> شركة
-                  </span>
-                  <ChevronLeft className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                </Link>
-              </li>
+              <tr key={l.id} className="cursor-pointer" onClick={() => router.push(`/dashboard/lists/${l.id}`)}>
+                <td>
+                  <Link href={`/dashboard/lists/${l.id}`} onClick={(e) => e.stopPropagation()} className={cn("block min-w-0 rounded-sm", focusRing)}>
+                    <span className="block truncate font-semibold text-foreground hover:underline">{l.name}</span>
+                    {l.description ? <span className="block truncate text-meta text-muted-foreground">{l.description}</span> : null}
+                  </Link>
+                </td>
+                <td className="num text-foreground">
+                  <span className="font-semibold">{formatNumber(l.itemCount)}</span> <span className="text-muted-foreground">عميل</span>
+                </td>
+                <td className="whitespace-nowrap text-meta text-muted-foreground">{formatDate(l.updatedAt, false)}</td>
+                <td className="w-10 text-end">
+                  <ChevronLeft className="inline size-4 text-subtle-foreground" aria-hidden />
+                </td>
+              </tr>
             ))}
-          </ul>
-        )}
-      </Panel>
+          </DataTable>
+        </Panel>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <form onSubmit={create} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>قائمة جديدة</DialogTitle>
-              <DialogDescription>هتقدر تضيف لها شركات من أي حملة بعد كده.</DialogDescription>
+              <DialogTitle>قايمة جديدة</DialogTitle>
+              <DialogDescription>هتقدر تضيف لها عملاء من أي حملة بعد كده.</DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">
-              <Label htmlFor="new-list">اسم القائمة</Label>
+              <Label htmlFor="new-list">اسم القايمة</Label>
               <Input id="new-list" autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: عملاء التجمع — متابعة" />
             </div>
             <DialogFooter className="gap-2">
+              <Button type="submit" disabled={busy || !name.trim()}>
+                {busy ? "لحظة…" : "اعمل القايمة"}
+              </Button>
               <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={busy}>
                 رجوع
-              </Button>
-              <Button type="submit" disabled={busy || !name.trim()}>
-                {busy ? "لحظة..." : "اعمل القائمة"}
               </Button>
             </DialogFooter>
           </form>

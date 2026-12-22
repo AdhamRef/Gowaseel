@@ -1,68 +1,148 @@
 "use client"
 
+import { useState } from "react"
 import useSWR from "swr"
-import { AlertTriangle, CheckCircle2, Plug, Power } from "lucide-react"
+import { AlertTriangle, CheckCircle2, ChevronLeft, Plug, Power } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatNumber } from "@/lib/client/format"
-import { EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, SectionTitle, cardBase } from "@/components/kit"
-import { Note, errMsg } from "./shared"
+import { EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill, focusRing } from "@/components/kit"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { AdminTabs } from "@/components/admin-app/admin-tabs"
+import { RecordTable } from "@/components/admin-app/table-helpers"
+import { cn } from "@/lib/utils"
+import { HEALTH_LABELS, Note, egp, errMsg } from "./shared"
 import { RoutingPolicyPanel } from "./routing-policy-panel"
-import { ProviderCard } from "./provider-card"
+import { ProviderDetail } from "./provider-card"
 import { ProviderBenchmark, ProviderSimulator } from "./simulator-benchmark"
-import type { ProvidersResponse } from "./types"
+import type { ProviderConsoleRow, ProvidersResponse } from "./types"
+
+/** One word for the owner: is this source working for new campaigns or not? */
+function ProviderState({ row }: { row: ProviderConsoleRow }) {
+  const p = row.provider
+  if (!row.installed) return <StatusPill tone="neutral" label="مش متثبت" />
+  if (!p.enabled) return <StatusPill tone="neutral" label="متوقف" />
+  if (!row.eligibility.eligible) return <StatusPill tone="danger" label="مفعّل بس مش جاهز" dot />
+  if (p.health === "DOWN" || p.health === "DEGRADED") return <StatusPill tone={HEALTH_LABELS[p.health].tone} label={HEALTH_LABELS[p.health].label} dot />
+  return <StatusPill tone="success" label={p.isDemo ? "شغال (تجريبي)" : "شغال"} dot />
+}
+
+function SpendToday({ row }: { row: ProviderConsoleRow }) {
+  const cap = row.provider.dailySpendCapEgp
+  if (!row.installed) return <span className="text-muted-foreground">—</span>
+  if (row.pricing?.freeMode) return <span className="text-muted-foreground">مجاني</span>
+  return (
+    <span className="num whitespace-nowrap">
+      <span className="font-semibold text-foreground">{egp(row.spend.today)}</span>
+      <span className="text-muted-foreground"> {cap > 0 ? `من ${egp(cap)}` : "من غير سقف"}</span>
+    </span>
+  )
+}
 
 export function ProvidersConsole() {
-  const { data, error, isLoading, mutate } = useSWR<ProvidersResponse>("/api/admin/providers", fetcher, { revalidateOnFocus: false })
+  const { data, error, mutate } = useSWR<ProvidersResponse>("/api/admin/providers", fetcher, { revalidateOnFocus: false })
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const [tab, setTab] = useState<"sources" | "routing" | "test">("sources")
   const refresh = () => void mutate()
+  const rows = [...(data?.providers ?? [])].sort((a, b) => Number(b.provider.enabled) - Number(a.provider.enabled) || a.provider.priority - b.provider.priority)
+  const selected = rows.find((r) => r.provider.key === openKey) ?? null
 
   return (
     <Page>
-      <PageHeader title="مصادر البيانات ومحركات البحث" icon={<Plug />} hue="teal" description="تحكم في المصادر المثبتة، التوجيه، الحقوق، السقوف والتكلفة — من غير تعديل كود." />
-      <Note tone="warning">
-        <strong>التغييرات بتطبق على عمليات البحث الجديدة بس.</strong> أي بحث شغال بيكمل بنسخة ثابتة (snapshot) من المصدر والسياسة والسقوف اللي بدأ بيها. مينفعش تضيف مصدر بالاسم — بس المصادر اللي الـ adapter
-        بتاعها متثبت ومتختبر في الكود. المفاتيح السرية بتتضبط كـ env vars على السيرفر وبتظهر هنا مخفية بس.
-      </Note>
+      <PageHeader title="مصادر البيانات" description="مين بيجيب العملاء، حالته إيه، وبيصرف كام. أي تغيير بيطبّق على الحملات الجديدة بس." />
 
       {error ? (
         <ErrorState message={errMsg(error)} onRetry={refresh} />
-      ) : isLoading || !data ? (
+      ) : !data ? (
         <LoadingRows rows={6} />
       ) : (
         <>
-          <KpiStrip
-            className="card-sheen"
-            items={[
-              { label: "المصادر المتسجلة", value: formatNumber(data.providers.length), hue: "teal", icon: <Plug />, hint: data.installedNotConfigured.length ? `${formatNumber(data.installedNotConfigured.length)} adapter مش متسجل` : undefined },
-              { label: "مفعّلة", value: formatNumber(data.providers.filter((r) => r.provider.enabled).length), hue: "blue", icon: <Power /> },
-              { label: "مؤهلة للبحث الجديد", value: formatNumber(data.providers.filter((r) => r.eligibility.eligible).length), hue: "emerald", icon: <CheckCircle2 /> },
-              { label: "أعطال آخر 24 ساعة", value: formatNumber(data.providers.reduce((s, r) => s + r.failures24h, 0)), hue: "coral", icon: <AlertTriangle /> },
+          <AdminTabs
+            label="أقسام مصادر البيانات"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "sources", label: "المصادر" },
+              { value: "routing", label: "قواعد الاختيار" },
+              { value: "test", label: "قارن وجرّب" },
             ]}
           />
 
-          <RoutingPolicyPanel providers={data.providers} onChanged={refresh} />
+          {tab === "sources" ? (
+          <>
+          <KpiStrip
+            className="max-sm:gap-3"
+            items={[
+              { label: "المصادر", value: formatNumber(rows.length), hue: "slate", icon: <Plug /> },
+              { label: "مفعّلة", value: formatNumber(rows.filter((r) => r.provider.enabled).length), hue: "blue", icon: <Power /> },
+              { label: "جاهزة للحملات", value: formatNumber(rows.filter((r) => r.eligibility.eligible).length), hue: "emerald", icon: <CheckCircle2 /> },
+              { label: "أعطال آخر 24 ساعة", value: formatNumber(rows.reduce((s, r) => s + r.failures24h, 0)), hue: rows.some((r) => r.failures24h) ? "coral" : "slate", icon: <AlertTriangle /> },
+            ]}
+          />
 
-          <section aria-labelledby="providers-list" className="space-y-3">
-            <SectionTitle>
-              <span id="providers-list">
-                المصادر <span className="text-xs font-normal text-muted-foreground tabular-nums">{formatNumber(data.providers.length)}</span>
-              </span>
-            </SectionTitle>
-            {data.installedNotConfigured.length ? (
-              <Note>
-                Adapters متثبتة لكن مش متسجلة كمصدر في قاعدة البيانات: <span className="font-mono text-xs">{data.installedNotConfigured.join("، ")}</span> — بتتسجل عن طريق الـ seed (npm run db:seed).
-              </Note>
-            ) : null}
-            {data.providers.length === 0 ? (
-              <div className={cardBase}>
-                <EmptyState icon={<Plug />} title="مفيش مصادر متسجلة" description="شغّل الـ seed عشان تتسجل المصادر المثبتة." />
-              </div>
+          <Panel title="المصادر" description="اضغط على أي مصدر تشوف تفاصيله وتعدّله.">
+            {rows.length === 0 ? (
+              <EmptyState icon={<Plug />} title="مفيش مصادر متسجلة" description="المصادر المثبتة بتتسجل من السيرفر (npm run db:seed)." />
             ) : (
-              data.providers.map((row) => <ProviderCard key={row.provider.key} row={row} onChanged={refresh} />)
+              <RecordTable
+                caption="مصادر البيانات"
+                rows={rows}
+                rowKey={(r) => r.provider.key}
+                columns={[
+                  {
+                    head: "المصدر",
+                    card: "title",
+                    cell: (r) => (
+                      <button type="button" onClick={() => setOpenKey(r.provider.key)} className={cn("inline-flex min-h-11 items-center rounded-sm text-start font-semibold text-primary hover:text-primary-hover hover:underline md:min-h-0", focusRing)}>
+                        {r.provider.name}
+                      </button>
+                    ),
+                  },
+                  { head: "الحالة", card: "aside", cell: (r) => <ProviderState row={r} /> },
+                  { head: "الأولوية", card: "hide", end: true, cell: (r) => <span className="num">{r.provider.priority}</span> },
+                  { head: "أعطال 24 ساعة", end: true, cell: (r) => <span className={cn("num", r.failures24h && "font-semibold text-destructive-ink")}>{formatNumber(r.failures24h)}</span> },
+                  { head: "تكلفة 1000 مؤهل", card: "hide", end: true, cell: (r) => <span className="num whitespace-nowrap">{r.metrics30d.costPer1000QualifiedEgp === null ? "—" : egp(r.metrics30d.costPer1000QualifiedEgp)}</span> },
+                  { head: "صرف النهارده", end: true, cell: (r) => <SpendToday row={r} /> },
+                  {
+                    head: "",
+                    card: "hide",
+                    end: true,
+                    cell: (r) => (
+                      <Button size="sm" variant="ghost" onClick={() => setOpenKey(r.provider.key)} aria-label={`افتح ${r.provider.name}`}>
+                        افتح <ChevronLeft aria-hidden />
+                      </Button>
+                    ),
+                  },
+                ]}
+              />
             )}
-          </section>
+          </Panel>
 
-          <ProviderSimulator />
-          <ProviderBenchmark providers={data.providers} onDone={refresh} />
+          {data.installedNotConfigured.length ? (
+            <Note>
+              مصادر متثبتة ولسه ما اتسجلتش: <span dir="ltr" className="num">{data.installedNotConfigured.join(", ")}</span>. بتتسجل من السيرفر (npm run db:seed).
+            </Note>
+          ) : null}
+
+          </>
+          ) : tab === "routing" ? (
+            <RoutingPolicyPanel providers={data.providers} onChanged={refresh} />
+          ) : (
+            <>
+              <ProviderSimulator />
+              <ProviderBenchmark providers={data.providers} onDone={refresh} />
+            </>
+          )}
+
+          <Sheet open={!!selected} onOpenChange={(o) => !o && setOpenKey(null)}>
+            <SheetContent side="left" className="w-full overflow-y-auto sm:max-w-[34rem]">
+              <SheetHeader className="sr-only">
+                <SheetTitle>{selected?.provider.name ?? "المصدر"}</SheetTitle>
+                <SheetDescription>حالة المصدر وصرفه وإعداداته.</SheetDescription>
+              </SheetHeader>
+              {selected ? <div className="pt-14"><ProviderDetail key={selected.provider.key} row={selected} onChanged={refresh} /></div> : null}
+            </SheetContent>
+          </Sheet>
         </>
       )}
     </Page>

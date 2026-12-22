@@ -1,16 +1,14 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
 import useSWR from "swr"
-import { Search, Users } from "lucide-react"
+import { Users } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
-import { DataTable, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { errorMessage, initialsOf, Pager } from "@/components/admin-app/shared"
+import { RecordTable, RowLink, SearchField } from "@/components/admin-app/table-helpers"
 import { ACCOUNT_STATUS, ROLE_LABELS } from "@/components/admin-app/labels"
 
 interface UserRow {
@@ -23,103 +21,77 @@ interface UserRow {
   wallet: { availableCredits: number; reservedCredits: number } | null
 }
 
-const end = (s: string) => <span className="block text-end">{s}</span>
+const statusOf = (u: UserRow) => ACCOUNT_STATUS[u.accountStatus ?? "ACTIVE"] ?? ACCOUNT_STATUS.ACTIVE
 
 export default function AdminUsersPage() {
-  const [input, setInput] = useState("")
   const [q, setQ] = useState("")
   const [page, setPage] = useState(1)
+  const search = (v: string) => {
+    setPage(1)
+    setQ(v)
+  }
   const qs = new URLSearchParams()
   if (q) qs.set("q", q)
   if (page > 1) qs.set("page", String(page))
-  const { data, error, isLoading, mutate } = useSWR<{ total: number; page: number; items: UserRow[] }>(`/api/admin/users?${qs.toString()}`, fetcher)
+  const { data, error, mutate } = useSWR<{ total: number; page: number; items: UserRow[] }>(`/api/admin/users?${qs.toString()}`, fetcher)
 
   return (
     <Page>
-      <PageHeader title="المستخدمين والدعم" icon={<Users />} hue="blue" description="ابحث بالاسم أو الإيميل، وافتح الحساب لمراجعة المحفظة والطلبات." />
+      <PageHeader title="المستخدمين والدعم" description="افتح أي حساب تشوف رصيده وطلباته وتعدّلهم." />
 
       <Panel padded={false}>
-        <form
-          className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setPage(1)
-            setQ(input.trim())
-          }}
-        >
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <Label htmlFor="user-search" className="sr-only">
-              بحث
-            </Label>
-            <div className="relative flex-1 sm:w-72 sm:flex-none">
-              <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input id="user-search" value={input} maxLength={80} onChange={(e) => setInput(e.target.value)} placeholder="الاسم أو الإيميل" className="h-8 pr-8 text-[0.8125rem]" />
-            </div>
-            <Button type="submit" variant="outline" size="sm">
-              بحث
-            </Button>
-          </div>
-          {data ? <p className="text-[0.8125rem] text-muted-foreground tabular-nums">{formatNumber(data.total)} مستخدم</p> : null}
-        </form>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+          <SearchField label="بحث في المستخدمين" placeholder="الاسم أو الإيميل" value={q} onSearch={search} />
+          {data ? <p className="num text-sm text-muted-foreground">{formatNumber(data.total)} مستخدم</p> : null}
+        </div>
 
-        <div className="p-4">
+        <div className="p-5 sm:p-6">
           {error ? (
             <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
-          ) : isLoading || !data ? (
+          ) : !data ? (
             <LoadingRows />
           ) : data.items.length === 0 ? (
             <EmptyState
               icon={<Users />}
-              title={q ? "مفيش مستخدمين مطابقين" : "مفيش مستخدمين لسه"}
-              description={q ? `مفيش نتايج لـ «${q}». جرّب جزء من الاسم أو الإيميل.` : undefined}
+              title={q ? `مفيش نتايج لـ «${q}»` : "مفيش مستخدمين لسه"}
+              description={q ? "جرّب جزء من الاسم أو الإيميل." : undefined}
               action={
                 q ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setInput("")
-                      setQ("")
-                      setPage(1)
-                    }}
-                  >
-                    مسح البحث
+                  <Button variant="outline" onClick={() => search("")}>
+                    امسح البحث
                   </Button>
                 ) : undefined
               }
             />
           ) : (
             <>
-              <DataTable caption="المستخدمين" head={["المستخدم", "الدور", "الحالة", end("رصيد متاح"), end("محجوز"), "مسجّل من"]}>
-                {data.items.map((u) => {
-                  const st = ACCOUNT_STATUS[u.accountStatus ?? "ACTIVE"] ?? ACCOUNT_STATUS.ACTIVE
-                  return (
-                    <tr key={u.id}>
-                      <td>
-                        <div className="flex items-center gap-2.5">
-                          <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cta/15 text-[0.6875rem] font-semibold text-link ring-1 ring-cta/25">
-                            {initialsOf(u.name, u.email)}
-                          </span>
-                          <div className="min-w-0">
-                            <Link href={`/admin/users/${u.id}`} className="font-medium text-foreground hover:underline">
-                              {u.name || "بدون اسم"}
-                            </Link>
-                            <div className="truncate text-xs text-muted-foreground" dir="ltr">
-                              {u.email}
-                            </div>
-                          </div>
+              <RecordTable
+                caption="المستخدمين"
+                rows={data.items}
+                rowKey={(u) => u.id}
+                columns={[
+                  {
+                    head: "المستخدم",
+                    card: "title",
+                    cell: (u) => (
+                      <div className="flex items-center gap-3">
+                        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+                          {initialsOf(u.name, u.email)}
+                        </span>
+                        <div className="min-w-0">
+                          <RowLink href={`/admin/users/${u.id}`}>{u.name || "من غير اسم"}</RowLink>
+                          <div dir="ltr" className="break-all text-end text-meta font-normal text-muted-foreground">{u.email}</div>
                         </div>
-                      </td>
-                      <td className="text-muted-foreground">{ROLE_LABELS[u.role] ?? u.role}</td>
-                      <td>
-                        <StatusPill label={st.label} tone={st.tone} />
-                      </td>
-                      <td className="text-end font-medium tabular-nums text-foreground">{formatNumber(u.wallet?.availableCredits ?? 0)}</td>
-                      <td className="text-end tabular-nums text-muted-foreground">{formatNumber(u.wallet?.reservedCredits ?? 0)}</td>
-                      <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(u.createdAt, false)}</td>
-                    </tr>
-                  )
-                })}
-              </DataTable>
+                      </div>
+                    ),
+                  },
+                  { head: "الدور", card: "hide", cell: (u) => ROLE_LABELS[u.role] ?? "دور تاني" },
+                  { head: "الحالة", card: "aside", cell: (u) => <StatusPill {...statusOf(u)} /> },
+                  { head: "رصيد متاح", end: true, cell: (u) => <span className="num font-semibold text-foreground">{formatNumber(u.wallet?.availableCredits ?? 0)}</span> },
+                  { head: "محجوز", card: "hide", end: true, cell: (u) => <span className="num text-muted-foreground">{formatNumber(u.wallet?.reservedCredits ?? 0)}</span> },
+                  { head: "مسجّل من", cell: (u) => <span className="whitespace-nowrap text-meta text-muted-foreground">{formatDate(u.createdAt, false)}</span> },
+                ]}
+              />
               <Pager page={data.page} pageSize={25} total={data.total} onPage={setPage} />
             </>
           )}

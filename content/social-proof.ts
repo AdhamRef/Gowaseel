@@ -42,6 +42,16 @@ export interface Testimonial {
   audio?: { src: string; transcript: string }
   /** Where the permission to publish name/photo/quote/audio is recorded. */
   consent: string
+  /** What they sell, e.g. «وكالة تسويق» (optional; shown as a small tag). */
+  segment?: string
+  /** Their city, e.g. «القاهرة». */
+  city?: string
+  /** The outcome in their words, as a number + label, e.g. { figure: "3", label: "عملاء جداد في أول شهر" }. Only what THEY reported. */
+  result?: { figure: string; label: string }
+  /** Their real campaign on Gomexo (from the dashboard): who they targeted and what arrived. */
+  campaign?: { type: string; area: string; delivered: number; withPhonePct?: number }
+  /** Shown large, as the case study at the top of the reviews. One at a time. */
+  featured?: boolean
 }
 
 /** Partner logos (shown as a strip under the hero once there is at least one). */
@@ -61,7 +71,8 @@ export const TESTIMONIALS: Testimonial[] = []
  * yours to approve. Photo: square, under /public, e.g. "/social-proof/founder.webp".
  */
 export const FOUNDER: { enabled: boolean; photo?: string; quote: string; audio?: { src: string; transcript: string } } = {
-  enabled: false,
+  enabled: true,
+  photo: "/social-proof/founder.jpg",
   quote: "بنيت جوميكسو عشان توصل لعملاء جداد من غير تدوير. عندك سؤال؟ ابعتلي وهرد عليك بنفسي.",
 }
 
@@ -70,20 +81,25 @@ export const SOCIAL_PROOF_COPY = {
   partners: "بيشتغلوا مع جوميكسو",
   reviews: {
     eyebrow: "من عملاء جوميكسو",
-    headline: "اسمع منهم بنفسك.",
+    headline: "ناس بتبيع زيك. وده اللي حصل معاهم.",
+    caseLabel: "قصة عميل",
+    result: "النتيجة",
+    campaign: "حملته على جوميكسو",
+    delivered: "عميل وصله",
+    withPhone: "معاهم تليفون",
     play: "شغّل الرسالة الصوتية",
     pause: "وقّف",
     transcript: "اقرا اللي اتقال",
     /** Only reviews left in the app by a paying customer carry this badge. */
-    verified: "اشترى باقة",
+    verified: "دفع واستلم حملته",
     stars: (n: number) => `${n} من 5`,
   },
-  founder: { role: "مؤسس جوميكسو", cta: "كلّمني" },
+  founder: { role: "صاحب جوميكسو", cta: "كلّمني واتساب", ctaContact: "كلّمني" },
   contact: { title: "كلّمنا مباشرة", whatsapp: "واتساب", email: "إيميل", hours: "مواعيد الرد" },
   preview: {
     tag: "نموذج",
     /** Under the reviews heading while only samples exist. */
     samplesNote: "نماذج توضيحية لحد ما ننشر آراء عملائنا الحقيقية.",
-    banner: "وضع المعاينة: البيانات دي تجريبية ومش بتظهر للزوار.",
+    banner: "وضع المعاينة: الآراء والشركاء والتواصل هنا بيانات تجريبية، ومش بتظهر لزوار الموقع.",
   },
 }

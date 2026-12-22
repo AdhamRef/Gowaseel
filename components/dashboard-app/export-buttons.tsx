@@ -15,7 +15,7 @@ interface ExportCreated {
 }
 
 /** What an export includes — show it next to the export buttons. */
-export const EXPORT_NOTE = "التصدير بيشمل بس السجلات المفتوحة (مش المعاينة) واللي مصدرها بيسمح بالتصدير."
+export const EXPORT_NOTE = "الملف بيشمل بس العملاء المفتوحين (مش المعاينة) واللي مصدرهم بيسمح بالتنزيل."
 
 /**
  * Creates an export at `endpoint` (job or list export route) and starts the download.
@@ -34,7 +34,7 @@ export function ExportButtons({ endpoint, disabled, showNote = true, className }
       const res = await api<ExportCreated>(endpoint, { body: { format } })
       setLast(res.export)
       if (res.export.rowCount === 0) {
-        toast.message("مفيش سجلات مسموح بتصديرها في الملف ده")
+        toast.message("مفيش عملاء مسموح بتنزيلهم في الملف ده")
         return
       }
       const dl = await api<{ url: string }>(`/api/exports/${res.export.id}`)
@@ -51,17 +51,17 @@ export function ExportButtons({ endpoint, disabled, showNote = true, className }
     <div className={cn("flex flex-col gap-1.5", className)}>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" disabled={disabled || !!busy} onClick={() => run("CSV")}>
-          <FileText aria-hidden /> {busy === "CSV" ? "بنجهز..." : "تصدير CSV"}
+          <FileText aria-hidden /> {busy === "CSV" ? "بنجهز..." : "نزّل CSV"}
         </Button>
         <Button variant="outline" size="sm" disabled={disabled || !!busy} onClick={() => run("XLSX")}>
-          <FileSpreadsheet aria-hidden /> {busy === "XLSX" ? "بنجهز..." : "تصدير Excel"}
+          <FileSpreadsheet aria-hidden /> {busy === "XLSX" ? "بنجهز..." : "نزّل Excel"}
         </Button>
       </div>
       {showNote ? <p className="text-xs text-muted-foreground">{EXPORT_NOTE}</p> : null}
       {last ? (
         <p className="max-w-sm text-xs text-foreground" aria-live="polite">
-          اتصدّر {formatNumber(last.rowCount)} سجل
-          {last.excludedCount > 0 ? ` · اتستبعد ${formatNumber(last.excludedCount)} سجل مفتوح لأن مصدره مايسمحش بالتصدير` : ""} · الرابط صالح لحد{" "}
+          اتنزّل {formatNumber(last.rowCount)} عميل
+          {last.excludedCount > 0 ? ` · اتستبعد ${formatNumber(last.excludedCount)} عميل لأن مصدره مايسمحش بالتنزيل` : ""} · الرابط صالح لحد{" "}
           {formatDate(last.expiresAt)}
         </p>
       ) : null}
@@ -74,11 +74,9 @@ export function ExportButtons({ endpoint, disabled, showNote = true, className }
   )
 }
 
-/**
- * Compact "تصدير" dropdown for workspace headers. Same flow as ExportButtons;
- * the outcome (rows exported / excluded / link expiry) is reported in a toast.
- */
-export function ExportMenu({ endpoint, disabled }: { endpoint: string; disabled?: boolean }) {
+
+/** Create an export at `endpoint` and start the download; the outcome is reported in a toast. */
+export function useExportRun(endpoint: string) {
   const [busy, setBusy] = useState(false)
 
   async function run(format: "CSV" | "XLSX") {
@@ -87,14 +85,14 @@ export function ExportMenu({ endpoint, disabled }: { endpoint: string; disabled?
     try {
       const res = await api<ExportCreated>(endpoint, { body: { format } })
       if (res.export.rowCount === 0) {
-        toast.message("مفيش شركات مسموح بتصديرها", { description: EXPORT_NOTE })
+        toast.message("مفيش عملاء مسموح بتنزيلهم", { description: EXPORT_NOTE })
         return
       }
       const dl = await api<{ url: string }>(`/api/exports/${res.export.id}`)
       window.location.href = dl.url
-      toast.success(`اتصدّر ${formatNumber(res.export.rowCount)} شركة`, {
+      toast.success(`اتنزّل ${formatNumber(res.export.rowCount)} عميل`, {
         description:
-          (res.export.excludedCount > 0 ? `اتستبعد ${formatNumber(res.export.excludedCount)} شركة مصدرها مايسمحش بالتصدير · ` : "") + `الرابط صالح لحد ${formatDate(res.export.expiresAt)}`,
+          (res.export.excludedCount > 0 ? `اتستبعد ${formatNumber(res.export.excludedCount)} عميل مصدره مايسمحش بالتنزيل · ` : "") + `الرابط صالح لحد ${formatDate(res.export.expiresAt)}`,
       })
     } catch (e) {
       toast.error(errorMessage(e))
@@ -103,23 +101,41 @@ export function ExportMenu({ endpoint, disabled }: { endpoint: string; disabled?
     }
   }
 
+  return { busy, run }
+}
+
+/**
+ * Compact «نزّل» dropdown (CSV / Excel) for page headers. Same flow as ExportButtons.
+ */
+export function ExportMenu({ endpoint, disabled, label = "نزّل الملف" }: { endpoint: string; disabled?: boolean; label?: string }) {
+  const { busy, run } = useExportRun(endpoint)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled || busy}>
         <Button variant="outline" size="sm">
-          {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />} تصدير
+          {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />} {label}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuItem onSelect={() => void run("CSV")}>
-          <FileText /> ملف CSV
-        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void run("XLSX")}>
           <FileSpreadsheet /> ملف Excel
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void run("CSV")}>
+          <FileText /> ملف CSV
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <p className="px-2 py-1.5 text-[0.6875rem] leading-5 text-muted-foreground">{EXPORT_NOTE}</p>
+        <p className="px-2 py-1.5 text-xs text-muted-foreground">{EXPORT_NOTE}</p>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** One-tap Excel download (mobile action bar). */
+export function ExportExcelButton({ endpoint, disabled, size = "xl", className }: { endpoint: string; disabled?: boolean; size?: "default" | "lg" | "xl"; className?: string }) {
+  const { busy, run } = useExportRun(endpoint)
+  return (
+    <Button size={size} variant="outline" className={className} disabled={disabled || busy} onClick={() => void run("XLSX")}>
+      {busy ? <Loader2 className="animate-spin" aria-hidden /> : <FileSpreadsheet aria-hidden />} نزّل Excel
+    </Button>
   )
 }

@@ -66,6 +66,8 @@ export interface JobListItem {
   errorCode: string | null
   createdAt: string
   finishedAt: string | null
+  campaignName?: string | null
+  productMode?: string | null
 }
 
 export interface Paged<T> {
@@ -213,7 +215,7 @@ export function errorMessage(e: unknown): string {
 
 export const INTENT_LABEL: Record<string, string> = {
   INDIVIDUAL: "فرص (أفراد)",
-  BUSINESS: "عملاء (شركات)",
+  BUSINESS: "عملاء (أنشطة)",
 }
 
 /** Every search opens its table (progress, details and rows live there). */
@@ -264,7 +266,7 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
       <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         <ChevronRight aria-hidden /> السابق
       </Button>
-      <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+      <span className="num text-meta text-muted-foreground" aria-live="polite">
         صفحة {formatNumber(page)} من {formatNumber(pages)}
       </span>
       <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
@@ -307,7 +309,7 @@ export function ConfirmDialog({
           <AlertDialogCancel disabled={busy}>رجوع</AlertDialogCancel>
           <AlertDialogAction
             disabled={busy}
-            className={destructive ? "bg-destructive text-white hover:bg-destructive/90" : undefined}
+            className={destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
             onClick={async (e) => {
               e.preventDefault()
               await onConfirm()
@@ -325,7 +327,7 @@ export function ConfirmDialog({
 export function DemoNotice() {
   return (
     <Callout tone="demo" title="وضع تجريبي">
-      النتائج دي بيانات وهمية للتجربة فقط — مش شركات حقيقية، والأرقام مش للاتصال، ومش بتخصم من رصيدك المدفوع.
+      دي بيانات وهمية للتجربة بس — مش عملاء حقيقيين، والأرقام مش للاتصال، ومش بتخصم من رصيدك المدفوع.
     </Callout>
   )
 }
@@ -336,14 +338,14 @@ export type RailItem = [ReactNode, ReactNode, ReactNode?]
 /** Vertical key/value rows for a detail page's narrow right-rail panel. */
 export function RailList({ items }: { items: RailItem[] }) {
   return (
-    <dl className="divide-y divide-border text-[0.8125rem]">
+    <dl className="divide-y divide-border text-sm">
       {items.map(([k, v, hint], i) => (
         <div key={i} className="py-2.5 first:pt-0 last:pb-0">
           <div className="flex items-baseline justify-between gap-3">
             <dt className="shrink-0 text-muted-foreground">{k}</dt>
-            <dd className="min-w-0 break-words text-end font-medium text-foreground tabular-nums">{v}</dd>
+            <dd className="min-w-0 break-words num text-end font-semibold text-foreground">{v}</dd>
           </div>
-          {hint ? <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{hint}</p> : null}
+          {hint ? <p className="mt-0.5 text-meta text-muted-foreground">{hint}</p> : null}
         </div>
       ))}
     </dl>

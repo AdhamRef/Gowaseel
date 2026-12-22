@@ -38,17 +38,17 @@ export const TX_TYPE: Record<string, string> = {
   COURSE_GRANT: "رصيد الكورس",
   TRIAL_GRANT: "رصيد تجريبي",
   RESERVE: "حجز لحملة",
-  CAPTURE: "خصم الشركات اللي اتسلمت",
+  CAPTURE: "خصم العملاء اللي وصلوك",
   RELEASE: "رجوع الرصيد اللي ماتستخدمش",
   REFUND: "استرداد",
   ADMIN_ADJUSTMENT: "تعديل من الإدارة",
-  UNLOCK: "فتح بيانات شركة",
+  UNLOCK: "فتح بيانات عميل",
 }
 
 /** Job notices (SearchJob.errorCode) — single source: content/copy/errors. */
 export const ERROR_CODE_AR: Record<string, string> = {
   INSUFFICIENT_COVERAGE: ERRORS.INSUFFICIENT_COVERAGE,
-  BUDGET_EXCEEDED: "وقفنا عند الحد المسموح — دي الشركات اللي اتجمعت، وبتدفع عليها بس",
+  BUDGET_EXCEEDED: "وقفنا عند الحد المسموح — دول العملاء اللي اتجمعوا، وبتدفع عليهم بس",
   PROVIDER_ERROR: ERRORS.PROVIDER_ERROR,
   PROVIDER_BUSY: ERRORS.PROVIDER_BUSY,
   FILTERS_TOO_STRICT: ERRORS.FILTERS_TOO_STRICT,

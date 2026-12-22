@@ -7,6 +7,7 @@ import { listEnabledPackages } from "../payments/orders"
 import { getCategory } from "../taxonomy/categories"
 import { getCity, getGovernorate } from "../taxonomy/geo"
 import { builderLink } from "../campaigns/resume"
+import { planSummary } from "../plans/summary"
 import { deriveDashboardState, type DashboardState, type StateCampaign } from "./state"
 import { repeatSuggestions, type PastCampaign, type RepeatSuggestion } from "./repeat"
 
@@ -31,6 +32,32 @@ export function campaignLabel(f: Filters, name?: string | null) {
 }
 
 const NEW_CAMPAIGN = "/dashboard/campaigns/new"
+const OPEN_ORDER = ["AWAITING_TRANSFER", "PENDING_REVIEW", "NEEDS_INFO"]
+
+/**
+ * Phase 1: a customer who saved a plan but never had a payment approved sees
+ * "your plan is ready, finish payment" (with its open order, if any) instead
+ * of a generic "start a campaign".
+ */
+export async function unpaidSavedPlan(userId: string, now = new Date()) {
+  const paid = await prisma.paymentOrder.findFirst({ where: { userId, kind: "CREDITS", status: "APPROVED" }, select: { id: true } })
+  if (paid) return null
+  const plan = await prisma.audiencePlan.findFirst({
+    where: { userId, status: { in: ["READY", "PAYMENT_PENDING"] } },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, status: true, inputs: true, presentation: true, packageKey: true, orderId: true },
+  })
+  if (!plan) return null
+  const order = plan.orderId
+    ? await prisma.paymentOrder.findFirst({ where: { id: plan.orderId, userId }, select: { id: true, reference: true, status: true, amountMinor: true, expiresAt: true, itemSnapshot: true } })
+    : null
+  const open = order && OPEN_ORDER.includes(order.status) && (order.status !== "AWAITING_TRANSFER" || order.expiresAt > now) ? order : null
+  const orderPkg = (order?.itemSnapshot as { packageKey?: unknown } | null)?.packageKey
+  return {
+    plan: planSummary({ ...plan, packageKey: plan.packageKey ?? (typeof orderPkg === "string" ? orderPkg : null) }),
+    order: open ? { id: open.id, reference: open.reference, status: open.status, amountMinor: open.amountMinor } : null,
+  }
+}
 
 /**
  * Next-step data for the home dashboard: the single state to show and repeat
@@ -90,7 +117,9 @@ export async function getDashboardNextSteps(userId: string, now = new Date()): P
         ]).then(([withPhone, saved]) => ({ withPhone, saved, aiReady: latest.aiDelivered ?? 0 }))
       : null
 
+  const savedPlan = await unpaidSavedPlan(userId, now)
   const state = deriveDashboardState({
+    savedPlan,
     now,
     wallet: { available: wallet.availableCredits, ai: wallet.aiAvailable ?? 0, research: wallet.researchAvailable ?? 0, trialRemaining: Math.max(0, cfg.trialPreviewLimit - wallet.trialPreviewsUsed) },
     creditsPerRecord: cfg.creditsPerRecord,

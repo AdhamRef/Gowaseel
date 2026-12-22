@@ -3,7 +3,7 @@ import Link from "next/link"
 import { LegalPage, LegalSection, focusRing } from "@/components/public/sections"
 
 export const metadata: Metadata = {
-  title: "سياسة الاستخدام المقبول | جوميكسو",
+  title: "سياسة الاستخدام المقبول",
   description: "إزاي تستخدم بيانات جوميكسو بشكل مسؤول: لا للسبام، احترم طلبات عدم التواصل، والتزم بشروط المصادر.",
 }
 
@@ -53,7 +53,7 @@ export default function AcceptableUsePage() {
 
       <LegalSection id="enforcement" title="5. التطبيق">
         <p>
-          لو وصلنا بلاغ أو لاحظنا مخالفة، من حقنا نوقف الحساب أو نقيّده أو نلغي التصدير، من غير استرداد للكريدت المستخدم في المخالفة.
+          لو وصلنا بلاغ أو لاحظنا مخالفة، من حقنا نوقف الحساب أو نقيّده أو نلغي التصدير، من غير استرداد للرصيد المستخدم في المخالفة.
           تقدر تبلّغ عن إساءة استخدام من{" "}
           <Link href="/contact" className={link}>
             صفحة التواصل

@@ -6,7 +6,8 @@ import { Download, ExternalLink, Globe, Mail, MapPin, Phone, SearchX } from "luc
 import { fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { ACTIVITY_LABEL } from "@/content/copy/quality"
-import { DataTable, DetailList, EmptyState, ErrorState, LoadingRows, Panel, StatusPill } from "@/components/kit"
+import { DetailList, EmptyState, ErrorState, LoadingRows, Panel, StatusPill } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Pager, errorMessage } from "@/components/admin-app/shared"
@@ -67,8 +68,8 @@ export function DcExplorer({ filters, onFilters, sources, canExport }: { filters
         }}
       />
       <Panel
-        title={data ? `${formatNumber(data.total)} شركة` : "الشركات"}
-        description="اضغط على أي شركة تشوف كل بياناتها ومصدرها وعدد مرات تسليمها."
+        title={data ? `${formatNumber(data.total)} نشاط` : "الأنشطة"}
+        description="اضغط على أي نشاط تشوف كل بياناته ومصدره واتسلّم كام مرة."
         actions={
           canExport ? (
             <Button asChild variant="outline" size="sm" className="gap-1.5">
@@ -85,16 +86,16 @@ export function DcExplorer({ filters, onFilters, sources, canExport }: { filters
         ) : isLoading && !data ? (
           <LoadingRows rows={8} />
         ) : !data?.items.length ? (
-          <EmptyState icon={<SearchX />} title="مفيش شركات بالفلاتر دي" description="جرّب تشيل فلتر أو توسّع المنطقة." />
+          <EmptyState icon={<SearchX />} title="مفيش أنشطة بالفلاتر دي" description="جرّب تشيل فلتر أو توسّع المنطقة." />
         ) : (
           <>
-            <DataTable caption="شركات مركز البيانات" head={["الشركة", "النوع", "المنطقة", "التواصل", "التقييم", "الحالة", "المصدر", "اتضافت"]} className="[&_table]:min-w-[64rem]">
+            <DataTable caption="أنشطة مركز البيانات" head={["النشاط", "النوع", "المنطقة", "التواصل", "التقييم", "الحالة", "المصدر", "اتضاف"]} className="[&_table]:min-w-[64rem]">
               {data.items.map((b) => {
                 const st = STATUS_LABELS[b.status]
                 return (
                   <tr key={b.id} className="cursor-pointer" onClick={() => setOpenId(b.id)}>
                     <td className="max-w-[16rem]">
-                      <button type="button" className="block max-w-full truncate text-start font-semibold hover:underline" onClick={() => setOpenId(b.id)}>
+                      <button type="button" className="block max-w-full truncate text-start font-semibold hover:underline max-md:min-h-11" onClick={() => setOpenId(b.id)}>
                         {b.displayName}
                       </button>
                       {b.address ? <span className="block truncate text-xs text-muted-foreground">{b.address}</span> : null}
@@ -111,7 +112,7 @@ export function DcExplorer({ filters, onFilters, sources, canExport }: { filters
                     </td>
                     <td>{st ? <StatusPill label={st.label} tone={st.tone} dot /> : b.status}</td>
                     <td className="whitespace-nowrap text-xs text-muted-foreground">{SOURCE_LABELS[b.primarySource] ?? b.primarySource}</td>
-                    <td className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{formatDate(b.createdAt, false)}</td>
+                    <td className="whitespace-nowrap text-xs text-muted-foreground num">{formatDate(b.createdAt, false)}</td>
                   </tr>
                 )
               })}
@@ -132,7 +133,7 @@ function BusinessSheet({ id, onClose }: { id: string | null; onClose: () => void
     <Sheet open={!!id} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="left" className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader className="text-start">
-          <SheetTitle>{b?.displayName ?? "تفاصيل الشركة"}</SheetTitle>
+          <SheetTitle>{b?.displayName ?? "تفاصيل النشاط"}</SheetTitle>
           <SheetDescription>{b ? `${typeName(b.categoryKey, b.rawCategories)} · ${areaName(b.governorateKey, b.cityKey, b.districtKey)}` : "بنحمّل البيانات…"}</SheetDescription>
         </SheetHeader>
         {error ? (
@@ -157,7 +158,7 @@ function BusinessSheet({ id, onClose }: { id: string | null; onClose: () => void
                 {b.phones.map((p) => (
                   <li key={p} className="flex items-center gap-2">
                     <Phone className="h-4 w-4 text-muted-foreground" aria-hidden />
-                    <a href={`tel:${p}`} dir="ltr" className="tabular-nums hover:underline">
+                    <a href={`tel:${p}`} dir="ltr" className="num hover:underline">
                       {p}
                     </a>
                   </li>
@@ -194,7 +195,7 @@ function BusinessSheet({ id, onClose }: { id: string | null; onClose: () => void
                   <span>
                     {b.address}
                     {b.lat != null && b.lng != null ? (
-                      <a className="ms-2 text-link underline-offset-4 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`}>
+                      <a className="ms-2 text-primary underline-offset-4 hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`}>
                         افتح على الخريطة
                       </a>
                     ) : null}

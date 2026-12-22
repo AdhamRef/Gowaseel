@@ -175,19 +175,19 @@ export function ProviderEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl" className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader className="text-right sm:text-right">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
           <DialogTitle>
-            تعديل {p.name} <span dir="ltr" className="font-mono text-xs font-normal text-muted-foreground">({p.key})</span>
+            تعديل {p.name} <span dir="ltr" className="num text-xs font-normal text-muted-foreground">({p.key})</span>
           </DialogTitle>
-          <DialogDescription>التغييرات بتطبق على عمليات البحث الجديدة بس. العمليات الشغالة بتكمل بنسخة الإعدادات اللي بدأت بيها (نسخة {p.configVersion}).</DialogDescription>
+          <DialogDescription>التغييرات بتطبق على الحملات الجديدة بس. الحملات الشغالة بتكمل بنسخة الإعدادات اللي بدأت بيها (نسخة {p.configVersion}).</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Rights */}
           <fieldset className="space-y-3 rounded-lg border border-border p-4">
-            <legend className="px-1 text-[0.8125rem] font-semibold text-foreground">الحقوق والاستخدامات المسموحة</legend>
-            {row.adapter?.rightsSummary ? <Note>ملخص كاتب الـ adapter (لازم تراجع الشروط بنفسك): {row.adapter.rightsSummary}</Note> : null}
+            <legend className="px-1 text-sm font-semibold text-foreground">الحقوق والاستخدامات المسموحة</legend>
+            {row.adapter?.rightsSummary ? <Note>ملخص الحقوق (راجع الشروط بنفسك): {row.adapter.rightsSummary}</Note> : null}
             <Field id={`pe-${p.key}-rights`} label="حالة مراجعة الحقوق">
               <NativeSelect id={`pe-${p.key}-rights`} value={d.rightsStatus} onChange={(v) => set("rightsStatus", v as Draft["rightsStatus"])}>
                 {Object.entries(RIGHTS_STATUS).map(([k, v]) => (
@@ -198,20 +198,20 @@ export function ProviderEditDialog({
               </NativeSelect>
             </Field>
             <div>
-              <p className="mb-2 text-[0.8125rem] font-medium text-foreground">الاستخدامات المسموحة</p>
+              <p className="mb-2 text-sm font-medium text-foreground">الاستخدامات المسموحة</p>
               <div className="flex flex-wrap gap-4">
                 {PERMITTED_USES.map((u) => {
                   const blocked = restricted && (u === "EXPORT" || u === "REUSE")
                   return (
-                    <label key={u} className="flex items-center gap-2 text-[0.8125rem]">
+                    <label key={u} className="flex items-center gap-2 text-sm">
                       <Checkbox checked={d.permittedUses.includes(u)} disabled={blocked && !d.permittedUses.includes(u)} onCheckedChange={(c) => toggleIn("permittedUses", u, c === true)} />
-                      {USE_LABELS[u]} <span dir="ltr" className="font-mono text-[0.6875rem] text-muted-foreground">{u}</span>
+                      {USE_LABELS[u]} <span dir="ltr" className="num text-xs text-muted-foreground">{u}</span>
                     </label>
                   )
                 })}
               </div>
-              {restricted ? <p className="mt-2 text-xs text-amber-200">شروط المصدر ده فيها قيود عرض (displayRestricted) — السيرفر مش هيسمح بـ EXPORT أو REUSE.</p> : null}
-              {!d.permittedUses.includes("DISPLAY") ? <p className="mt-2 text-xs text-rose-300">من غير DISPLAY المصدر هيبقى غير مؤهل.</p> : null}
+              {restricted ? <p className="mt-2 text-xs text-warning-ink">شروط المصدر ده فيها قيود عرض (displayRestricted) — السيرفر مش هيسمح بـ EXPORT أو REUSE.</p> : null}
+              {!d.permittedUses.includes("DISPLAY") ? <p className="mt-2 text-xs text-destructive-ink">من غير DISPLAY المصدر هيبقى غير مؤهل.</p> : null}
             </div>
             <Field id={`pe-${p.key}-notes`} label="ملاحظات المراجعة" hint="مثلًا: رابط الشروط، تاريخ المراجعة، القيود على التخزين والتصدير.">
               <Textarea id={`pe-${p.key}-notes`} rows={3} maxLength={4000} value={d.rightsNotes} onChange={(e) => set("rightsNotes", e.target.value)} />
@@ -220,7 +220,7 @@ export function ProviderEditDialog({
 
           {/* Cost model */}
           <fieldset className="space-y-3 rounded-lg border border-border p-4">
-            <legend className="flex items-center gap-2 px-1 text-[0.8125rem] font-semibold text-foreground">
+            <legend className="flex items-center gap-2 px-1 text-sm font-semibold text-foreground">
               معادلة التكلفة وسعر الصرف <EstimateTag />
             </legend>
             <p className="text-xs leading-5 text-muted-foreground">الأرقام دي تقديرية بعملة المورد وبتستخدم في الميزانيات والتقديرات بس — مش بتغيّر فاتورة المورد الفعلية. سجّل الفواتير الحقيقية من صفحة التكاليف.</p>
@@ -237,7 +237,7 @@ export function ProviderEditDialog({
               </Field>
               {numInput("fxRateToEgp", "سعر الصرف لـ ج.م", { step: "any", min: 0, hint: "تغيير أكتر من 20% محتاج تأكيد" })}
             </div>
-            <p className="rounded-md bg-muted px-3 py-2 text-[0.8125rem] text-foreground">
+            <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
               تقدير صفحة واحدة ({pageLimit} سجل خام): <strong>{egp(pageEgp)}</strong> <EstimateTag />
             </p>
             {external && pageEgp <= 0 ? <Note tone="warning">مصدر خارجي بمعادلة تكلفة صفر هيبقى غير مؤهل (COST_MODEL_NOT_SET).</Note> : null}
@@ -245,7 +245,7 @@ export function ProviderEditDialog({
 
           {/* Limits & budgets */}
           <fieldset className="space-y-3 rounded-lg border border-border p-4">
-            <legend className="px-1 text-[0.8125rem] font-semibold text-foreground">الحدود والميزانيات</legend>
+            <legend className="px-1 text-sm font-semibold text-foreground">الحدود والميزانيات</legend>
             <div className="grid gap-3 sm:grid-cols-3">
               {numInput("dailySpendCapEgp", "سقف الصرف اليومي (ج.م)", { min: 0, step: "any" })}
               {numInput("monthlySpendCapEgp", "سقف الصرف الشهري (ج.م)", { min: 0, step: "any" })}
@@ -270,16 +270,16 @@ export function ProviderEditDialog({
 
           {/* Quality */}
           <fieldset className="space-y-3 rounded-lg border border-border p-4">
-            <legend className="px-1 text-[0.8125rem] font-semibold text-foreground">الجودة والحداثة والتغطية</legend>
+            <legend className="px-1 text-sm font-semibold text-foreground">الجودة والحداثة والتغطية</legend>
             <div className="grid gap-3 sm:grid-cols-3">
               {numInput("freshnessDays", "مدة الحداثة (يوم)", { min: 1, max: 365 })}
               {numInput("minQualityScore", "أقل درجة جودة (0-100)", { min: 0, max: 100 })}
             </div>
             <div>
-              <p className="mb-2 text-[0.8125rem] font-medium text-foreground">حقول مطلوبة عشان السجل يتحسب مؤهل</p>
+              <p className="mb-2 text-sm font-medium text-foreground">حقول مطلوبة عشان السجل يتحسب مؤهل</p>
               <div className="flex flex-wrap gap-4">
                 {REQUIRED_FIELDS.map((f) => (
-                  <label key={f} className="flex items-center gap-2 text-[0.8125rem]">
+                  <label key={f} className="flex items-center gap-2 text-sm">
                     <Checkbox checked={d.requiredFields.includes(f)} onCheckedChange={(c) => toggleIn("requiredFields", f, c === true)} />
                     {REQUIRED_LABELS[f]}
                   </label>
@@ -322,16 +322,16 @@ function KeyChecklist({ title, allKey, allLabel, items, selected, onToggle }: { 
   const all = selected.includes(allKey) || selected.length === 0
   return (
     <details className="rounded-md border border-border p-3" open={!all}>
-      <summary className="cursor-pointer text-[0.8125rem] font-medium text-foreground">
+      <summary className="cursor-pointer text-sm font-medium text-foreground">
         {title}: {selected.length === 0 ? "مفيش قيود (الكل)" : selected.includes(allKey) ? allLabel : `${selected.length} مختارة`}
       </summary>
-      <label className="mt-3 flex items-center gap-2 text-[0.8125rem] font-medium">
+      <label className="mt-3 flex items-center gap-2 text-sm font-medium">
         <Checkbox checked={selected.includes(allKey)} onCheckedChange={(c) => onToggle(allKey, c === true)} />
         {allLabel}
       </label>
       <div className="mt-2 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
         {items.map((it) => (
-          <label key={it.key} className="flex items-center gap-2 text-[0.8125rem]">
+          <label key={it.key} className="flex items-center gap-2 text-sm">
             <Checkbox checked={selected.includes(it.key)} onCheckedChange={(c) => onToggle(it.key, c === true)} />
             {it.label}
           </label>

@@ -1,22 +1,41 @@
 "use client"
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { ArrowLeft, CheckCircle2, ImageUp, LifeBuoy, Loader2, Receipt, Target } from "lucide-react"
+import { ArrowLeft, CheckCircle2, Clock, Loader2, MessageCircle, PartyPopper, ShieldCheck } from "lucide-react"
 import { PAYMENT } from "@/content/copy"
 import { readReturnTo } from "@/server/campaigns/resume"
 import { claimOnce, pixel } from "@/lib/client/track"
 import { purchaseEventId } from "@/server/analytics/events"
 import { api, fetcher } from "@/lib/client/api"
-import { formatDate, formatEgp, formatNumber, ORDER_STATUS } from "@/lib/client/format"
-import { Callout, ErrorState, HueDot, LoadingRows, Page, PageHeader, Panel, Steps, StatusPill, type Tone } from "@/components/kit"
+import { formatDate, formatNumber } from "@/lib/client/format"
+import { Callout, ErrorState, LoadingRows, Page, PageHeader } from "@/components/kit"
+import { OrderStatusBadge, StatusBadge } from "@/components/kit/status-badge"
+import { ORDER_STATUS, type OrderStatus } from "@/components/kit/status"
+import { ReceiptRow } from "@/components/kit/receipt"
+import { ActionBar } from "@/components/kit/action-bar"
+import { Guilloche } from "@/components/brand/guilloche"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { ConfirmDialog, CopyButton, RailList, errorMessage } from "./shared"
+import { cn } from "@/lib/utils"
+import { CopyField } from "@/components/billing/copy-field"
+import { FounderCard, FOUNDER_ON } from "@/components/billing/founder-card"
+import { ProofForm } from "@/components/billing/proof-dropzone"
+import { PaymentTracker } from "@/components/billing/waiting-tracker"
+import { egp, groupWallet, reviewWindowLabel, walletDigits } from "@/components/billing/logic"
+import type { PackagesResponse } from "@/components/billing/checkout"
+import { CTA_NOTE } from "@/content/plans"
+import { ConfirmDialog, errorMessage } from "./shared"
 
+interface Support {
+  receiverName: string | null
+  wallet: string | null
+  supportHours: string | null
+  reviewWindowMinutes: number | null
+  whatsappNumber: string | null
+  whatsappLink: string | null
+}
 interface Order {
   id: string
   reference: string
@@ -40,28 +59,61 @@ interface Order {
   canSubmitProof: boolean
   createdAt: string
   approvedAt: string | null
+  /** Plan orders after approval: the campaign that started by itself (jobId null = not running). */
+  campaign?: { planId: string; jobId: string | null } | null
+  /** Phase 1: «مطاعم · الجيزة» for plan orders. */
+  plan?: { id: string; label: string } | null
+  support?: Support
+  waitingSince?: string | null
   submissions: { id: string; version: number; status: string; submittedAt: string; customerReference: string | null; rejectionReason: string | null }[]
 }
 
 const SHOW_TRANSFER = ["AWAITING_TRANSFER", "NEEDS_INFO", "REJECTED"]
-const SUB_STATUS: Record<string, string> = {
-  PENDING: "تحت المراجعة",
-  PENDING_REVIEW: "تحت المراجعة",
-  APPROVED: "اتقبل",
-  REJECTED: "اترفض",
-  NEEDS_INFO: "محتاج معلومات",
-  SUPERSEDED: "اتبدل بنسخة أحدث",
+const SUB_STATUS: Record<string, { label: string; status: string }> = {
+  PENDING: { label: "بنراجعها", status: "PENDING_REVIEW" },
+  PENDING_REVIEW: { label: "بنراجعها", status: "PENDING_REVIEW" },
+  APPROVED: { label: "اتقبلت", status: "APPROVED" },
+  REJECTED: { label: "اترفضت", status: "REJECTED" },
+  NEEDS_INFO: { label: "محتاجة توضيح", status: "NEEDS_INFO" },
+  SUPERSEDED: { label: "اتبدلت بصورة أحدث", status: "CANCELLED" },
 }
-const ACCEPT = "image/jpeg,image/png,image/webp"
+const S = PAYMENT.status
+const O = PAYMENT.order
+const W = PAYMENT.wait
+
+/**
+ * Pure: what the approved-order callout says and where its button goes.
+ * A paid plan launches by itself on approval, so link to its results (or the
+ * plan if it isn't running) — never «ابدأ حملة» → the builder.
+ */
+export function approvedView(campaign: { planId: string; jobId: string | null } | null, resume: { path: string; label: string } | null) {
+  if (campaign?.jobId) return { title: PAYMENT.launchedTitle, body: PAYMENT.launchedBody(resume?.label ?? null), href: `/dashboard/results/${campaign.jobId}`, cta: PAYMENT.launchedCta }
+  if (campaign) return { title: PAYMENT.status.APPROVED.title, body: PAYMENT.planNeedsStepBody, href: `/dashboard/plans/${campaign.planId}`, cta: PAYMENT.planCta }
+  if (resume) return { title: PAYMENT.status.APPROVED.title, body: PAYMENT.status.APPROVED.body, href: resume.path, cta: `${PAYMENT.resumeCta}: ${resume.label}` }
+  return { title: PAYMENT.status.APPROVED.title, body: PAYMENT.status.APPROVED.body, href: "/dashboard/campaigns/new", cta: PAYMENT.newCampaignCta }
+}
 
 export function OrderDetail({ orderId }: { orderId: string }) {
   const { data, error, mutate } = useSWR<{ order: Order }>(`/api/payments/${orderId}`, fetcher, {
     // Card orders: the gateway's callback flips the status — poll while we wait for it.
     refreshInterval: (d) => (d?.order.status === "PENDING_REVIEW" ? 15000 : d?.order.gateway === "PAYMOB" && d.order.status === "AWAITING_TRANSFER" ? 4000 : 0),
   })
+  const catalog = useSWR<PackagesResponse>("/api/packages", fetcher)
   const [justSubmitted, setJustSubmitted] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [file, setFile] = useState<File | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [formOnScreen, setFormOnScreen] = useState(false)
+  const canUpload = !!data?.order.canSubmitProof
+  useEffect(() => {
+    if (!canUpload) return
+    const el = document.getElementById("proof")
+    if (!el || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(([e]) => setFormOnScreen(e.isIntersecting), { rootMargin: "0px 0px -96px 0px" })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [canUpload])
 
   // Meta Purchase (browser side) — only once an admin APPROVED the order; same event id as the
   // server CAPI call so Meta counts it once. Never on proof upload.
@@ -80,16 +132,29 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   if (error) return <Page><ErrorState message={errorMessage(error)} onRetry={() => mutate()} /></Page>
   if (!data) return <Page><LoadingRows rows={6} /></Page>
   const o = data.order
-  const st = ORDER_STATUS[o.status] ?? { label: o.statusLabel ?? o.status, tone: "neutral" as const }
+  const status = (o.status in ORDER_STATUS ? o.status : "CANCELLED") as OrderStatus
   const itemName = o.item?.name ?? o.item?.title ?? (o.kind === "COURSE" ? "الكورس" : "باقة")
   const resume = readReturnTo(o.item)
-  const S = PAYMENT.status
+  const approved = approvedView(o.campaign ?? null, resume)
+  const support = o.support
+  const receiver = support ? support.receiverName : o.recipientName
+  const wallet = support?.wallet ?? o.destinationNumber
+  const isCard = o.gateway === "PAYMOB"
+  const closed = o.status === "EXPIRED" || o.status === "CANCELLED"
+  const planLabel = o.plan?.label ?? resume?.label ?? null
+  const perRecord = Math.max(1, catalog.data?.creditsPerRecord ?? 1)
+  const aiOn = catalog.data?.aiAvailable === true
+  const amount = egp(o.amountMinor)
+  const amountDigits = String(o.amountMinor % 100 === 0 ? o.amountMinor / 100 : (o.amountMinor / 100).toFixed(2))
+  const newOrderHref = resume ? `/dashboard/credits?returnTo=${encodeURIComponent(resume.path)}&campaign=${encodeURIComponent(resume.label)}#buy` : o.plan ? `/dashboard/credits?plan=${o.plan.id}#buy` : "/dashboard/credits#buy"
+  const window_ = reviewWindowLabel(support?.reviewWindowMinutes)
+  const waLabel = o.status === "AWAITING_TRANSFER" || o.status === "NEEDS_INFO" ? PAYMENT.whatsapp.sendProof : PAYMENT.whatsapp.talk
 
   async function cancel() {
     setCancelling(true)
     try {
       await api(`/api/payments/${orderId}/cancel`, { method: "POST" })
-      toast.success("الطلب اتلغى")
+      toast.success(O.cancelled)
       setCancelOpen(false)
       mutate()
     } catch (e) {
@@ -99,50 +164,50 @@ export function OrderDetail({ orderId }: { orderId: string }) {
     }
   }
 
-  const stepIndex =
-    o.status === "APPROVED" ? 4 : o.status === "PENDING_REVIEW" ? 3 : o.status === "NEEDS_INFO" || o.status === "REJECTED" ? 2 : 1
-  const closed = o.status === "EXPIRED" || o.status === "CANCELLED"
+  const waButton = support?.whatsappLink ? (
+    <Button asChild variant="outline" size="lg">
+      <a href={support.whatsappLink} target="_blank" rel="noopener noreferrer" data-cta="order-whatsapp">
+        <MessageCircle aria-hidden className="text-success" /> {waLabel}
+      </a>
+    </Button>
+  ) : null
 
   return (
-    <Page>
+    <Page className="max-w-[72rem] max-md:pb-32">
       <PageHeader
-        icon={<Receipt />}
-        hue="amber"
-        back={{ href: "/dashboard/credits#orders", label: "رصيدك والباقات" }}
-        eyebrow={<span dir="ltr" className="font-mono">{o.reference}</span>}
+        back={{ href: "/dashboard/credits#orders", label: O.back }}
+        eyebrow={
+          <bdi dir="ltr" className="num">
+            {o.reference}
+          </bdi>
+        }
         title={
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="min-w-0">{itemName}</span>
-            <StatusPill label={st.label} tone={st.tone} dot />
+            <OrderStatusBadge status={status} />
           </span>
         }
-        description={resume ? `${PAYMENT.forCampaign(resume.label)} · فودافون كاش` : `اتعمل ${formatDate(o.createdAt)} · فودافون كاش`}
-        actions={
-          <>
-            {o.status === "AWAITING_TRANSFER" ? (
-              <Button variant="outline" className="text-rose-300 hover:text-rose-200" onClick={() => setCancelOpen(true)}>
-                إلغاء الطلب
-              </Button>
-            ) : null}
-            <Button asChild variant="outline">
-              <Link href="/contact?topic=SUPPORT">
-                <LifeBuoy aria-hidden /> الدعم
-              </Link>
-            </Button>
-          </>
-        }
+        description={planLabel ?? undefined}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="min-w-0 space-y-5">
-          {o.gateway === "PAYMOB" && o.status === "AWAITING_TRANSFER" ? (
-            <div role="status" aria-live="polite" className="rounded-xl border border-border bg-card p-5">
-              <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                <Loader2 className="h-5 w-5 animate-spin text-cta motion-reduce:animate-none" aria-hidden /> {PAYMENT.card.waitingTitle}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          {!closed && !isCard ? (
+            // Phones: while the buyer still has to transfer, amount → wallet → upload come first (§1.3).
+            <section aria-label="خطوات الدفع" className={cn("rounded-xl border bg-card p-5 shadow-card sm:p-6", SHOW_TRANSFER.includes(o.status) && "max-lg:order-3")}>
+              <PaymentTracker autoStart={!!o.plan && !(o.status === "APPROVED" && !o.campaign?.jobId)} status={o.status} />
+            </section>
+          ) : null}
+
+          {isCard && o.status === "AWAITING_TRANSFER" ? (
+            <section role="status" aria-live="polite" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+              <h2 className="flex items-center gap-2 text-h3 font-semibold text-foreground">
+                <Loader2 className="size-5 animate-spin text-primary motion-reduce:animate-none" aria-hidden /> {PAYMENT.card.waitingTitle}
               </h2>
-              <p className="mt-1 text-sm leading-7 text-muted-foreground">{PAYMENT.card.waitingBody}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{PAYMENT.card.waitingBody}</p>
               <Button
                 className="mt-4"
+                size="lg"
                 onClick={async () => {
                   try {
                     const r = await api<{ redirectUrl: string }>("/api/checkout/paymob", { body: { orderId: o.id } })
@@ -154,256 +219,290 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               >
                 {PAYMENT.card.resume}
               </Button>
-            </div>
-          ) : o.status === "AWAITING_TRANSFER" ? (
-            <div className="rounded-xl border border-border bg-card p-5">
-              <h2 className="text-xl font-bold text-foreground">{PAYMENT.headline}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{S.AWAITING_TRANSFER.body}</p>
-              {resume ? (
-                <p className="mt-3 flex items-center gap-2 text-sm text-foreground">
-                  <Target className="h-4 w-4 shrink-0 text-mint-ink" aria-hidden /> {PAYMENT.forCampaign(resume.label)} — {PAYMENT.afterApproval}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {!closed ? (
-            <Panel title="خطوات الدفع" padded={false} bodyClassName="px-4 py-3.5">
-              <Steps steps={[...PAYMENT.steps]} current={stepIndex} />
-            </Panel>
+            </section>
           ) : null}
 
           {o.status === "APPROVED" ? (
-            <Callout tone="success" title={S.APPROVED.title}>
-              {S.APPROVED.body}
-              {o.approvedAt ? <span className="block text-xs opacity-80">اتأكدنا من التحويل في {formatDate(o.approvedAt)}.</span> : null}
-              <span className="mt-3 flex flex-wrap gap-2">
-                <Button asChild size="sm">
-                  <Link href={resume ? resume.path : "/dashboard/campaigns/new"}>
-                    {resume ? `${PAYMENT.resumeCta}: ${resume.label}` : PAYMENT.newCampaignCta} <ArrowLeft aria-hidden />
-                  </Link>
-                </Button>
-                <Button asChild size="sm" variant="outline">
-                  <Link href="/dashboard/credits">شوف رصيدك</Link>
-                </Button>
-              </span>
-            </Callout>
+            <section className="relative overflow-hidden rounded-xl border border-success/25 bg-success-soft p-5 sm:p-6">
+              <div className="flex items-start gap-3.5">
+                <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-success text-success-foreground">
+                  <PartyPopper className="size-5" strokeWidth={1.75} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-h3 font-semibold text-success-ink">{approved.title}</h2>
+                  <p className="mt-1 text-sm text-foreground">{approved.body}</p>
+                  {o.approvedAt ? <p className="mt-1 text-meta text-muted-foreground">{O.approvedOn(formatDate(o.approvedAt))}</p> : null}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {/* Phones: this action sits in the ActionBar. */}
+                    <Button asChild size="lg" className="max-md:hidden">
+                      <Link href={approved.href}>
+                        {approved.cta} <ArrowLeft aria-hidden />
+                      </Link>
+                    </Button>
+                    <Button asChild size="lg" variant="outline">
+                      <Link href="/dashboard/credits">{O.seeBalance}</Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </section>
           ) : null}
+
           {o.status === "PENDING_REVIEW" ? (
-            <Callout tone="info" title={justSubmitted ? "استلمنا الإثبات" : S.PENDING_REVIEW.title} icon={justSubmitted ? <CheckCircle2 /> : undefined}>
-              {S.PENDING_REVIEW.body} {PAYMENT.noApprovalTime}
-              {resume ? <span className="mt-1 block">{PAYMENT.afterApproval}</span> : null}
-            </Callout>
+            <section aria-labelledby="wait-title" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+              <h2 id="wait-title" className="flex items-center gap-2 text-h3 font-semibold text-foreground">
+                <CheckCircle2 className="size-5 text-success" aria-hidden /> {justSubmitted ? PAYMENT.dropzone.received : S.PENDING_REVIEW.title}
+              </h2>
+              <p className="mt-2 text-sm text-foreground">{o.plan ? S.PENDING_REVIEW.body : PAYMENT.topUp.pendingBody}</p>
+              <ul className="mt-4 space-y-2 text-sm text-foreground">
+                {FOUNDER_ON ? (
+                  <li className="flex items-start gap-2">
+                    <ShieldCheck className="mt-1 size-4 shrink-0 text-primary" aria-hidden /> {W.whoReviews}
+                  </li>
+                ) : null}
+                <li className="flex items-start gap-2">
+                  <Clock className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+                  <span>{window_ ? W.window(window_) : PAYMENT.noApprovalTime}</span>
+                </li>
+                {support?.supportHours ? (
+                  <li className="flex items-start gap-2 text-muted-foreground">
+                    <Clock className="mt-1 size-4 shrink-0 opacity-0" aria-hidden /> {W.hours(support.supportHours)}
+                  </li>
+                ) : null}
+              </ul>
+              <h3 className="mt-5 text-sm font-semibold text-foreground">{W.nextTitle}</h3>
+              <ol className="mt-2 space-y-1.5 text-sm text-muted-foreground">
+                {(o.plan ? W.next : W.next.map((t, i) => (i === 1 ? PAYMENT.topUp.nextBalance : t))).map((t, i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <span aria-hidden className="num flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
+                      {i + 1}
+                    </span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
+              {waButton ? <div className="mt-5">{waButton}</div> : null}
+            </section>
           ) : null}
-          {o.status === "EXPIRED" ? (
-            <Callout tone="warning" title={S.EXPIRED.title}>
-              {S.EXPIRED.body}{" "}
-              <Link href={resume ? `/dashboard/credits?returnTo=${encodeURIComponent(resume.path)}&campaign=${encodeURIComponent(resume.label)}#buy` : "/dashboard/credits#buy"} className="font-semibold underline">
-                اختار باقة
+
+          {o.status === "NEEDS_INFO" ? (
+            <section className="rounded-xl border border-warning/30 bg-warning-soft p-5 sm:p-6">
+              <h2 className="text-h3 font-semibold text-warning-ink">{S.NEEDS_INFO.title}</h2>
+              <p className="mt-1 text-sm text-foreground">{S.NEEDS_INFO.body}</p>
+              {o.infoRequest ? (
+                <blockquote className="mt-3 whitespace-pre-line rounded-lg border bg-card px-4 py-3 text-sm font-medium text-foreground">
+                  <span className="mb-1 block text-meta font-normal text-muted-foreground">{O.noteTitle}</span>
+                  {o.infoRequest}
+                </blockquote>
+              ) : null}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {o.canSubmitProof ? (
+                  <Button asChild size="lg">
+                    <a href="#proof">{O.reupload}</a>
+                  </Button>
+                ) : null}
+                {waButton}
+              </div>
+            </section>
+          ) : null}
+
+          {o.status === "REJECTED" ? (
+            <section className="rounded-xl border border-destructive/25 bg-destructive-soft p-5 sm:p-6">
+              <h2 className="text-h3 font-semibold text-destructive-ink">{S.REJECTED.title}</h2>
+              <p className="mt-1 text-sm text-foreground">{S.REJECTED.body}</p>
+              {o.rejectionReason ? (
+                <blockquote className="mt-3 whitespace-pre-line rounded-lg border bg-card px-4 py-3 text-sm font-medium text-foreground">
+                  <span className="mb-1 block text-meta font-normal text-muted-foreground">{O.noteTitle}</span>
+                  {o.rejectionReason}
+                </blockquote>
+              ) : null}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {o.canSubmitProof ? (
+                  <Button asChild size="lg">
+                    <a href="#proof">{O.reupload}</a>
+                  </Button>
+                ) : (
+                  <Button asChild size="lg">
+                    <Link href={newOrderHref}>{O.newOrder}</Link>
+                  </Button>
+                )}
+                {waButton ?? (
+                  <Button asChild size="lg" variant="outline">
+                    <Link href="/contact?topic=SUPPORT">{PAYMENT.whatsapp.support}</Link>
+                  </Button>
+                )}
+              </div>
+            </section>
+          ) : null}
+
+          {closed ? (
+            <Callout tone={o.status === "EXPIRED" ? "warning" : "info"} title={S[o.status].title}>
+              {S[o.status].body}{" "}
+              <Link href={newOrderHref} className="font-semibold underline underline-offset-4">
+                {O.newOrder}
               </Link>
             </Callout>
           ) : null}
-          {o.status === "CANCELLED" ? <Callout tone="info" title={S.CANCELLED.title}>{S.CANCELLED.body}</Callout> : null}
-          {o.infoRequest && o.status === "NEEDS_INFO" ? (
-            <Callout tone="warning" title={S.NEEDS_INFO.title}>
-              <span className="block">{S.NEEDS_INFO.body}</span>
-              <span className="mt-1 block whitespace-pre-line font-medium">{o.infoRequest}</span>
-            </Callout>
-          ) : null}
-          {o.rejectionReason && o.status === "REJECTED" ? (
-            <Callout tone="danger" title={S.REJECTED.title}>
-              <span className="whitespace-pre-line">{o.rejectionReason}</span>
-              <span className="mt-1 block">
-                لو حوّلت فعلًا، ارفع إثبات أوضح أو{" "}
-                <Link href="/contact?topic=SUPPORT" className="font-semibold underline">
-                  تواصل معانا
-                </Link>
-                .
-              </span>
-            </Callout>
+
+          {!isCard && SHOW_TRANSFER.includes(o.status) ? (
+            <section aria-labelledby="transfer-title" className={cn("relative overflow-hidden rounded-xl border bg-card shadow-card", o.status !== "AWAITING_TRANSFER" && "order-2")}>
+              <div className="relative border-b bg-canvas px-5 py-4 sm:px-6">
+                <Guilloche variant="wave" className="pointer-events-none absolute inset-0 size-full text-primary/[0.07]" />
+                <h2 id="transfer-title" className="relative text-h3 font-semibold text-foreground">
+                  {o.status === "AWAITING_TRANSFER" ? (o.plan ? PAYMENT.headline : PAYMENT.topUp.headline) : PAYMENT.order.transferDetails}
+                </h2>
+                <p className="relative mt-0.5 text-sm text-muted-foreground">
+                  {o.status === "AWAITING_TRANSFER" ? S.AWAITING_TRANSFER.body : PAYMENT.order.transferDetailsBody}
+                </p>
+              </div>
+              <div className="space-y-3 p-5 sm:p-6">
+                <CopyField label={PAYMENT.exactAmount} display={amount} value={amountDigits} copyLabel="انسخ المبلغ" size="lg" ltr={false} />
+                {wallet ? <CopyField label={PAYMENT.toNumber} display={groupWallet(wallet)} value={walletDigits(wallet)} copyLabel="انسخ رقم المحفظة" size="lg" /> : null}
+                {receiver ? (
+                  <div className="flex items-start gap-3 rounded-lg bg-canvas px-4 py-3">
+                    <ShieldCheck className="mt-1 size-5 shrink-0 text-success" aria-hidden />
+                    <div className="min-w-0">
+                      <p className="text-meta text-muted-foreground">{PAYMENT.recipient}</p>
+                      <p className="font-semibold text-foreground">{receiver}</p>
+                      <p className="text-meta text-muted-foreground">{PAYMENT.recipientHint}</p>
+                    </div>
+                  </div>
+                ) : null}
+                <CopyField label={PAYMENT.reference} display={o.reference} value={o.reference} copyLabel="انسخ رقم الطلب" hint={PAYMENT.referenceHint} />
+                {o.instructions ? <p className="whitespace-pre-line rounded-lg bg-muted px-4 py-3 text-sm text-foreground">{o.instructions}</p> : null}
+                <p className="text-meta text-muted-foreground">{O.expires(formatDate(o.expiresAt))}</p>
+              </div>
+            </section>
           ) : null}
 
-          {o.gateway !== "PAYMOB" && SHOW_TRANSFER.includes(o.status) ? (
-            <Panel title="حوّل بفودافون كاش" description="حوّل المبلغ بالظبط من تطبيق فودافون كاش، وبعدين ارفع صورة التحويل.">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <CopyTile label={PAYMENT.toNumber} value={o.destinationNumber} copyLabel="نسخ رقم فودافون كاش" big />
-                <CopyTile label={PAYMENT.exactAmount} display={formatEgp(o.amountMinor)} value={String(o.amountMinor / 100)} copyLabel="نسخ المبلغ" big />
-                <CopyTile label={PAYMENT.recipient} value={o.recipientName} display={o.recipientName ?? "—"} />
-                <CopyTile label={PAYMENT.reference} value={o.reference} copyLabel="نسخ رقم الطلب" mono />
-              </div>
-              {o.instructions ? <p className="mt-3 whitespace-pre-line rounded-md bg-muted p-3 text-[0.8125rem] leading-6 text-foreground">{o.instructions}</p> : null}
-              <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">آخر ميعاد للتحويل: {formatDate(o.expiresAt)}</p>
-            </Panel>
+          {!isCard && o.status === "AWAITING_TRANSFER" ? (
+            <FounderCard compact whatsappLink={support?.whatsappLink} whatsappLabel={waLabel} hours={support?.supportHours} className="lg:hidden" />
           ) : null}
 
           {o.canSubmitProof ? (
             <ProofForm
               orderId={orderId}
+              file={file}
+              onFile={setFile}
+              onBusy={setUploading}
               onDone={() => {
                 setJustSubmitted(true)
                 mutate()
+                window.scrollTo({ top: 0 })
               }}
             />
           ) : null}
+
+          {o.status === "AWAITING_TRANSFER" ? (
+            <p className="text-sm text-muted-foreground max-lg:order-4">
+              <button type="button" onClick={() => setCancelOpen(true)} className="min-h-11 font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                {O.cancelLink}
+              </button>
+            </p>
+          ) : null}
         </div>
 
-        <aside className="space-y-5">
-          <Panel title={PAYMENT.summaryTitle} actions={<StatusPill label={st.label} tone={st.tone} />} className="card-sheen border-gradient border-transparent">
-            <div className="flex items-center gap-3">
-              <HueDot hue={o.kind === "COURSE" ? "violet" : "amber"} icon={<Receipt aria-hidden />} />
-              <p className="text-2xl font-semibold leading-none tracking-tight text-foreground tabular-nums">{formatEgp(o.amountMinor)}</p>
+        <aside className="space-y-5 lg:sticky lg:top-20">
+          <section aria-labelledby="order-summary" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+            <h2 id="order-summary" className="text-meta font-semibold text-muted-foreground">
+              {PAYMENT.summaryTitle}
+            </h2>
+            <dl className="mt-3 space-y-2.5">
+              {planLabel ? <ReceiptRow label={PAYMENT.checkout.rows.campaign} value={<span className="font-sans">{planLabel}</span>} /> : null}
+              <ReceiptRow label="الباقة" value={<span className="font-sans">{itemName}</span>} />
+              {o.kind === "CREDITS" ? (
+                <ReceiptRow label={PAYMENT.checkout.rows.clients} value={formatNumber(Math.floor((o.creditsQuantity ?? o.item?.credits ?? 0) / perRecord))} />
+              ) : null}
+              {aiOn && o.aiInsightsQuantity ? <ReceiptRow label={PAYMENT.checkout.rows.messages} value={formatNumber(o.aiInsightsQuantity)} muted /> : null}
+              <ReceiptRow label={PAYMENT.checkout.rows.method} value={<span className="font-sans">{isCard ? "كارت أو محفظة" : PAYMENT.checkout.rows.methodValue}</span>} muted />
+              <ReceiptRow label="اتعمل" value={formatDate(o.createdAt, false)} muted />
+            </dl>
+            <div className="mt-4 flex items-end justify-between gap-3 border-t border-dashed border-border-strong pt-4">
+              <span className="pb-1 text-sm font-semibold text-foreground">{PAYMENT.checkout.total}</span>
+              <span className="num text-kpi font-bold text-foreground">{amount}</span>
             </div>
-            <p className="mt-1.5 text-[0.8125rem] text-muted-foreground">
-              دفعة واحدة · من غير اشتراك
-            </p>
-            <div className="mt-4 border-t border-border pt-3">
-              <RailList
-                items={[
-                  ...(o.kind === "CREDITS"
-                    ? [
-                        ["رصيد الشركات", `${formatNumber(o.creditsQuantity ?? o.item?.credits ?? 0)} كريدت`] as [string, string],
-                        ...(o.aiInsightsQuantity ? [["رصيد التحليلات", formatNumber(o.aiInsightsQuantity)] as [string, string]] : []),
-                        ...(o.deepResearchQuantity ? [["بحث متعمق", formatNumber(o.deepResearchQuantity)] as [string, string]] : []),
-                      ]
-                    : [["النوع", `الكورس${o.includedCourseCredits ? ` + ${formatNumber(o.includedCourseCredits)} كريدت` : ""}`] as [string, string]]),
-                  ...(resume ? [["الحملة", resume.label] as [string, string]] : []),
-                  ["طريقة الدفع", "فودافون كاش"],
-                  ["اتعمل", formatDate(o.createdAt, false)],
-                  ["الصلاحية", formatDate(o.expiresAt, false)],
-                ]}
-              />
-            </div>
-          </Panel>
+            <p className="mt-3 text-meta text-muted-foreground">{CTA_NOTE}</p>
+          </section>
+
+          {FOUNDER_ON ? (
+            <FounderCard className={!isCard && SHOW_TRANSFER.includes(o.status) ? "max-lg:hidden" : undefined} whatsappLink={support?.whatsappLink} whatsappLabel={waLabel} hours={support?.supportHours} />
+          ) : (
+            <section className="rounded-xl border bg-card p-5 shadow-card">
+              <p className="text-sm text-foreground">{PAYMENT.whatsapp.help}</p>
+              <div className="mt-3">
+                {waButton ?? (
+                  <Button asChild variant="outline">
+                    <Link href="/contact?topic=SUPPORT">{PAYMENT.whatsapp.support}</Link>
+                  </Button>
+                )}
+              </div>
+            </section>
+          )}
 
           {o.submissions.length ? (
-            <Panel title="الإثباتات اللي رفعتها" className="card-sheen">
-              <ul className="-my-1 divide-y divide-border text-[0.8125rem]">
-                {o.submissions.map((s) => (
-                  <li key={s.id} className="flex items-start justify-between gap-3 py-2.5">
-                    <span>
-                      <span className="font-medium text-foreground">نسخة {formatNumber(s.version)}</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">{formatDate(s.submittedAt)}</span>
-                      {s.customerReference ? (
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          مرجع <span dir="ltr">{s.customerReference}</span>
-                        </span>
-                      ) : null}
-                    </span>
-                    <StatusPill label={SUB_STATUS[s.status] ?? s.status} tone={SUB_TONE[s.status] ?? "info"} />
-                  </li>
-                ))}
+            <section aria-labelledby="subs-title" className="rounded-xl border bg-card p-5 shadow-card">
+              <h2 id="subs-title" className="text-sm font-semibold text-foreground">
+                {PAYMENT.dropzone.versions}
+              </h2>
+              <ul className="mt-2 divide-y text-sm">
+                {o.submissions.map((s) => {
+                  const st = SUB_STATUS[s.status] ?? { label: s.status, status: "PENDING_REVIEW" }
+                  return (
+                    <li key={s.id} className="flex items-start justify-between gap-3 py-3">
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-foreground">{PAYMENT.dropzone.version(formatNumber(s.version))}</span>
+                        <span className="block text-meta text-muted-foreground">{formatDate(s.submittedAt)}</span>
+                        {s.customerReference ? (
+                          <span className="block text-meta text-muted-foreground">
+                            {PAYMENT.dropzone.txRefLabel}{" "}
+                            <bdi dir="ltr" className="num">
+                              {s.customerReference}
+                            </bdi>
+                          </span>
+                        ) : null}
+                      </span>
+                      <StatusBadge status={st.status}>{st.label}</StatusBadge>
+                    </li>
+                  )
+                })}
               </ul>
-            </Panel>
+            </section>
           ) : null}
-
-          <div className="relative isolate overflow-hidden rounded-xl border border-border bg-muted p-4">
-            <div aria-hidden className="bg-dots mask-radial pointer-events-none absolute -end-6 -top-6 -z-10 h-32 w-40 opacity-70" />
-            <HueDot hue="slate" icon={<LifeBuoy aria-hidden />} size="sm" />
-            <p className="mt-3 text-sm font-semibold text-foreground">محتاج مساعدة؟</p>
-            <p className="mt-1 text-[0.8125rem] leading-6 text-muted-foreground">لو حوّلت والتفعيل اتأخر، ابعتلنا رقم الطلب وهنراجعه.</p>
-            <Button asChild variant="outline" size="sm" className="mt-3">
-              <Link href="/contact?topic=SUPPORT">تواصل مع الدعم</Link>
-            </Button>
-          </div>
         </aside>
       </div>
+
+      {o.canSubmitProof && !formOnScreen ? (
+        <ActionBar>
+          {file ? (
+            <Button type="submit" form="proof-form" size="xl" block loading={uploading} disabled={uploading}>
+              {uploading ? PAYMENT.submitting : PAYMENT.submit}
+            </Button>
+          ) : (
+            <Button asChild size="xl" block>
+              <label htmlFor="proof-file">{PAYMENT.dropzone.uploadCta}</label>
+            </Button>
+          )}
+        </ActionBar>
+      ) : o.status === "APPROVED" ? (
+        <ActionBar>
+          <Button asChild size="xl" block>
+            <Link href={approved.href}>
+              {approved.cta} <ArrowLeft aria-hidden />
+            </Link>
+          </Button>
+        </ActionBar>
+      ) : null}
 
       <ConfirmDialog
         open={cancelOpen}
         onOpenChange={setCancelOpen}
-        title="تلغي الطلب؟"
-        description="لو حوّلت فلوس بالفعل متلغيش — ارفع الإثبات بدل كده."
-        confirmLabel="الغي الطلب"
+        title={O.cancelTitle}
+        description={O.cancelBody}
+        confirmLabel={O.cancelConfirm}
         destructive
         busy={cancelling}
         onConfirm={cancel}
       />
     </Page>
-  )
-}
-
-const SUB_TONE: Record<string, Tone> = { APPROVED: "success", REJECTED: "danger", NEEDS_INFO: "warning", SUPERSEDED: "neutral" }
-
-function CopyTile({ label, value, display, copyLabel, big, mono }: { label: string; value: string | null; display?: ReactNode; copyLabel?: string; big?: boolean; mono?: boolean }) {
-  return (
-    <div className="card-sheen flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p dir={display ? undefined : "ltr"} className={`mt-0.5 truncate text-start font-semibold text-foreground tabular-nums ${big ? "text-lg tracking-wide" : "text-sm"} ${mono ? "font-mono" : ""}`}>
-          {display ?? value ?? "—"}
-        </p>
-      </div>
-      {value && copyLabel ? <CopyButton value={value} label={copyLabel} /> : null}
-    </div>
-  )
-}
-
-function ProofForm({ orderId, onDone }: { orderId: string; onDone: () => void }) {
-  const [file, setFile] = useState<File | null>(null)
-  const [sender, setSender] = useState("")
-  const [ref, setRef] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    setErr(null)
-    if (!file) return setErr("لازم تختار صورة التحويل")
-    if (!ACCEPT.split(",").includes(file.type)) return setErr("الصورة لازم تكون JPG أو PNG أو WebP")
-    if (file.size > 15_000_000) return setErr("الصورة كبيرة جدًا")
-    const form = new FormData()
-    form.append("file", file)
-    if (sender.trim()) form.append("senderNumber", sender.trim())
-    if (ref.trim()) form.append("customerReference", ref.trim())
-    setBusy(true)
-    try {
-      await api(`/api/payments/${orderId}/proof`, { form })
-      setFile(null)
-      setSender("")
-      setRef("")
-      onDone()
-    } catch (e2) {
-      setErr(errorMessage(e2))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Panel title={PAYMENT.proofTitle} description={PAYMENT.proofHint}>
-      <form onSubmit={submit} className="space-y-4" noValidate>
-        <label
-          htmlFor="proof-file"
-          className="relative isolate flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-dashed border-input bg-muted px-6 py-7 text-center transition-colors focus-within:ring-2 focus-within:ring-focus/40 hover:border-[#3A4E80] hover:bg-muted/70"
-        >
-          <span aria-hidden className="bg-dots mask-radial pointer-events-none absolute inset-0 -z-10 opacity-60" />
-          <HueDot hue="blue" icon={<ImageUp aria-hidden />} />
-          <span className="text-sm font-medium text-foreground">{file ? file.name : "اضغط واختار صورة التحويل *"}</span>
-          <span className="text-xs text-muted-foreground">JPG أو PNG أو WebP · لحد 15 ميجا</span>
-          <input id="proof-file" type="file" accept={ACCEPT} required className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="sender">الرقم اللي حوّلت منه (اختياري)</Label>
-            <Input id="sender" dir="ltr" inputMode="tel" maxLength={20} value={sender} onChange={(e) => setSender(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="txref">رقم العملية (اختياري)</Label>
-            <Input id="txref" dir="ltr" maxLength={64} value={ref} onChange={(e) => setRef(e.target.value)} />
-          </div>
-        </div>
-        {err ? (
-          <p role="alert" className="text-[0.8125rem] font-medium text-destructive">
-            {err}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={busy}>
-            {busy ? "بنرفع..." : PAYMENT.submit}
-          </Button>
-          <p className="text-xs text-muted-foreground">{PAYMENT.proofNote}</p>
-        </div>
-      </form>
-    </Panel>
   )
 }

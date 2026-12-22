@@ -6,13 +6,13 @@ import { buildPurchasePayload, hashEmail, sendMetaPurchase } from "@/server/anal
 import { parseFunnelQuery } from "@/server/analytics/query"
 
 describe("event vocabulary", () => {
-  it("has the 15 spec events + 8 audience-plan events + faq_opened; money/account/campaign events are server-only", () => {
-    expect(FUNNEL_EVENTS).toHaveLength(24)
-    for (const e of ["registration_completed", "payment_started", "payment_proof_submitted", "payment_approved", "first_campaign_completed", "first_export_completed", "repeat_purchase_completed", "campaign_generation_started"] as const) {
+  it("has the 15 spec events + 8 audience-plan events + faq_opened + 2 Phase 1 server events; money/account/campaign events are server-only", () => {
+    expect(FUNNEL_EVENTS).toHaveLength(26)
+    for (const e of ["registration_completed", "payment_started", "payment_proof_submitted", "payment_approved", "first_campaign_completed", "first_export_completed", "repeat_purchase_completed", "campaign_generation_started", "lead_status_changed", "whatsapp_opted_in"] as const) {
       expect(SERVER_EVENTS.has(e), e).toBe(true)
       expect(CLIENT_EVENTS.has(e), e).toBe(false)
     }
-    expect(CLIENT_EVENTS.size + SERVER_EVENTS.size).toBe(24)
+    expect(CLIENT_EVENTS.size + SERVER_EVENTS.size).toBe(26)
     expect(CLIENT_EVENTS.has("faq_opened")).toBe(true)
   })
 })
@@ -51,24 +51,25 @@ describe("consent + attribution helpers", () => {
 
 describe("A/B experiments", () => {
   it("parses only known experiments and arms", () => {
-    expect(parseVariants("heroV3:B|ctaV3:A")).toEqual({ heroV3: "B", ctaV3: "A" })
-    expect(parseVariants("heroV3:Z|evil:A|ctaV3:B")).toEqual({ ctaV3: "B" })
-    // Retired Oct–Nov 2026 tests (hero/cta) are ignored, so those visitors get fresh arms.
+    expect(parseVariants("heroV4:C")).toEqual({ heroV4: "C" })
+    expect(parseVariants("heroV4:B|evil:A")).toEqual({})
+    // The button-colour test was retired (Direction B: everyone sees blue); old entries are dropped.
+    expect(parseVariants("heroV4:C|color:B")).toEqual({ heroV4: "C" })
+    // Retired tests (hero/cta, heroV3/ctaV3) are ignored, so those visitors get fresh arms.
     expect(parseVariants("hero:B|cta:A")).toEqual({})
+    expect(parseVariants("heroV3:B|ctaV3:A")).toEqual({})
     expect(parseVariants(undefined)).toEqual({})
   })
   it("keeps existing assignments and fills missing ones", () => {
-    expect(assignVariants({ heroV3: "B", ctaV3: "A", color: "B" })).toEqual({ variants: { heroV3: "B", ctaV3: "A", color: "B" }, changed: false })
-    const r = assignVariants({ heroV3: "B" }, () => 0.99)
-    expect(r).toEqual({ variants: { heroV3: "B", ctaV3: "B", color: "B" }, changed: true })
-    expect(serializeVariants(r.variants)).toBe("heroV3:B|ctaV3:B|color:B")
-    expect(assignVariants({}, () => 0).variants).toEqual({ heroV3: "A", ctaV3: "A", color: "A" })
-    // Visitors from before the colour test keep their arms and only get the new one.
-    expect(assignVariants({ heroV3: "A", ctaV3: "B" }, () => 0).variants).toEqual({ heroV3: "A", ctaV3: "B", color: "A" })
+    expect(assignVariants({ heroV4: "C" })).toEqual({ variants: { heroV4: "C" }, changed: false })
+    const r = assignVariants({}, () => 0.99)
+    expect(r).toEqual({ variants: { heroV4: "C" }, changed: true })
+    expect(serializeVariants(r.variants)).toBe("heroV4:C")
+    expect(assignVariants({}, () => 0).variants).toEqual({ heroV4: "A" })
   })
   it("assignment is roughly uniform", () => {
     let b = 0
-    for (let i = 0; i < 4000; i++) if (assignVariants({}).variants.heroV3 === "B") b++
+    for (let i = 0; i < 4000; i++) if (assignVariants({}).variants.heroV4 === "C") b++
     expect(b).toBeGreaterThan(1700)
     expect(b).toBeLessThan(2300)
   })
@@ -106,9 +107,13 @@ describe("browser tracker", () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it("sends nothing without analytics consent (and no anonymous id is created)", () => {
-    expect(track("onboarding_started")).toBe(false)
+  it("without analytics consent: only essential funnel steps, with no identifiers (and no anonymous id is created)", async () => {
+    expect(track("onboarding_step_completed", { step: 1 })).toBe(false)
     expect(beacon).not.toHaveBeenCalled()
+    expect(track("onboarding_started", { email: "x@y.com" })).toBe(true)
+    expect(beacon).toHaveBeenCalledTimes(1)
+    const body = JSON.parse(await ((beacon.mock.calls[0] as unknown as [string, Blob])[1]).text())
+    expect(body).toEqual({ events: [{ name: "onboarding_started", path: "/start", props: {} }] })
     expect(cookies.gw_aid).toBeUndefined()
   })
 
@@ -132,7 +137,9 @@ describe("browser tracker", () => {
     cookies.gw_consent = "a0m1"
     track("campaign_configured", { industry: "marketing-agencies" })
     expect(fbq).toHaveBeenCalledWith("track", "Lead", { industry: "marketing-agencies" }, undefined)
-    expect(beacon).not.toHaveBeenCalled()
+    // campaign_configured is an essential step: counted anonymously (no id) even without analytics consent.
+    for (const call of beacon.mock.calls as unknown as [string, Blob][]) expect(call[1]).toBeInstanceOf(Blob)
+    expect(cookies.gw_aid).toBeUndefined()
   })
 
   it("pure helpers", () => {
@@ -184,8 +191,8 @@ describe("funnel query", () => {
     const q = parseFunnelQuery(new URLSearchParams(""), new Date("2026-10-22T15:00:00Z"))
     expect(q.from.toISOString()).toBe("2026-09-23T00:00:00.000Z")
     expect(q.to.toISOString()).toBe("2026-10-23T00:00:00.000Z")
-    const f = parseFunnelQuery(new URLSearchParams("from=2026-10-01&to=2026-10-02&source=facebook&exp=heroV3:B"))
-    expect(f).toMatchObject({ source: "facebook", experiment: { key: "heroV3", variant: "B" } })
+    const f = parseFunnelQuery(new URLSearchParams("from=2026-10-01&to=2026-10-02&source=facebook&exp=heroV4:C"))
+    expect(f).toMatchObject({ source: "facebook", experiment: { key: "heroV4", variant: "C" } })
     expect(f.to.toISOString()).toBe("2026-10-03T00:00:00.000Z")
     expect(parseFunnelQuery(new URLSearchParams("exp=evil:A")).experiment).toBeNull()
   })

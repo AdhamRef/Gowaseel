@@ -1,13 +1,13 @@
 import {
-  Target,
   BarChart3,
   Bookmark,
   Briefcase,
-  Building2,
   CreditCard,
   Database,
   FileClock,
   Filter,
+  GitMerge,
+  Gauge,
   Home,
   Plug,
   Search,
@@ -17,13 +17,14 @@ import {
   Sparkles,
   Star,
   Table2,
-  UserSearch,
+  Target,
   Users,
-  Gauge,
-  GitMerge,
+  Wallet,
   type LucideIcon,
 } from "lucide-react"
-import type { Hue } from "@/components/kit"
+
+/** Keys a nav item can carry a count badge for (passed to <AppShell badges>). */
+export type NavBadgeKey = "pendingPayments" | "unread"
 
 export interface NavLink {
   href: string
@@ -32,8 +33,8 @@ export interface NavLink {
   exact?: boolean
   /** Other path prefixes that should highlight this item. */
   alsoActive?: string[]
-  badgeKey?: "pendingPayments" | "unread"
-  /** Shown only when the customer has this access (admin-granted). */
+  badgeKey?: NavBadgeKey
+  /** Shown only when the customer has this access (admin-granted). Hidden otherwise, never a locked screen. */
   requires?: "dataCenter"
 }
 
@@ -42,49 +43,55 @@ export interface NavGroup {
   items: NavLink[]
 }
 
-/** The ONE place every "new search / campaign" entry leads to. */
+/** The ONE place every "new campaign" entry leads to. */
 export const NEW_CAMPAIGN_HREF = "/dashboard/campaigns/new"
+/** The free plan flow (who + where, 2 screens). New users without a plan start here. */
+export const PLAN_HREF = "/start"
 
 /**
- * Customer workspace: campaigns (each one is a results table) → saved leads
- * and lists. "حملة جديدة" is the primary button above the nav.
+ * Customer nav: at most 6 items (app-ux D7). Campaigns hold their targeting
+ * plans; «عملائي» are the clients you follow; the library shows only when granted.
+ * Account pages (business profile, settings) live in the user menu.
  */
 export const USER_NAV: NavGroup[] = [
   {
     items: [
       { href: "/dashboard", label: "الرئيسية", icon: Home, exact: true },
-      { href: "/dashboard/plans", label: "خططي", icon: Target },
-      { href: "/dashboard/jobs", label: "الحملات", icon: Table2, alsoActive: ["/dashboard/results", "/dashboard/campaigns"] },
-      { href: "/dashboard/prospects", label: "العملاء المحفوظين", icon: Star },
-      { href: "/dashboard/lists", label: "القوائم", icon: Bookmark },
+      { href: "/dashboard/jobs", label: "حملاتي", icon: Table2, alsoActive: ["/dashboard/results", "/dashboard/campaigns", "/dashboard/plans", "/dashboard/search"] },
+      { href: "/dashboard/prospects", label: "عملائي", icon: Star },
+      { href: "/dashboard/lists", label: "القوايم", icon: Bookmark },
       { href: "/dashboard/data-center", label: "مكتبة جوميكسو", icon: Database, requires: "dataCenter" },
-    ],
-  },
-  {
-    title: "الحساب",
-    items: [
-      { href: "/dashboard/profile", label: "ملف شركتي", icon: Briefcase, alsoActive: ["/dashboard/onboarding"] },
-      { href: "/dashboard/settings", label: "الإعدادات", icon: Settings },
+      { href: "/dashboard/credits", label: "رصيدك", icon: Wallet, alsoActive: ["/dashboard/billing"] },
     ],
   },
 ]
 
-/** Quick-create entries (command palette, home). All campaigns go through the same builder. */
-export const CREATE_ITEMS: { href: string; label: string; hint: string; icon: LucideIcon; hue: Hue }[] = [
-  { href: NEW_CAMPAIGN_HREF, label: "حملة بالذكاء الاصطناعي", hint: "شركات مناسبة + فكرة بيع ورسالة لكل شركة", icon: Sparkles, hue: "magenta" },
-  { href: `${NEW_CAMPAIGN_HREF}?mode=BASIC`, label: "بيانات شركات فقط", hint: "عملاء محتملين حسب النشاط والمنطقة", icon: Building2, hue: "blue" },
-  { href: `${NEW_CAMPAIGN_HREF}?intent=INDIVIDUAL`, label: "جهات وفرص لمهارتك", hint: "جهات مناسبة تتواصل معاها", icon: UserSearch, hue: "violet" },
-  { href: "/dashboard/lists?new=1", label: "قائمة فاضية", hint: "جمّع فيها شركات من أي حملة", icon: Bookmark, hue: "emerald" },
+/** Account pages (user menu + command palette), not in the main nav. */
+export const USER_ACCOUNT_LINKS: NavLink[] = [
+  { href: "/dashboard/profile", label: "ملف شغلك", icon: Briefcase, alsoActive: ["/dashboard/onboarding"] },
+  { href: "/dashboard/plans", label: "خططي المحفوظة", icon: Target },
+  { href: "/dashboard/settings", label: "الإعدادات", icon: Settings },
 ]
 
-/** Admin console — grouped by area. */
+/** Quick-create entries (command palette). All campaigns go through the same builder. */
+export const CREATE_ITEMS: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
+  { href: NEW_CAMPAIGN_HREF, label: "حملة جديدة بالرسايل", hint: "عملاء مناسبين + رسالة أولى لكل عميل", icon: Sparkles },
+  { href: `${NEW_CAMPAIGN_HREF}?mode=BASIC`, label: "حملة من غير رسايل", hint: "عملاء حسب النشاط والمنطقة", icon: Users },
+  { href: "/dashboard/lists?new=1", label: "قايمة متابعة جديدة", hint: "جمّع فيها عملاء من أي حملة", icon: Bookmark },
+]
+
+/** Admin console, grouped by area. Payments first (they are the customer's time-to-value). */
 export const ADMIN_NAV: NavGroup[] = [
-  { items: [{ href: "/admin", label: "نظرة عامة", icon: Home, exact: true }] },
+  {
+    items: [
+      { href: "/admin", label: "نظرة عامة", icon: Home, exact: true },
+      { href: "/admin/payments", label: "صندوق التحويلات", icon: CreditCard, badgeKey: "pendingPayments" },
+    ],
+  },
   {
     title: "التشغيل",
     items: [
-      { href: "/admin/payments", label: "مراجعة المدفوعات", icon: CreditCard, badgeKey: "pendingPayments" },
-      { href: "/admin/jobs", label: "عمليات البحث", icon: Search },
+      { href: "/admin/jobs", label: "الحملات", icon: Search },
       { href: "/admin/users", label: "المستخدمين والدعم", icon: Users },
       { href: "/admin/funnel", label: "القمع والتحويل", icon: Filter },
     ],
@@ -97,14 +104,12 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/provider-costs", label: "التكاليف والهوامش", icon: BarChart3 },
       { href: "/admin/ai", label: "الذكاء الاصطناعي", icon: Sparkles },
       { href: "/admin/data", label: "جودة البيانات", icon: GitMerge },
-      { href: "/admin/quality", label: "جودة الشركات والمعايرة", icon: Gauge },
+      { href: "/admin/quality", label: "جودة العملاء والمعايرة", icon: Gauge },
     ],
   },
   {
-    title: "المحتوى والتسعير",
-    items: [
-      { href: "/admin/reviews", label: "تقييمات العملاء", icon: Star },
-    ],
+    title: "المحتوى",
+    items: [{ href: "/admin/reviews", label: "تقييمات العملاء", icon: Star }],
   },
   {
     title: "النظام",
@@ -115,3 +120,15 @@ export const ADMIN_NAV: NavGroup[] = [
     ],
   },
 ]
+
+/** Is this nav link the current page? */
+export function isNavActive(pathname: string, i: Pick<NavLink, "href" | "exact" | "alsoActive">): boolean {
+  const base = i.href.split("?")[0]
+  if (i.exact) return pathname === base
+  return [base, ...(i.alsoActive ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))
+}
+
+/** Filters items the customer can't open (e.g. the library without a grant). */
+export function visibleNav(groups: NavGroup[], access: { dataCenter: boolean }): NavGroup[] {
+  return groups.map((g) => ({ ...g, items: g.items.filter((i) => !i.requires || access[i.requires]) })).filter((g) => g.items.length > 0)
+}

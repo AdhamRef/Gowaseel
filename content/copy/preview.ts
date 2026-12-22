@@ -21,10 +21,10 @@ export const PREVIEW = {
     ai: { title: "AI Prospecting", items: ["كل اللي في «بيانات فقط»", "ليه الشركة دي ممكن تناسبك", "فكرة بيع مقترحة", "رسالة بداية تعدّلها"] },
   },
   sizeTitle: "عايز حملة بكام شركة؟",
-  sizeHint: "تقدر تغيّر العدد بعدين — بتدفع بس على اللي يتسلّم.",
-  packageFit: (name: string, count: number) => `باقة ${name} بتغطي حملة بـ${count} شركة مع تحليل ورسالة لكل واحدة.`,
+  sizeHint: "تقدر تغيّر العدد بعدين — مش بيتخصم من رصيدك غير اللي يتسلّم.",
+  packageFit: (name: string, count: number) => `${/^(ال)?باقة/.test(name) ? name : `باقة ${name}`} بتغطي حملة بـ${count} شركة مع تحليل ورسالة لكل واحدة.`,
   /** Used when the live catalog has no package with AI allowances (data only). */
-  packageFitData: (name: string, count: number) => `باقة ${name} بتغطي بيانات حملة بـ${count} شركة.`,
+  packageFitData: (name: string, count: number) => `${/^(ال)?باقة/.test(name) ? name : `باقة ${name}`} بتغطي بيانات حملة بـ${count} شركة.`,
   unlocksData: (count: number) => `باقة مناسبة لـ ${count} شركة بتفتحلك بيانات الشركات المتاحة في نطاق حملتك.`,
   packageNone: "مفيش باقة واحدة بتغطي العدد ده — تقدر تقسّم الحملة أو تختار أكبر باقة.",
   rowsTitle: "شكل نتايج الحملة",
@@ -37,6 +37,6 @@ export const PREVIEW = {
   /** Destination-accurate CTA: signup → the free preview starts by itself. */
   ctaTrial: "ابدأ المعاينة المجانية",
   trialOffer: (n: number) => `هتعمل حسابك في خطوة واحدة، وبعدها المعاينة المجانية بتبدأ على طول: أول ${n.toLocaleString("en-US")} ${n >= 3 && n <= 10 ? "شركات" : "شركة"} حقيقية لنفس الحملة، ببيانات تواصل مخفية جزئيًا.`,
-  paidOffer: "بعد ما تعمل حسابك هتختار باقة وتبدأ الحملة — وبتدفع بس على الشركات اللي تتسلّملك.",
+  paidOffer: "بعد ما تعمل حسابك هتختار باقة وتبدأ الحملة — ومش بيتخصم من رصيدك غير الشركات اللي تتسلّملك.",
   catalogError: "مقدرناش نجيب الباقات دلوقتي — هتشوفها بعد ما تعمل حسابك.",
 } as const

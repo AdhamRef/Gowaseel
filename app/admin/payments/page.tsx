@@ -1,217 +1,186 @@
 "use client"
 
 import Link from "next/link"
-import { Suspense, useState } from "react"
+import { Suspense } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import useSWR from "swr"
-import { CheckCircle2, Clock, CreditCard, HelpCircle, Hourglass, Search } from "lucide-react"
+import { ChevronLeft, SearchX } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
-import { formatDate, formatEgp, formatNumber, ORDER_STATUS } from "@/lib/client/format"
-import { DataTable, EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, SkeletonBlock, StatusPill } from "@/components/kit"
-import { SegmentedTabs } from "@/components/kit/tabs"
+import { formatNumber } from "@/lib/client/format"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel } from "@/components/kit"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { errorMessage, FlagBadges, KIND_LABELS, Pager } from "@/components/admin-app/shared"
-
-interface QueueItem {
-  id: string
-  reference: string
-  kind: "CREDITS" | "COURSE"
-  status: string
-  amountMinor: number
-  flags: string[]
-  submissionCount: number
-  createdAt: string
-  updatedAt: string
-  user: { id: string; name: string | null; email: string } | null
-}
+import { errorMessage, KIND_LABELS, Pager } from "@/components/admin-app/shared"
+import { AdminTabs } from "@/components/admin-app/admin-tabs"
+import { SearchField } from "@/components/admin-app/table-helpers"
+import { QueueEmpty, QueueTable, RecoveryPanel, type QueueItem, type RecoveryResponse } from "@/components/admin-app/payment-queue"
+import { ADMIN_ORDER_STATUS, ageText, counted, orderHref } from "@/components/admin-app/queue-logic"
 
 interface QueueResponse {
   total: number
   page: number
   pageSize: number
   counts: Record<string, number>
+  summary?: { pendingReview: number; needsInfo: number; oldestWaitingMinutes: number | null }
+  nextPendingOrderId: string | null
   items: QueueItem[]
 }
 
-// "" = API default (PENDING_REVIEW + NEEDS_INFO).
-const TABS: Array<{ value: string; label: string }> = [
-  { value: "", label: "محتاجة إجراء" },
-  { value: "PENDING_REVIEW", label: ORDER_STATUS.PENDING_REVIEW.label },
-  { value: "NEEDS_INFO", label: ORDER_STATUS.NEEDS_INFO.label },
-  { value: "AWAITING_TRANSFER", label: ORDER_STATUS.AWAITING_TRANSFER.label },
-  { value: "APPROVED", label: ORDER_STATUS.APPROVED.label },
-  { value: "REJECTED", label: ORDER_STATUS.REJECTED.label },
-  { value: "EXPIRED", label: ORDER_STATUS.EXPIRED.label },
-  { value: "CANCELLED", label: ORDER_STATUS.CANCELLED.label },
-]
+type Tab = "pending" | "info" | "recovery" | "history"
+const HISTORY = ["APPROVED", "REJECTED", "AWAITING_TRANSFER", "EXPIRED", "CANCELLED"] as const
 
-function PaymentsQueue() {
+/** `?status=` links from the overview, emails and bookmarks keep working. */
+function tabOf(status: string, view: string): Tab {
+  if (view === "recovery") return "recovery"
+  if (status === "NEEDS_INFO") return "info"
+  if ((HISTORY as readonly string[]).includes(status)) return "history"
+  return "pending"
+}
+
+function PaymentsInbox() {
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
   const status = sp.get("status") ?? ""
+  const tab = tabOf(status, sp.get("view") ?? "")
   const kind = sp.get("kind") ?? ""
   const flagged = sp.get("flagged") === "true"
   const q = sp.get("q") ?? ""
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1)
-  const [search, setSearch] = useState(q)
 
   function setParams(patch: Record<string, string | null>) {
     const next = new URLSearchParams(sp.toString())
     for (const [k, v] of Object.entries(patch)) {
-      if (v === null || v === "") next.delete(k)
+      if (!v) next.delete(k)
       else next.set(k, v)
     }
     if (!("page" in patch)) next.delete("page")
-    router.replace(`${pathname}?${next.toString()}`)
+    const s = next.toString()
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false })
   }
+  const openTab = (t: Tab) => router.replace(t === "pending" ? pathname : t === "info" ? `${pathname}?status=NEEDS_INFO` : t === "recovery" ? `${pathname}?view=recovery` : `${pathname}?status=APPROVED`, { scroll: false })
 
-  const qs = new URLSearchParams()
-  if (status) qs.set("status", status)
-  if (kind) qs.set("kind", kind)
-  if (flagged) qs.set("flagged", "true")
-  if (q) qs.set("q", q)
-  if (page > 1) qs.set("page", String(page))
-  const { data, error, isLoading, mutate } = useSWR<QueueResponse>(`/api/admin/payments?${qs.toString()}`, fetcher, { refreshInterval: 30_000 })
+  const qs = new URLSearchParams({ status: tab === "pending" || tab === "recovery" ? "PENDING_REVIEW" : status })
+  if (tab !== "recovery") {
+    if (kind) qs.set("kind", kind)
+    if (flagged) qs.set("flagged", "true")
+    if (q) qs.set("q", q)
+    if (page > 1) qs.set("page", String(page))
+  }
+  const { data, error, mutate } = useSWR<QueueResponse>(`/api/admin/payments?${qs.toString()}`, fetcher, { refreshInterval: 30_000 })
+  const recovery = useSWR<RecoveryResponse>("/api/admin/payments?view=recovery", fetcher, { refreshInterval: 120_000 })
 
-  const counts = data?.counts ?? {}
-  const countFor = (v: string) => (v === "" ? (counts.PENDING_REVIEW ?? 0) + (counts.NEEDS_INFO ?? 0) : counts[v] ?? 0)
-  const hasFilters = !!(status || kind || flagged || q)
+  const pending = data?.summary?.pendingReview ?? data?.counts?.PENDING_REVIEW ?? 0
+  const oldest = data?.summary?.oldestWaitingMinutes ?? null
+  const hasFilters = !!(kind || flagged || q)
 
   return (
     <Page>
       <PageHeader
-        title="مراجعة المدفوعات"
-        icon={<CreditCard />}
-        hue="violet"
-        description="الصورة مجرد دليل من العميل، مش تأكيد. افتح كل طلب واتأكد إن التحويل وصل فعلًا في سجل محفظة فودافون كاش قبل ما توافق."
+        title="صندوق التحويلات"
+        description={
+          !data
+            ? "التحويلات اللي مستنية مراجعتك، والأقدم فوق."
+            : pending > 0
+              ? `${counted(pending, "تحويل واحد مستنيك", "تحويلين مستنيينك", "تحويلات مستنياك", "تحويل مستنيك")}${oldest !== null ? `، وأقدمهم مستني من ${ageText(oldest)}` : ""}.`
+              : "مفيش تحويلات مستنية مراجعتك دلوقتي."
+        }
+        actions={
+          tab === "pending" && data?.nextPendingOrderId ? (
+            <Button asChild className="max-sm:w-full">
+              <Link href={orderHref(data.nextPendingOrderId)}>
+                ابدأ بالأقدم <ChevronLeft aria-hidden />
+              </Link>
+            </Button>
+          ) : undefined
+        }
       />
 
-      {!data ? (
-        <SkeletonBlock className="h-[6.5rem]" />
+      <AdminTabs<Tab>
+        label="أقسام صندوق التحويلات"
+        value={tab}
+        onChange={openTab}
+        options={[
+          { value: "pending", label: "مستني مراجعتك", count: data ? pending : undefined },
+          { value: "info", label: "مستنيين رد العميل", count: data ? (data.counts.NEEDS_INFO ?? 0) : undefined },
+          { value: "recovery", label: "ما دفعوش لسه", count: recovery.data?.items.length },
+          { value: "history", label: "السجل" },
+        ]}
+      />
+
+      {tab === "recovery" ? (
+        <Panel>
+          <RecoveryPanel swr={recovery} />
+        </Panel>
       ) : (
-        <KpiStrip
-          className="card-sheen"
-          items={[
-            { label: ORDER_STATUS.PENDING_REVIEW.label, value: formatNumber(countFor("PENDING_REVIEW")), hue: "violet", icon: <Clock />, hint: "مستنية قرارك", href: "/admin/payments?status=PENDING_REVIEW" },
-            { label: ORDER_STATUS.NEEDS_INFO.label, value: formatNumber(countFor("NEEDS_INFO")), hue: "amber", icon: <HelpCircle />, hint: "رجعت للعميل", href: "/admin/payments?status=NEEDS_INFO" },
-            { label: ORDER_STATUS.AWAITING_TRANSFER.label, value: formatNumber(countFor("AWAITING_TRANSFER")), hue: "slate", icon: <Hourglass />, hint: "العميل لسه ما رفعش إثبات", href: "/admin/payments?status=AWAITING_TRANSFER" },
-            { label: ORDER_STATUS.APPROVED.label, value: formatNumber(countFor("APPROVED")), hue: "emerald", icon: <CheckCircle2 />, href: "/admin/payments?status=APPROVED" },
-          ]}
-        />
-      )}
-
-      <Panel padded={false}>
-        <div className="space-y-3 border-b border-border px-4 py-3">
-          <div className="overflow-x-auto">
-            <SegmentedTabs
-              label="حالة الطلب"
-              value={status || "ALL_ACTION"}
-              onChange={(v) => setParams({ status: v === "ALL_ACTION" ? null : v })}
-              options={TABS.map((t) => ({ value: t.value || "ALL_ACTION", label: t.label, count: countFor(t.value) }))}
-            />
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <Select value={kind || "ALL"} onValueChange={(v) => setParams({ kind: v === "ALL" ? null : v })}>
-              <SelectTrigger id="kind-filter" aria-label="النوع" className="h-8 w-full text-[0.8125rem] sm:w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">كل الأنواع</SelectItem>
-                <SelectItem value="CREDITS">{KIND_LABELS.CREDITS}</SelectItem>
-                <SelectItem value="COURSE">{KIND_LABELS.COURSE}</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className="flex h-8 items-center gap-2 rounded-md border border-input bg-card px-2.5">
-              <Checkbox id="flagged-only" checked={flagged} onCheckedChange={(c) => setParams({ flagged: c === true ? "true" : null })} />
-              <Label htmlFor="flagged-only" className="text-[0.8125rem] font-normal">
-                المعلّم عليها بس (محتاجة تحقيق)
-              </Label>
-            </div>
-            <form
-              className="flex flex-1 items-center gap-2 sm:justify-end"
-              onSubmit={(e) => {
-                e.preventDefault()
-                setParams({ q: search.trim() || null })
-              }}
-            >
-              <Label htmlFor="ref-search" className="sr-only">
-                بحث برقم الطلب
-              </Label>
-              <div className="relative w-full sm:w-60">
-                <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                <Input id="ref-search" dir="ltr" value={search} maxLength={40} onChange={(e) => setSearch(e.target.value)} placeholder="GW-..." className="h-8 pr-8 text-[0.8125rem]" />
+        <Panel padded={false}>
+          <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+            <SearchField label="بحث برقم الطلب" placeholder="GW-..." ltr maxLength={40} value={q} onSearch={(v) => setParams({ q: v || null })} />
+            {tab === "history" ? (
+              <div className="grid grid-cols-2 gap-3 sm:flex">
+                <Select value={status} onValueChange={(v) => setParams({ status: v })}>
+                  <SelectTrigger aria-label="حالة الطلب" className="w-full sm:w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {HISTORY.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {ADMIN_ORDER_STATUS[s].label} ({formatNumber(data?.counts?.[s] ?? 0)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={kind || "ALL"} onValueChange={(v) => setParams({ kind: v === "ALL" ? null : v })}>
+                  <SelectTrigger aria-label="نوع الطلب" className="w-full sm:w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">كل الأنواع</SelectItem>
+                    <SelectItem value="CREDITS">{KIND_LABELS.CREDITS}</SelectItem>
+                    <SelectItem value="COURSE">{KIND_LABELS.COURSE}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <Button type="submit" variant="outline" size="sm">
-                بحث
-              </Button>
-            </form>
+            ) : null}
+            <Label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-normal sm:ms-auto">
+              <Checkbox checked={flagged} onCheckedChange={(c) => setParams({ flagged: c === true ? "true" : null })} />
+              اللي عليها تنبيه بس
+            </Label>
           </div>
-        </div>
 
-        <div className="p-4">
-          {error ? (
-            <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
-          ) : isLoading || !data ? (
-            <LoadingRows />
-          ) : data.items.length === 0 ? (
-            <EmptyState
-              icon={<CreditCard />}
-              title={status === "" && !kind && !flagged && !q ? "مفيش طلبات مستنية إجراء" : "مفيش طلبات هنا"}
-              description={status === "" && !kind && !flagged && !q ? "كل طلبات الدفع اتراجعت — هتظهر هنا أول ما عميل يرفع إثبات." : "مفيش طلبات مطابقة للفلاتر دي."}
-              action={
-                hasFilters ? (
-                  <Button variant="outline" onClick={() => {
-                      setSearch("")
-                      router.replace(pathname)
-                    }}
-                  >
-                    مسح الفلاتر
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <>
-              <DataTable caption="طلبات الدفع" head={["رقم الطلب", "المستخدم", "النوع", <span key="amt" className="block text-end">المبلغ المطلوب</span>, "الحالة", "اتعمل", "آخر تحديث", "تنبيهات"]}>
-                {data.items.map((o) => {
-                  const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const }
-                  return (
-                    <tr key={o.id}>
-                      <td>
-                        <Link href={`/admin/payments/${o.id}`} className="font-mono text-[0.8125rem] font-medium text-link hover:underline" dir="ltr">
-                          {o.reference}
-                        </Link>
-                      </td>
-                      <td>
-                        <div className="font-medium text-foreground">{o.user?.name ?? "—"}</div>
-                        <div className="text-xs text-muted-foreground" dir="ltr">
-                          {o.user?.email ?? ""}
-                        </div>
-                      </td>
-                      <td className="text-muted-foreground">{KIND_LABELS[o.kind] ?? o.kind}</td>
-                      <td className="text-end font-medium tabular-nums text-foreground">{formatEgp(o.amountMinor)}</td>
-                      <td>
-                        <StatusPill label={st.label} tone={st.tone} />
-                      </td>
-                      <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(o.createdAt)}</td>
-                      <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(o.updatedAt)}</td>
-                      <td>
-                        <FlagBadges flags={o.flags} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </DataTable>
-              <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(p) => setParams({ page: String(p) })} />
-            </>
-          )}
-        </div>
-      </Panel>
+          <div className="p-5 sm:p-6">
+            {error ? (
+              <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
+            ) : !data ? (
+              <LoadingRows />
+            ) : data.items.length === 0 ? (
+              hasFilters ? (
+                <EmptyState
+                  icon={<SearchX />}
+                  title="مفيش طلبات بالفلاتر دي"
+                  description="جرّب رقم طلب تاني أو امسح الفلاتر."
+                  action={
+                    <Button variant="outline" onClick={() => setParams({ q: null, kind: null, flagged: null })}>
+                      امسح الفلاتر
+                    </Button>
+                  }
+                />
+              ) : tab === "pending" ? (
+                <QueueEmpty />
+              ) : (
+                <EmptyState title={tab === "info" ? "مفيش طلبات مستنية رد العميل" : "مفيش طلبات هنا"} description={tab === "info" ? "لما تطلب معلومة من عميل، طلبه بيقعد هنا لحد ما يرد." : "جرّب حالة تانية من القايمة فوق."} />
+              )
+            ) : (
+              <>
+                <QueueTable items={data.items} showStatus={tab === "history"} />
+                <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(p) => setParams({ page: String(p) })} />
+              </>
+            )}
+          </div>
+        </Panel>
+      )}
     </Page>
   )
 }
@@ -221,11 +190,12 @@ export default function AdminPaymentsPage() {
     <Suspense
       fallback={
         <Page>
+          <PageHeader title="صندوق التحويلات" />
           <LoadingRows />
         </Page>
       }
     >
-      <PaymentsQueue />
+      <PaymentsInbox />
     </Suspense>
   )
 }

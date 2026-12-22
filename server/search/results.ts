@@ -9,6 +9,7 @@ import { displayPhone, maskPhone } from "../normalize/phone"
 import { getCategory } from "../taxonomy/categories"
 import { geoLabel } from "../taxonomy/geo"
 import { getOwnedJob } from "./service"
+import { trackServer } from "../analytics/ingest"
 
 export const PROSPECT_STATUSES = ["NEW", "SAVED", "CONTACTED", "INTERESTED", "NOT_INTERESTED"] as const
 export type ProspectStatus = (typeof PROSPECT_STATUSES)[number]
@@ -247,8 +248,19 @@ export async function listProspects(userId: string, rawQuery: unknown) {
 
 export async function setProspectStatus(userId: string, resultId: string, status: ProspectStatus) {
   if (!/^[a-f0-9]{24}$/.test(resultId)) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+  const current = await prisma.searchResult.findFirst({ where: { id: resultId, userId }, select: { prospectStatus: true, searchJobId: true } })
+  if (!current) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
   const moved = await prisma.searchResult.updateMany({ where: { id: resultId, userId }, data: { prospectStatus: status, statusUpdatedAt: new Date() } })
   if (moved.count !== 1) throw new AppError("NOT_FOUND", "النتيجة غير موجودة")
+  // Phase 1 activation signal: recorded server-side on a real change (once per lead and status).
+  const previous = current.prospectStatus ?? "NEW"
+  if (previous !== status) {
+    const first = (await prisma.analyticsEvent.count({ where: { name: "lead_status_changed", userId } }).catch(() => 1)) === 0
+    await trackServer("lead_status_changed", {
+      userId, dedupeKey: `lead_status_changed:${resultId}:${status}`,
+      props: { jobId: current.searchJobId, status, label: previous, first },
+    })
+  }
   return { resultId, prospectStatus: status }
 }
 

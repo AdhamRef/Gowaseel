@@ -11,14 +11,14 @@ import { getGovernorate } from "@/server/taxonomy/geo"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Callout, ErrorState, HueDot, LoadingRows, ProgressBar, StatusPill, cardBase } from "@/components/kit"
-import { cn } from "@/lib/utils"
+import { Callout, ErrorState, HueDot, LoadingRows, ProgressBar, StatusPill } from "@/components/kit"
 import { CIRCUIT_LABELS, ELIGIBILITY_LABELS, EstimateTag, HEALTH_LABELS, Note, Pill, RIGHTS_STATUS, USE_LABELS, UsageBar, egp, errMsg, num, pct, useRiskConfirm } from "./shared"
 import { ProviderEditDialog } from "./provider-edit-dialog"
 import { VersionList } from "./routing-policy-panel"
 import type { ProviderConsoleRow, VersionRow } from "./types"
 
-export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onChanged: () => void }) {
+/** Everything about one source: opened in a side Sheet from the providers table. */
+export function ProviderDetail({ row, onChanged }: { row: ProviderConsoleRow; onChanged: () => void }) {
   const p = row.provider
   const m = row.metrics30d
   const { run, ask, dialog } = useRiskConfirm()
@@ -32,7 +32,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
     try {
       const res = await run((o) => api(`/api/admin/providers/${encodeURIComponent(p.key)}`, { method: "PATCH", body: { patch: { enabled }, ...o } }))
       if (res) {
-        toast.success(enabled ? `${p.name} اتفعّل للبحث الجديد` : `${p.name} اتوقف للبحث الجديد`)
+        toast.success(enabled ? `${p.name} اتفعّل للحملات الجديدة` : `${p.name} اتوقف للحملات الجديدة`)
         onChanged()
       }
     } catch (e) {
@@ -62,26 +62,26 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
   const external = !p.isDemo && p.adapterKey !== "local_cache"
 
   return (
-    <article className={cn(cardBase, "overflow-hidden")} aria-labelledby={`prov-${p.key}`}>
+    <article aria-labelledby={`prov-${p.key}`}>
       {dialog}
-      <header className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-4 border-b border-border px-5 pb-5 sm:px-6">
         <div className="flex min-w-0 items-start gap-3">
         <HueDot
           hue={!row.installed ? "coral" : !p.enabled ? "slate" : row.eligibility.eligible ? (p.isDemo ? "amber" : "teal") : "coral"}
           icon={p.isDemo ? <FlaskConical /> : p.adapterKey === "local_cache" ? <Database /> : <Plug />}
         />
         <div className="min-w-0">
-          <h3 id={`prov-${p.key}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-semibold text-foreground">
+          <h3 id={`prov-${p.key}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-h3 font-semibold text-foreground">
             {p.name}
-            <span dir="ltr" className="font-mono text-xs font-normal text-muted-foreground">
-              {p.key} · adapter: {p.adapterKey} · v{p.configVersion}
+            <span dir="ltr" className="num text-xs font-normal text-muted-foreground">
+              {p.key} · v{p.configVersion}
             </span>
           </h3>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {row.installed ? <Pill tone="success">متثبت</Pill> : <Pill tone="danger">مش متثبت</Pill>}
+            {row.installed ? null : <Pill tone="danger">مش متثبت</Pill>}
             {p.isDemo ? <Pill tone="warning">تجريبي (بيانات وهمية)</Pill> : null}
             {p.adapterKey === "local_cache" ? <Pill>كاش / قاعدة بيانات مرخصة</Pill> : null}
-            {row.eligibility.eligible ? <Pill tone="success">مؤهل للبحث الجديد</Pill> : <Pill tone="danger">غير مؤهل</Pill>}
+            {row.eligibility.eligible ? <Pill tone="success">جاهز للحملات الجديدة</Pill> : <Pill tone="danger">مش جاهز</Pill>}
             <Pill tone={rights.tone}>الحقوق: {rights.label}</Pill>
             <Pill tone={hl.tone}>الصحة: {hl.label}</Pill>
             <Pill>الأولوية {p.priority}</Pill>
@@ -89,7 +89,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
         </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          <label className="me-1 flex h-7 items-center gap-2 text-[0.8125rem] font-medium text-foreground">
+          <label className="me-1 flex min-h-11 items-center gap-2 text-sm font-medium text-foreground">
             <Switch checked={p.enabled} disabled={busy || !row.installed} onCheckedChange={toggleEnabled} aria-label={`تفعيل ${p.name}`} />
             {p.enabled ? "مفعّل" : "متوقف"}
           </label>
@@ -106,17 +106,14 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
       </header>
 
       {!row.installed || !row.eligibility.eligible ? (
-        <div className="space-y-2 border-b border-border px-4 py-3">
-          {!row.installed ? <Note tone="danger">الـ adapter ده مش موجود في الكود المثبت — مينفعش يتفعّل. إضافة مصدر جديد محتاجة كتابة واختبار adapter (docs/PROVIDER_ADAPTER_CONTRACT.md).</Note> : null}
+        <div className="space-y-2 border-b border-border px-5 py-4 sm:px-6">
+          {!row.installed ? <Note tone="danger">المصدر ده مش متثبت في الكود، فمينفعش يتفعّل. تثبيته محتاج مبرمج.</Note> : null}
           {!row.eligibility.eligible ? (
-            <Callout tone="danger" title="أسباب عدم الأهلية:">
-              <ul className="mt-1 list-disc space-y-0.5 pr-5">
+            <Callout tone="danger" title="ليه مش جاهز:">
+              <ul className="mt-1 list-disc space-y-0.5 ps-5">
                 {row.eligibility.reasons.map((r) => (
                   <li key={r}>
-                    {ELIGIBILITY_LABELS[r] ?? r}{" "}
-                    <span dir="ltr" className="font-mono text-[0.6875rem] opacity-70">
-                      ({r})
-                    </span>
+                    {ELIGIBILITY_LABELS[r] ?? "سبب تاني من السيرفر"}
                   </li>
                 ))}
               </ul>
@@ -125,20 +122,20 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
         </div>
       ) : null}
 
-      <div className="grid divide-y divide-border lg:grid-cols-3 lg:divide-x lg:divide-y-0 lg:divide-x-reverse">
+      <div className="divide-y divide-border">
         {/* Rights + credentials */}
-        <div className="space-y-3 p-4 text-[0.8125rem]">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">الحقوق وبيانات الدخول</h4>
+        <div className="space-y-3 px-5 py-5 text-sm sm:px-6">
+          <h4 className="text-base font-semibold text-foreground">الحقوق وبيانات الدخول</h4>
           <p className="text-foreground">
             الاستخدامات المسموحة:{" "}
-            {p.permittedUses.length ? p.permittedUses.map((u) => USE_LABELS[u] ?? u).join("، ") : <span className="text-rose-300">مفيش</span>}
+            {p.permittedUses.length ? p.permittedUses.map((u) => USE_LABELS[u] ?? u).join("، ") : <span className="text-destructive-ink">مفيش</span>}
           </p>
           {p.rightsReviewedAt ? <p className="text-xs text-muted-foreground">آخر مراجعة: {formatDate(p.rightsReviewedAt)}</p> : null}
-          {p.rightsNotes ? <p className="whitespace-pre-wrap rounded-md border border-border bg-muted p-2 text-xs text-foreground">{p.rightsNotes}</p> : null}
-          {row.adapter?.rightsSummary ? <p className="text-xs text-muted-foreground">ملخص الـ adapter: {row.adapter.rightsSummary}</p> : null}
-          {row.adapter?.displayRestricted ? <p className="text-xs text-amber-200">شروط عرض مقيدة: مينفعش EXPORT أو REUSE (السيرفر بيمنعها).</p> : null}
+          {p.rightsNotes ? <p dir="auto" className="whitespace-pre-wrap rounded-md border border-border bg-muted p-2 text-xs text-foreground">{p.rightsNotes}</p> : null}
+          {row.adapter?.rightsSummary ? <p className="text-xs text-muted-foreground">ملخص الحقوق: {row.adapter.rightsSummary}</p> : null}
+          {row.adapter?.displayRestricted ? <p className="text-xs text-warning-ink">شروط عرض مقيدة: التصدير وإعادة الاستخدام ممنوعين.</p> : null}
           {row.adapter?.docsUrl ? (
-            <a href={row.adapter.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-link hover:underline">
+            <a href={row.adapter.docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
               توثيق المورد <ExternalLink className="h-3 w-3" aria-hidden />
             </a>
           ) : null}
@@ -150,11 +147,11 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
               <ul className="space-y-1">
                 {row.credentials.map((c) => (
                   <li key={c.envVar} className="flex items-center gap-2 text-xs">
-                    {c.present ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="موجود" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-label="ناقص" />}
-                    <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.6875rem]" dir="ltr">
+                    {c.present ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success-ink" aria-label="موجود" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-destructive-ink" aria-label="ناقص" />}
+                    <code className="rounded-md bg-muted px-1.5 py-0.5 num text-xs" dir="ltr">
                       {c.envVar}
                     </code>
-                    <span dir="ltr" className="truncate font-mono text-[0.6875rem] text-muted-foreground">
+                    <span dir="ltr" className="truncate num text-xs text-muted-foreground">
                       {c.present ? c.masked : "غير متضبط"}
                     </span>
                   </li>
@@ -167,8 +164,8 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
         </div>
 
         {/* Health + spend */}
-        <div className="space-y-3 p-4 text-[0.8125rem]">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">الصحة والصرف</h4>
+        <div className="space-y-3 px-5 py-5 text-sm sm:px-6">
+          <h4 className="text-base font-semibold text-foreground">الصحة والصرف</h4>
           <ul className="space-y-1 text-xs text-foreground">
             <li>آخر فحص: {formatDate(p.lastHealthCheckAt)}</li>
             {p.lastHealthMessage ? <li>الرسالة: {p.lastHealthMessage}</li> : null}
@@ -176,7 +173,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
               زمن الاستجابة: {p.lastLatencyMs !== null ? `${formatNumber(p.lastLatencyMs)}ms` : "—"} (متوسط 30 يوم: {m.avgLatencyMs !== null ? `${num(m.avgLatencyMs, 0)}ms` : "—"})
             </li>
             <li>
-              أعطال آخر 24 ساعة: <strong className={row.failures24h ? "text-rose-300" : undefined}>{formatNumber(row.failures24h)}</strong>
+              أعطال آخر 24 ساعة: <strong className={row.failures24h ? "text-destructive-ink" : undefined}>{formatNumber(row.failures24h)}</strong>
             </li>
             <li>
               الـ circuit breaker: {CIRCUIT_LABELS[p.circuitState] ?? p.circuitState}
@@ -184,39 +181,39 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
             </li>
           </ul>
           {health ? (
-            <p className={`text-xs ${health.ok ? "text-emerald-300" : "text-rose-300"}`}>
+            <p className={`text-xs ${health.ok ? "text-success-ink" : "text-destructive-ink"}`}>
               نتيجة الاختبار: {health.ok ? "سليم" : "فشل"} — {health.message} ({health.latencyMs}ms)
             </p>
           ) : null}
           {row.pricing ? <PricingBlock pricing={row.pricing} /> : null}
           <div className={row.pricing?.freeMode ? "hidden" : "space-y-2.5 border-t border-border pt-3"}>
             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-              الصرف <EstimateTag>تقدير USAGE</EstimateTag>
+              الصرف <EstimateTag>تقدير</EstimateTag>
             </div>
             <UsageBar label="النهارده" value={row.spend.today} cap={p.dailySpendCapEgp} />
             <UsageBar label="الشهر ده" value={row.spend.month} cap={p.monthlySpendCapEgp} />
-            <p className="text-xs text-muted-foreground">أقصى صرف لكل بحث: {p.maxSpendPerJobEgp > 0 ? egp(p.maxSpendPerJobEgp) : <span className="text-rose-300">مش متحدد</span>}</p>
-            {external && (p.dailySpendCapEgp <= 0 || p.monthlySpendCapEgp <= 0 || p.maxSpendPerJobEgp <= 0) ? <p className="text-xs text-rose-300">مصدر خارجي من غير سقوف صرف = غير مؤهل.</p> : null}
+            <p className="text-xs text-muted-foreground">أقصى صرف لكل بحث: {p.maxSpendPerJobEgp > 0 ? egp(p.maxSpendPerJobEgp) : <span className="text-destructive-ink">مش متحدد</span>}</p>
+            {external && (p.dailySpendCapEgp <= 0 || p.monthlySpendCapEgp <= 0 || p.maxSpendPerJobEgp <= 0) ? <p className="text-xs text-destructive-ink">مصدر خارجي من غير سقوف صرف = غير مؤهل.</p> : null}
           </div>
           <div className="text-xs text-muted-foreground">
             <p>
-              العملة <span className="font-mono">{p.currency}</span> · سعر الصرف {num(p.fxRateToEgp, 4)} ج.م · اتحدث {formatDate(p.fxRateUpdatedAt, false)}
+              العملة <span className="num">{p.currency}</span> · سعر الصرف {num(p.fxRateToEgp, 4)} ج.م · اتحدث {formatDate(p.fxRateUpdatedAt, false)}
             </p>
-            {row.fxStale && p.currency !== "EGP" ? <p className="mt-1 font-semibold text-amber-200">سعر الصرف قديم (أكتر من 30 يوم) — حدّثه.</p> : null}
+            {row.fxStale && p.currency !== "EGP" ? <p className="mt-1 font-semibold text-warning-ink">سعر الصرف قديم (أكتر من 30 يوم) — حدّثه.</p> : null}
             {row.latestObservedCost ? (
               <p className="mt-1">
-                آخر تكلفة ملاحظة: {num(row.latestObservedCost.costVendor, 4)} {row.latestObservedCost.currency} ({row.latestObservedCost.kind === "INVOICE" ? "فاتورة فعلية" : "تقدير USAGE"}) · {formatDate(row.latestObservedCost.at, false)}
+                آخر تكلفة ملاحظة: {num(row.latestObservedCost.costVendor, 4)} {row.latestObservedCost.currency} ({row.latestObservedCost.kind === "INVOICE" ? "فاتورة فعلية" : "تقدير"}) · {formatDate(row.latestObservedCost.at, false)}
               </p>
             ) : null}
           </div>
         </div>
 
         {/* Metrics */}
-        <div className="space-y-3 p-4 text-[0.8125rem]">
-          <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="space-y-3 px-5 py-5 text-sm sm:px-6">
+          <h4 className="flex items-center gap-2 text-base font-semibold text-foreground">
             مقاييس آخر 30 يوم <EstimateTag />
           </h4>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs [&_dd]:text-end [&_dd]:tabular-nums [&_dd]:text-foreground [&_dt]:text-muted-foreground">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs [&_dd]:text-end [&_dd]:num [&_dd]:text-foreground [&_dt]:text-muted-foreground">
             <dt>طلبات</dt>
             <dd>{formatNumber(m.calls)}</dd>
             <dt>سجلات خام</dt>
@@ -234,7 +231,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
             <dt>غير صالح</dt>
             <dd>{pct(m.unusablePct)}</dd>
             <dt>نسبة الكاش</dt>
-            <dd>{m.cacheHitRate !== null ? pct(m.cacheHitRate * 100) : "N/A"}</dd>
+            <dd>{m.cacheHitRate !== null ? pct(m.cacheHitRate * 100) : "—"}</dd>
             <dt>أخطاء</dt>
             <dd>{formatNumber(m.errors)}</dd>
           </dl>
@@ -247,7 +244,7 @@ export function ProviderCard({ row, onChanged }: { row: ProviderConsoleRow; onCh
                     <span className="truncate">
                       {getGovernorate(c.governorateKey)?.ar ?? c.governorateKey ?? "—"} · {getCategory(c.categoryKey)?.ar ?? c.categoryKey ?? "بدون تصنيف"}
                     </span>
-                    <span className="tabular-nums text-foreground">{formatNumber(c.count)}</span>
+                    <span className="num text-foreground">{formatNumber(c.count)}</span>
                   </li>
                 ))}
               </ul>
@@ -295,10 +292,10 @@ function ProviderVersionsDialog({
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl" className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader className="text-right sm:text-right">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
           <DialogTitle>
-            سجل نسخ <span dir="ltr" className="font-mono text-sm">{providerKey}</span>
+            سجل نسخ <span dir="ltr" className="num text-sm">{providerKey}</span>
           </DialogTitle>
           <DialogDescription>كل تعديل بيعمل نسخة جديدة. الرجوع مش بيمسح التاريخ.</DialogDescription>
         </DialogHeader>
@@ -344,7 +341,7 @@ function PricingBlock({ pricing }: { pricing: NonNullable<ProviderConsoleRow["pr
       <p className="text-xs leading-5 text-muted-foreground">
         {pricing.summary}{" "}
         {pricing.pricingUrl ? (
-          <a href={pricing.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
+          <a href={pricing.pricingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             صفحة الأسعار
           </a>
         ) : null}
@@ -355,7 +352,7 @@ function PricingBlock({ pricing }: { pricing: NonNullable<ProviderConsoleRow["pr
           <div key={b.label}>
             <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
               <span className="font-medium text-foreground">الحد المجاني — {b.label}</span>
-              <span className="tabular-nums text-muted-foreground">
+              <span className="num text-muted-foreground">
                 <span className="font-semibold text-foreground">{formatNumber(b.used)}</span> / {formatNumber(b.cap)} {unit}
               </span>
             </div>

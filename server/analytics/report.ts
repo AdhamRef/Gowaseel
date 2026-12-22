@@ -12,13 +12,15 @@ export const FUNNEL_STEPS: FunnelEvent[] = [
   "landing_page_view",
   "onboarding_started",
   "campaign_configured",
-  "preview_viewed",
+  // Phase 1: the plan reveal and the package pick replace the dead trial-preview step.
+  "strategy_viewed",
+  "package_selected",
   "registration_completed",
-  "package_viewed",
   "payment_started",
   "payment_proof_submitted",
   "payment_approved",
   "first_campaign_completed",
+  "lead_status_changed",
   "first_export_completed",
   "repeat_purchase_completed",
 ]
@@ -27,10 +29,13 @@ export const FUNNEL_STEPS: FunnelEvent[] = [
 export const KPI_PAIRS: { key: string; from: FunnelEvent; to: FunnelEvent }[] = [
   { key: "landingToOnboarding", from: "landing_page_view", to: "onboarding_started" },
   { key: "onboardingToConfigured", from: "onboarding_started", to: "campaign_configured" },
-  { key: "previewToRegistration", from: "preview_viewed", to: "registration_completed" },
+  { key: "strategyToRegistration", from: "strategy_viewed", to: "registration_completed" },
+  { key: "strategyToApproved", from: "strategy_viewed", to: "payment_approved" },
+  { key: "proofToApproved", from: "payment_proof_submitted", to: "payment_approved" },
   { key: "registrationToPayment", from: "registration_completed", to: "payment_started" },
   { key: "paymentToApproved", from: "payment_started", to: "payment_approved" },
   { key: "approvedToFirstCampaign", from: "payment_approved", to: "first_campaign_completed" },
+  { key: "approvedToActivated", from: "payment_approved", to: "lead_status_changed" },
 ]
 
 /** Below this many approved customers per arm, results are flagged as a tiny sample. */

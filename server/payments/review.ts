@@ -10,7 +10,7 @@ import { readReturnTo } from "../campaigns/resume"
 import { PAYMENT } from "@/content/copy/payment"
 import { recordEvent, userContext } from "../analytics/ingest"
 import { sendMetaPurchase } from "../analytics/meta"
-import { launchPaidPlan } from "../plans/launch"
+import { launchPaidPlan, type LaunchResult } from "../plans/launch"
 import { grantLibraryForOrder } from "../datacenter/service"
 
 /**
@@ -22,7 +22,10 @@ import { grantLibraryForOrder } from "../datacenter/service"
  */
 
 export const approveSchema = z.object({
-  verifiedAmountMinor: z.number().int().positive(),
+  /** The amount the admin saw in the wallet. Omit it with `useExpectedAmount: true` (one-click «المبلغ مطابق»). */
+  verifiedAmountMinor: z.number().int().positive().optional(),
+  /** Phase 1: the admin attests the wallet shows exactly the order's amount — the order amount is used as the verified amount. */
+  useExpectedAmount: z.literal(true).optional(),
   verifiedExternalReference: z.string().trim().max(64).optional().nullable(),
   note: z.string().trim().max(1000).optional().nullable(),
   checklist: z.object({
@@ -32,7 +35,7 @@ export const approveSchema = z.object({
     senderOrReferenceChecked: z.literal(true),
     notPreviouslyUsed: z.literal(true),
   }),
-})
+}).refine((d) => d.verifiedAmountMinor !== undefined || d.useExpectedAmount === true, { message: "اكتب المبلغ اللي وصل أو علّم إن المبلغ مطابق", path: ["verifiedAmountMinor"] })
 
 export const rejectSchema = z.object({ reason: z.string().trim().min(3).max(500), note: z.string().trim().max(1000).optional().nullable() })
 export const requestInfoSchema = z.object({ message: z.string().trim().min(3).max(500) })
@@ -103,14 +106,15 @@ export async function approveOrder(actor: Actor, orderId: string, input: unknown
   if (!order) throw new AppError("NOT_FOUND", "الطلب غير موجود")
   if (order.status === "APPROVED") throw new AppError("ALREADY_PROCESSED", "الطلب ده اتوافق عليه قبل كده")
   if (order.status !== "PENDING_REVIEW") throw new AppError("INVALID_TRANSITION", "الطلب مش في حالة مراجعة")
-  if (data.verifiedAmountMinor !== order.amountMinor) {
+  const verifiedAmountMinor = data.verifiedAmountMinor ?? order.amountMinor
+  if (verifiedAmountMinor !== order.amountMinor) {
     throw new AppError("AMOUNT_MISMATCH", "المبلغ المستلم مش مطابق للمطلوب. اطلب معلومات إضافية أو ارفض مع ذكر السبب.", {
-      expected: order.amountMinor, received: data.verifiedAmountMinor,
+      expected: order.amountMinor, received: verifiedAmountMinor,
     })
   }
   const reference = data.verifiedExternalReference?.replace(/\s+/g, "") || null
   try {
-    return await settleOrder(orderId, actor, { from: ["PENDING_REVIEW"], verifiedAmountMinor: data.verifiedAmountMinor, reference, manualReference: true, note: data.note ?? null, checklist: data.checklist })
+    return await settleOrder(orderId, actor, { from: ["PENDING_REVIEW"], verifiedAmountMinor, reference, manualReference: true, note: data.note ?? null, checklist: { ...data.checklist, oneClickAmount: data.verifiedAmountMinor === undefined } })
   } catch (e) {
     if (isUniqueViolation(e)) {
       const current = await prisma.paymentOrder.findUnique({ where: { id: orderId } })
@@ -145,6 +149,40 @@ export async function approveGatewayPayment(orderId: string, info: { amountMinor
   }
 }
 
+type ApprovedOrder = Pick<PaymentOrder, "id" | "kind" | "itemSnapshot" | "creditsQuantity" | "aiInsightsQuantity" | "deepResearchQuantity" | "includedCourseCredits">
+
+/**
+ * Pure: the customer's approval message. A saved plan launches by itself on
+ * approval, so it links to the running campaign's results («حملتك بدأت»),
+ * never to the builder; a failed launch links to the plan (launchPaidPlan
+ * already sent the "needs a step" notice). Legacy builder orders resume the
+ * campaign the customer was building; plain top-ups link to the order.
+ */
+export function approvalNotice(order: ApprovedOrder, launch: LaunchResult | null): { title: string; body: string; link: string } {
+  const snap = (order.itemSnapshot ?? null) as { name?: string; audiencePlanId?: string } | null
+  const resume = order.kind === "CREDITS" ? readReturnTo(order.itemSnapshot) : null
+  const pkgName = snap?.name ?? "الباقة"
+  if (order.kind === "COURSE") {
+    return {
+      title: PAYMENT.approvedTitle(pkgName),
+      body: `اتفعّل اشتراكك في الكورس${order.includedCourseCredits ? ` واتضاف ${order.includedCourseCredits} لرصيدك` : ""}.`,
+      link: `/dashboard/billing/${order.id}`,
+    }
+  }
+  if (launch?.status === "LAUNCHED") {
+    return { title: PAYMENT.launchedTitle, body: PAYMENT.launchedBody(resume?.label ?? null), link: `/dashboard/results/${launch.jobId}` }
+  }
+  const planId = typeof snap?.audiencePlanId === "string" ? snap.audiencePlanId : null
+  if (planId && launch?.status === "FAILED") {
+    return { title: PAYMENT.approvedTitle(pkgName), body: PAYMENT.planNeedsStepBody, link: `/dashboard/plans/${planId}` }
+  }
+  return {
+    title: resume ? PAYMENT.approvedNotification(resume.label) : PAYMENT.approvedTitle(pkgName),
+    body: PAYMENT.approvedBody(order.creditsQuantity, order.aiInsightsQuantity ?? 0, order.deepResearchQuantity ?? 0, !!resume),
+    link: resume ? resume.path : `/dashboard/billing/${order.id}`,
+  }
+}
+
 async function settleOrder(
   orderId: string,
   actor: { id: string | null; role: string },
@@ -174,7 +212,9 @@ async function settleOrder(
     const ctx = snap?.utm || snap?.variants ? { utm: snap.utm ?? null, variants: snap.variants ?? null } : await userContext(fresh.userId, tx)
     const packageKey = (fresh.itemSnapshot as { packageKey?: string } | null)?.packageKey ?? "course"
     const money = { orderId, amountMinor: fresh.amountMinor, currency: fresh.currency, packageKey }
-    await recordEvent({ name: "payment_approved", source: "server", dedupeKey: `payment_approved:${orderId}`, userId: fresh.userId, props: money, ...ctx }, tx)
+    // Phase 4 metric: minutes from the latest proof to approval (manual reviews only).
+    const waited = opts.manualReference && fresh.waitingSince ? Math.max(0, Math.round((now.getTime() - fresh.waitingSince.getTime()) / 60_000)) : null
+    await recordEvent({ name: "payment_approved", source: "server", dedupeKey: `payment_approved:${orderId}`, userId: fresh.userId, props: { ...money, ...(waited !== null ? { minutesFromProof: waited } : {}) }, ...ctx }, tx)
     if (fresh.kind === "CREDITS") {
       const previous = await tx.paymentOrder.count({ where: { userId: fresh.userId, kind: "CREDITS", status: "APPROVED", id: { not: orderId } } })
       if (previous > 0) {
@@ -190,24 +230,17 @@ async function settleOrder(
     )
     return fresh
   })
-  // Notification only (outside the transaction): link straight back to the
-  // campaign the customer was building when they bought, when there is one.
-  const resume = approved.kind === "CREDITS" ? readReturnTo(approved.itemSnapshot) : null
-  const pkgName = (approved.itemSnapshot as { name?: string } | null)?.name ?? "الباقة"
-  await notifyUser({
-    userId: approved.userId,
-    type: "PAYMENT_APPROVED",
-    title: resume ? PAYMENT.approvedNotification(resume.label) : PAYMENT.approvedTitle(pkgName),
-    body: approved.kind === "COURSE"
-      ? `اتفعّل اشتراكك في الكورس${approved.includedCourseCredits ? ` واتضاف ${approved.includedCourseCredits} كريدت لرصيدك` : ""}.`
-      : PAYMENT.approvedBody(approved.creditsQuantity, approved.aiInsightsQuantity ?? 0, approved.deepResearchQuantity ?? 0, !!resume),
-    link: resume ? resume.path : `/dashboard/billing/${approved.id}`,
-    email: true,
-  }).catch((e) => logger.warn({ err: e }, "notify failed"))
   // A saved audience plan bought with this order starts now — exactly once, never blocking the approval.
-  if (approved.kind === "CREDITS") {
-    await launchPaidPlan(approved.id).catch((e) => logger.warn({ err: e instanceof Error ? e.message : e, orderId: approved.id }, "plan launch after approval failed"))
-  }
+  // Launch BEFORE notifying, so the message can point at the running campaign instead of «ابدأ حملة».
+  const launch = approved.kind === "CREDITS"
+    ? await launchPaidPlan(approved.id).catch((e) => {
+        logger.warn({ err: e instanceof Error ? e.message : e, orderId: approved.id }, "plan launch after approval failed")
+        return null
+      })
+    : null
+  // Notification only (outside the transaction).
+  await notifyUser({ userId: approved.userId, type: "PAYMENT_APPROVED", ...approvalNotice(approved, launch), email: true })
+    .catch((e) => logger.warn({ err: e }, "notify failed"))
   // Meta Purchase (CAPI) — only after approval, only with marketing consent; never throws.
   const buyer = await prisma.user.findUnique({ where: { id: approved.userId }, select: { email: true } })
   await sendMetaPurchase(approved, buyer?.email ?? null)

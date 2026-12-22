@@ -7,7 +7,8 @@ import { CalendarClock, KeyRound, MapPin, Pencil, Plus, Search, ShieldOff, X } f
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { getGovernorate } from "@/server/taxonomy/geo"
-import { DataTable, EmptyState, ErrorState, LoadingRows, Panel, StatusPill } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Panel, StatusPill } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -59,7 +60,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
       if (!revoking) return
       try {
         await api(`/api/admin/data-center/grants/${revoking.id}`, { method: "DELETE" })
-        toast.success("اتلغى الوصول — الشركات اللي خدها فاضلة في حسابه")
+        toast.success("اتقفل الوصول، والأنشطة اللي خدها فاضلة في حسابه")
         setRevoking(null)
         await mutate()
       } catch (e) {
@@ -71,7 +72,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
     <div className="space-y-4">
       <Panel
         title="العملاء اللي عندهم وصول"
-        description="العميل بيشوف أسماء الشركات ونوعها ومنطقتها في النطاق اللي تحدده، وبياخد اللي عايزه كحملة في حسابه من غير ما يتخصم كريدت — الحصة هنا هي الحد."
+        description="العميل بيشوف أسماء الأنشطة ونوعها ومنطقتها في النطاق اللي تحدده، وبياخد اللي عايزه كحملة في حسابه من غير ما يتخصم من رصيده. الحصة هنا هي الحد."
         actions={
           canEdit ? (
             <Button size="sm" className="gap-1.5" onClick={() => setEditing("new")}>
@@ -86,7 +87,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
         ) : isLoading || !data ? (
           <LoadingRows rows={4} />
         ) : !data.items.length ? (
-          <EmptyState icon={<KeyRound />} title="مفيش عميل عنده وصول لسه" description="افتح المركز لعميل وحدد له الأنواع والمحافظات وعدد الشركات اللي يقدر ياخدها." />
+          <EmptyState icon={<KeyRound />} title="مفيش عميل عنده وصول لسه" description="افتح المركز لعميل وحدد له الأنواع والمحافظات وعدد الأنشطة اللي يقدر ياخدها." />
         ) : (
           <DataTable caption="صلاحيات مركز البيانات" head={["العميل", "الأنواع", "المحافظات", "الحصة", "الانتهاء", "الحالة", ""]} className="[&_table]:min-w-[56rem]">
             {data.items.map((g) => {
@@ -96,7 +97,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
                 <tr key={g.id}>
                   <td>
                     <span className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cta/15 text-xs font-semibold text-link ring-1 ring-cta/25">{initialsOf(g.user?.name, g.user?.email)}</span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-primary ring-1 ring-primary/20">{initialsOf(g.user?.name, g.user?.email)}</span>
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{g.user?.name || g.user?.email || "مستخدم محذوف"}</span>
                         <span className="block truncate text-xs text-muted-foreground" dir="ltr">
@@ -108,13 +109,13 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
                   <td className="max-w-[12rem] truncate">{scopeText(g.categoryKeys, (k) => typeName(k), "كل الأنواع")}</td>
                   <td className="max-w-[12rem] truncate">{scopeText(g.governorateKeys, (k) => getGovernorate(k)?.ar ?? k, "كل المحافظات")}</td>
                   <td className="min-w-[9rem]">
-                    <span className="text-sm tabular-nums">
+                    <span className="text-sm num">
                       <span className="font-semibold">{formatNumber(g.leadsTaken)}</span>
                       {g.leadLimit != null ? ` / ${formatNumber(g.leadLimit)}` : " · من غير حد"}
                     </span>
                     {used != null ? (
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-                        <span className="block h-full rounded-full bg-cta" style={{ width: `${used}%` }} />
+                        <span className="block h-full rounded-full bg-primary" style={{ width: `${used}%` }} />
                       </span>
                     ) : null}
                   </td>
@@ -130,7 +131,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
                           {g.state === "REVOKED" ? "افتح تاني" : "عدّل"}
                         </Button>
                         {g.state !== "REVOKED" ? (
-                          <Button size="sm" variant="ghost" className="gap-1 text-rose-300 hover:text-rose-200" onClick={() => setRevoking(g)}>
+                          <Button size="sm" variant="ghost" className="gap-1 text-destructive-ink hover:text-destructive-ink" onClick={() => setRevoking(g)}>
                             <ShieldOff className="h-3.5 w-3.5" aria-hidden />
                             الغِ
                           </Button>
@@ -158,7 +159,7 @@ export function DcAccess({ canEdit }: { canEdit: boolean }) {
         open={!!revoking}
         onOpenChange={(o) => !o && setRevoking(null)}
         title="تلغي وصول العميل ده؟"
-        description={<>مش هيقدر يفتح مركز البيانات تاني. الشركات اللي خدها قبل كده هتفضل في حسابه. تقدر تفتحهوله تاني في أي وقت.</>}
+        description={<>مش هيقدر يفتح مركز البيانات تاني. الأنشطة اللي خدها قبل كده هتفضل في حسابه. تقدر تفتحهوله تاني في أي وقت.</>}
         confirmLabel="الغِ الوصول"
         destructive
         busy={busy}
@@ -219,10 +220,10 @@ function GrantDialog({ grant, onClose, onSaved }: { grant: Grant | null; onClose
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent dir="rtl" className="max-h-[92dvh] overflow-y-auto rounded-2xl sm:max-w-2xl">
-        <DialogHeader className="text-start sm:text-start">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+        <DialogHeader>
           <DialogTitle>{grant ? "عدّل وصول العميل" : "افتح مركز البيانات لعميل"}</DialogTitle>
-          <DialogDescription>حدد النطاق اللي يشوفه، وعدد الشركات اللي يقدر ياخدها. الشركات اللي عنده بالفعل مش بتتحسب.</DialogDescription>
+          <DialogDescription>حدد النطاق اللي يشوفه، وعدد الأنشطة اللي يقدر ياخدها. الأنشطة اللي عنده بالفعل مش بتتحسب.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
@@ -277,34 +278,34 @@ function GrantDialog({ grant, onClose, onSaved }: { grant: Grant | null; onClose
               searchPlaceholder="دوّر في المحافظات…"
               emptyText="مفيش محافظة بالاسم ده."
               ariaLabel="ضيف محافظة"
-              triggerClassName="h-10 rounded-xl"
+              size="md"
             />
           </section>
 
-          <div className="rounded-xl border border-dashed border-input bg-secondary/40 px-4 py-3 text-sm" aria-live="polite">
+          <div className="rounded-xl border border-dashed border-input bg-secondary/40 px-5 py-3 text-sm" aria-live="polite">
             {preview ? (
               <>
-                النطاق ده فيه <span className="font-semibold tabular-nums">{formatNumber(preview.shareable)}</span> شركة العميل يقدر يشوفها
+                النطاق ده فيه <span className="font-semibold num">{formatNumber(preview.shareable)}</span> نشاط العميل يقدر يشوفهم
                 {preview.all > preview.shareable ? <span className="text-muted-foreground"> (من {formatNumber(preview.all)} — الباقي حقوق مصدره مش بتسمح بالمشاركة)</span> : null}.
               </>
             ) : (
-              "بنحسب عدد الشركات…"
+              "بنحسب عدد الأنشطة…"
             )}
           </div>
 
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="dc-limited" className="text-sm font-semibold">
-                حد أقصى للشركات اللي ياخدها
+                حد أقصى للأنشطة اللي ياخدها
               </Label>
               <Switch id="dc-limited" checked={limited} onCheckedChange={setLimited} />
             </div>
             {limited ? (
-              <CountInput id="dc-limit" value={limit} onChange={setLimit} presets={[50, 100, 200, 500, 1000]} min={1} max={100000} unit="شركة" label="الحد الأقصى" />
+              <CountInput id="dc-limit" value={limit} onChange={setLimit} presets={[50, 100, 200, 500, 1000]} min={1} max={100000} unit="نشاط" label="الحد الأقصى" />
             ) : (
-              <p className="text-xs text-muted-foreground">من غير حد: ياخد أي عدد من النطاق (كل مرة لحد 500 شركة).</p>
+              <p className="text-xs text-muted-foreground">من غير حد: ياخد أي عدد من النطاق (كل مرة لحد 500 نشاط).</p>
             )}
-            {grant && grant.leadsTaken ? <p className="text-xs text-muted-foreground">خد لحد دلوقتي {formatNumber(grant.leadsTaken)} شركة — بيتحسبوا من الحد.</p> : null}
+            {grant && grant.leadsTaken ? <p className="text-xs text-muted-foreground">خد لحد دلوقتي {formatNumber(grant.leadsTaken)} نشاط، وبيتحسبوا من الحد.</p> : null}
           </section>
 
           <section className="space-y-2">
@@ -326,11 +327,11 @@ function GrantDialog({ grant, onClose, onSaved }: { grant: Grant | null; onClose
             <Label htmlFor="dc-note" className="text-sm font-semibold">
               ملاحظة داخلية (اختياري)
             </Label>
-            <Textarea id="dc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder="مثلًا: عميل باقة Pro — اتفقنا على 500 شركة مطاعم" />
+            <Textarea id="dc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder="مثلًا: اتفقنا على 500 مطعم" />
           </section>
         </div>
 
-        <DialogFooter className="gap-2 sm:justify-start">
+        <DialogFooter>
           <Button onClick={save} disabled={busy || !user}>
             {busy ? "بنحفظ…" : grant ? "احفظ" : "افتح المركز"}
           </Button>

@@ -97,22 +97,22 @@ export async function estimateSearch(userId: string, input: unknown): Promise<Se
   const trialRemaining = Math.max(0, cfg.trialPreviewLimit - wallet.trialPreviewsUsed)
   const maxCredits = req.mode === "PREVIEW" || !charging ? 0 : requestedCount * cfg.creditsPerRecord
   const notes = [
-    "بتدفع بس على النشاطات المؤهلة اللي اتسلمت فعلًا — المكرر وغير المكتمل مش بيتحسب.",
-    "الرقم ده الحد الأقصى. لو لقينا عدد أقل، الكريدت الباقي بيرجع لرصيدك.",
+    "مش بيتخصم من رصيدك غير العملاء اللي وصلوك فعلًا، المكرر وغير المكتمل مش بيتحسب.",
+    "الرقم ده الحد الأقصى. لو لقينا عدد أقل، الباقي بيرجع لرصيدك.",
     "مش كل نتيجة فيها موقع أو إيميل — الحقول اللي مش موجودة هتبان «غير متاح».",
   ]
   if (hasLocalPostFilter(query.filters)) {
-    notes.push(`الفلاتر المتقدمة بتتطبق عندنا بعد ما البيانات تيجي من المصدر: ممكن نراجع لحد ${cfg.postFilterMaxFactor}× العدد المطلوب، وممكن الحملة تخلص بعدد أقل لو الفلاتر ضيقة — وبتدفع بس على اللي يتسلّم.`)
+    notes.push(`الفلاتر المتقدمة بتتطبق عندنا بعد ما البيانات تيجي من المصدر: ممكن نراجع لحد ${cfg.postFilterMaxFactor}× العدد المطلوب، وممكن الحملة تخلص بعدد أقل لو الفلاتر ضيقة — ومش بيتخصم من رصيدك غير اللي يتسلّم.`)
   }
   if (isDemo) notes.unshift("وضع تجريبي: النتائج بيانات وهمية للتجربة فقط ومش حقيقية.")
   const filterSupport = filterSupportOf(snap, cfg)
   if (query.filters?.checkReviewRecency && filterSupport.reviewRecency === "ENRICHMENT") {
-    notes.push(`فحص تاريخ آخر تقييم: طلب إضافي للمصدر لحد ${cfg.reviewMaxChecksPerJob} شركة حالتها مش واضحة — من غير كريدت إضافي، وممكن الحملة تاخد وقت أطول. لو الفحص فشل، الشركة مش بتتشال.`)
+    notes.push(`فحص تاريخ آخر تقييم: طلب إضافي للمصدر لحد ${cfg.reviewMaxChecksPerJob} نشاط حالته مش واضحة، من غير خصم إضافي، وممكن الحملة تاخد وقت أطول. لو الفحص فشل، العميل مش بيتشال.`)
   }
   if (query.filters?.checkWebsites && filterSupport.websiteCheck === "ENRICHMENT") {
-    notes.push("فحص المواقع: بنفتح الصفحة الرئيسية لكل موقع — من غير كريدت إضافي. البطء أو الحماية بيتسجلوا «غير حاسم»، مش «الموقع واقع».")
+    notes.push("فحص المواقع: بنفتح الصفحة الرئيسية لكل موقع، من غير خصم إضافي. البطء أو الحماية بيتسجلوا «غير حاسم»، مش «الموقع واقع».")
   }
-  if (req.mode === "PREVIEW") notes.unshift("معاينة مجانية: بعض الحقول هتكون مخفية جزئيًا لحد ما تفتحها بكريدت.")
+  if (req.mode === "PREVIEW") notes.unshift("معاينة مجانية: بعض الحقول هتكون مخفية جزئيًا لحد ما تفتحها من رصيدك.")
   return {
     query,
     mode: req.mode,
@@ -173,7 +173,9 @@ export async function createSearchJob(
 
   const cfg = await getConfig("search")
   const query = canonicalizeQuery(req)
-  if (req.requestedCount > cfg.maxRequestedPerJob) {
+  // A paid plan runs its whole package in one campaign: these limits are for searches people type in.
+  // Spending stays capped by the provider and AI budgets.
+  if (!campaign?.audiencePlanId && req.requestedCount > cfg.maxRequestedPerJob) {
     throw new AppError("VALIDATION_FAILED", `أقصى عدد في البحث الواحد ${cfg.maxRequestedPerJob}`)
   }
   const [active, today] = await Promise.all([
@@ -357,7 +359,7 @@ export async function finalizeJob(
       : j.status === "FAILED" ? "الحملة وقفت" : j.status === "CANCELLED" ? "الحملة اتلغت" : "حملتك جاهزة"
     const body = previewJob
       ? j.fulfilledCount > 0 ? `لقينا ${j.fulfilledCount} شركة في المعاينة. شوفها وقرر تكمّل الحملة ولا لأ.` : j.errorMessage ?? "المعاينة المجانية رجعتلك."
-      : `اتسلمتلك ${j.fulfilledCount} شركة من ${j.requestedCount}. اتخصم ${j.actualCharged} كريدت${j.releasedCredits ? ` ورجعلك ${j.releasedCredits}` : ""}.${j.fulfilledCount > 0 ? " افتحها وابدأ التواصل." : ""}`
+      : `وصلك ${j.fulfilledCount} عميل من ${j.requestedCount}. اتخصم ${j.actualCharged} من رصيدك${j.releasedCredits ? ` ورجعلك ${j.releasedCredits}` : ""}.${j.fulfilledCount > 0 ? " افتحها وابدأ التواصل." : ""}`
     await notifyUser({ userId: j.userId, type: `SEARCH_${j.status}`, title, body, link: `/dashboard/results/${j.id}` }).catch((e) => logger.warn({ err: e }, "notify failed"))
   }
   return result.job
@@ -388,14 +390,14 @@ async function planAiUnits(userId: string, campaign: CampaignOptions, requestedC
     const avail = await aiAvailability(aiCfg)
     if (!avail.available) throw new AppError("AI_UNAVAILABLE", `${avail.reason} تقدر تكمّل بوضع «بيانات فقط».`)
   }
-  if (requestedCount > aiCfg.maxLeadsPerCampaign) {
+  if (!campaign.audiencePlanId && requestedCount > aiCfg.maxLeadsPerCampaign) {
     throw new AppError("VALIDATION_FAILED", `أقصى عدد في حملة الذكاء الاصطناعي ${aiCfg.maxLeadsPerCampaign}`)
   }
   const profileId = campaign.businessProfileId
   if (!profileId || !/^[a-f0-9]{24}$/.test(profileId)) throw new AppError("VALIDATION_FAILED", "اختار ملف شركتك الأول")
   const profile = await prisma.businessProfile.findUnique({ where: { id: profileId } })
   if (!profile || profile.userId !== userId || profile.archivedAt) throw new AppError("NOT_FOUND", "ملف الشركة غير موجود")
-  const researchCount = aiCfg.deepResearchEnabled ? Math.max(0, Math.min(campaign.deepResearchCount ?? 0, aiCfg.maxDeepResearchPerCampaign, requestedCount)) : 0
+  const researchCount = aiCfg.deepResearchEnabled ? Math.max(0, Math.min(campaign.deepResearchCount ?? 0, campaign.audiencePlanId ? Infinity : aiCfg.maxDeepResearchPerCampaign, requestedCount)) : 0
   // Demo/free campaigns don't consume allowances (same rule as lead credits).
   return {
     businessProfileId: profile.id,

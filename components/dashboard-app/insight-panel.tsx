@@ -9,15 +9,16 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { CopyButton, PROSPECT_STATUS, errorMessage, type InsightView, type ProspectStatus, type ResultRow } from "./shared"
+import { leadContact, whatsappHref } from "./result-card"
 
 function Section({ icon, hue, title, children }: { icon: ReactNode; hue: Hue; title: string; children: ReactNode }) {
   return (
-    <section className="py-3.5">
-      <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground">
+    <section className="py-4">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
         <HueDot hue={hue} icon={icon} size="xs" />
         {title}
       </h3>
-      <div className="space-y-2 text-[0.8125rem] leading-6 text-foreground">{children}</div>
+      <div className="space-y-2 text-sm leading-6 text-foreground">{children}</div>
     </section>
   )
 }
@@ -53,7 +54,7 @@ export function ProspectStatusControl({ row, onChanged }: { row: ResultRow; onCh
 }
 
 /** Editable suggested message with copy + restore. Edits are saved for this lead only. */
-function MessageEditor({ resultId, kind, value, suggested, label }: { resultId: string; kind: "whatsapp" | "email"; value: string; suggested: string; label: string }) {
+function MessageEditor({ resultId, kind, value, suggested, label, waPhone }: { resultId: string; kind: "whatsapp" | "email"; value: string; suggested: string; label: string; waPhone?: string | null }) {
   const [text, setText] = useState(value)
   const [saved, setSaved] = useState(value)
   const [busy, setBusy] = useState(false)
@@ -74,9 +75,16 @@ function MessageEditor({ resultId, kind, value, suggested, label }: { resultId: 
   }
   return (
     <div className="space-y-1.5">
-      <Textarea aria-label={label} rows={kind === "email" ? 5 : 4} value={text} onChange={(e) => setText(e.target.value)} className="bg-card text-[0.8125rem] leading-6" />
+      <Textarea aria-label={label} rows={kind === "email" ? 5 : 4} value={text} onChange={(e) => setText(e.target.value)} className="bg-card text-sm leading-6" />
       <div className="flex flex-wrap items-center gap-1.5">
         <CopyButton value={text} label={`انسخ ${label}`} />
+        {kind === "whatsapp" && waPhone && whatsappHref(waPhone, text) ? (
+          <Button asChild size="sm">
+            <a href={whatsappHref(waPhone, text)!} target="_blank" rel="noopener noreferrer">
+              <MessageCircle aria-hidden /> ابعتها واتساب
+            </a>
+          </Button>
+        ) : null}
         {dirty ? (
           <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void save(text.trim() || null)}>
             احفظ التعديل
@@ -97,7 +105,7 @@ function MessageEditor({ resultId, kind, value, suggested, label }: { resultId: 
 function MessageStatic({ value, label }: { value: string; label: string }) {
   return (
     <div className="space-y-1.5">
-      <p className="whitespace-pre-line rounded-md border border-input bg-card px-3 py-2 text-[0.8125rem] leading-6">{value}</p>
+      <p className="whitespace-pre-line rounded-md border border-input bg-card px-3 py-2 text-sm leading-6">{value}</p>
       <CopyButton value={value} label={`انسخ ${label}`} />
     </div>
   )
@@ -109,9 +117,9 @@ export function InsightSections({ row, insight, readOnly = false }: { row: Resul
   return (
     <div className="divide-y divide-border">
       {insight.isMock ? (
-        <p className="py-3 text-xs text-orange-100">تحليل تجريبي على بيانات تجريبية — مش مبني على شركة حقيقية.</p>
+        <p className="my-3 rounded-lg bg-warning-soft px-3 py-2 text-meta text-warning-ink">رسالة تجريبية على بيانات تجريبية — مش مبنية على عميل حقيقي.</p>
       ) : null}
-      <Section icon={<Target />} hue="magenta" title="ليه الشركة دي؟">
+      <Section icon={<Target />} hue="magenta" title="ليه العميل ده؟">
         <p>{insight.relevanceReason}</p>
       </Section>
       <Section icon={<Lightbulb />} hue="amber" title="فرصة البيع المقترحة">
@@ -125,12 +133,12 @@ export function InsightSections({ row, insight, readOnly = false }: { row: Resul
         {readOnly ? (
           <MessageStatic value={insight.whatsappMessage} label="رسالة واتساب" />
         ) : (
-          <MessageEditor resultId={row.resultId} kind="whatsapp" value={insight.whatsappMessage} suggested={insight.whatsappSuggested} label="رسالة واتساب" />
+          <MessageEditor resultId={row.resultId} kind="whatsapp" value={insight.whatsappMessage} suggested={insight.whatsappSuggested} label="رسالة واتساب" waPhone={row.isDemo ? null : leadContact(row).phone} />
         )}
         {insight.emailOpening ? (
           <div className="pt-2">
             <p className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Mail className="h-3.5 w-3.5" aria-hidden /> إيميل{insight.emailSubject ? ` — الموضوع: ${insight.emailSubject}` : ""}
+              <Mail className="size-4" aria-hidden /> إيميل{insight.emailSubject ? ` — الموضوع: ${insight.emailSubject}` : ""}
             </p>
             {readOnly ? (
               <MessageStatic value={insight.emailOpening} label="بداية الإيميل" />
@@ -151,11 +159,11 @@ export function InsightSections({ row, insight, readOnly = false }: { row: Resul
                   <span className="min-w-0">
                     {e.claim}
                     {e.sourceUrl ? (
-                      <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={cn("mr-1 inline-flex items-center gap-0.5 rounded-sm text-xs text-link-ink hover:underline", focusRing)}>
-                        المصدر <ExternalLink className="h-3 w-3" aria-hidden />
+                      <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className={cn("ms-1 inline-flex items-center gap-0.5 rounded-sm text-xs text-primary hover:underline", focusRing)}>
+                        المصدر <ExternalLink className="size-3.5" aria-hidden />
                       </a>
                     ) : (
-                      <span className="mr-1 text-xs text-muted-foreground">({row.source})</span>
+                      <span className="ms-1 text-xs text-muted-foreground">({row.source})</span>
                     )}
                   </span>
                 </li>
@@ -177,18 +185,18 @@ export function InsightSections({ row, insight, readOnly = false }: { row: Resul
           </div>
         ) : null}
         {insight.limitations.length || insight.insufficientEvidence ? (
-          <div className="rounded-md border border-border bg-muted p-2.5 text-xs leading-5 text-muted-foreground">
+          <div className="rounded-lg border border-border bg-muted p-3 text-meta text-muted-foreground">
             <p className="mb-1 flex items-center gap-1 font-medium text-foreground">
-              <Info className="h-3.5 w-3.5" aria-hidden /> حدود التحليل
+              <Info className="size-4" aria-hidden /> حدود التحليل
             </p>
-            {insight.insufficientEvidence ? <p>المعلومات المتاحة عن الشركة دي قليلة، فالاقتراح على مستوى النشاط بشكل عام.</p> : null}
+            {insight.insufficientEvidence ? <p>المعلومات المتاحة عن العميل ده قليلة، فالاقتراح على مستوى النشاط بشكل عام.</p> : null}
             {insight.limitations.map((l, i) => (
               <p key={i}>{l}</p>
             ))}
           </div>
         ) : null}
-        <p className="text-[0.6875rem] text-muted-foreground">
-          ده اقتراح مساعد بالذكاء الاصطناعي، مش معلومة مؤكدة عن احتياج الشركة. راجعه قبل ما تبعت.
+        <p className="text-xs text-muted-foreground">
+          ده اقتراح مساعد بالذكاء الاصطناعي، مش معلومة مؤكدة عن احتياج العميل. راجعه قبل ما تبعت.
         </p>
       </Section>
     </div>

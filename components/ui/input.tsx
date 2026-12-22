@@ -1,16 +1,18 @@
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { FIELD_BASE, FIELD_SIZE, type FieldSize } from './field'
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+/** Text input in the shared field look (components/ui/field.ts). `fieldSize`: sm | md (default) | lg. */
+function Input({ className, type, fieldSize = 'md', ...props }: React.ComponentProps<'input'> & { fieldSize?: FieldSize }) {
   return (
     <input
       type={type}
       data-slot="input"
       className={cn(
-        'flex h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground transition-[border-color,box-shadow] outline-none placeholder:text-muted-foreground hover:border-[#3A4E80] file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60',
-        'focus-visible:border-focus/60 focus-visible:ring-[0.1875rem] focus-visible:ring-focus/15',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/15',
+        FIELD_BASE,
+        FIELD_SIZE[fieldSize],
+        'flex py-1 file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium',
         className,
       )}
       {...props}

@@ -6,11 +6,10 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { ArrowLeft, ArrowRight, Briefcase, Check, Coins, GraduationCap, ListChecks, Loader2, MapPin, Search, Tag } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
-import { AuthBackdrop } from "./auth-layout"
 import { HueDot, type Hue } from "@/components/kit"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SearchSelect, type SearchGroup } from "@/components/inputs/search-select"
 import { api, ApiError } from "@/lib/client/api"
 import { cn } from "@/lib/utils"
 import { BusinessTypePicker } from "@/components/inputs/business-type-picker"
@@ -18,6 +17,7 @@ import { GOVERNORATES } from "@/server/taxonomy/geo"
 import type { Journey } from "./journey-picker"
 
 const ANY = "__any"
+const GOV_GROUPS: SearchGroup[] = [{ key: "govs", options: GOVERNORATES.map((g) => ({ value: g.key, label: g.ar, hint: g.en, keywords: g.aliases })) }]
 const STEPS = ["رحلتك", "أول بحث", "جاهز"]
 
 const JOURNEYS: { value: Journey; title: string; desc: string; icon: ReactNode; hue: Hue }[] = [
@@ -71,17 +71,16 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
   }
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-mk-navy">
-      <AuthBackdrop />
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-canvas">
       {/* Thin progress bar + logo */}
-      <div className="h-[0.1875rem] bg-white/[0.06]">
+      <div className="h-[0.1875rem] bg-muted">
         <div
           role="progressbar"
           aria-label="التقدم في خطوات البداية"
           aria-valuemin={1}
           aria-valuemax={STEPS.length}
           aria-valuenow={step + 1}
-          className="h-full bg-cta shadow-[0_0_12px_rgba(59,103,214,0.8)] transition-[width] duration-300 motion-reduce:transition-none"
+          className="h-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
         />
       </div>
@@ -96,8 +95,8 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
         <div className="w-full max-w-[37.5rem]">
           {step === 0 ? (
             <section aria-labelledby="ob-0" className="text-center">
-              <p className="text-[0.8125rem] text-muted-foreground">{firstName ? `أهلًا ${firstName} 👋` : "أهلًا بيك 👋"}</p>
-              <h1 id="ob-0" className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">إنت هنا عشان إيه؟</h1>
+              <p className="text-meta text-muted-foreground">{firstName ? `أهلًا ${firstName}` : "أهلًا بيك"}</p>
+              <h1 id="ob-0" className="mt-2 text-2xl font-semibold text-foreground sm:text-h2">إنت هنا عشان إيه؟</h1>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">هنجهزلك البحث والنصايح المناسبة. تقدر تبحث في الاتنين بعدين.</p>
 
               <div role="radiogroup" aria-labelledby="ob-0" className="mt-8 grid gap-3 text-start sm:grid-cols-2">
@@ -116,20 +115,20 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
                         setStep(1)
                       }}
                       className={cn(
-                        "card-sheen relative flex w-full flex-col items-start gap-4 rounded-xl border bg-card p-5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40",
-                        on ? "border-gradient border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.35),0_20px_44px_-24px_rgba(59,103,214,0.55)]" : "hover-gradient border-border",
+                        "relative flex w-full flex-col items-start gap-4 rounded-xl border bg-card p-5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                        on ? "border-primary bg-accent shadow-[0_0_0_1px_var(--primary)]" : "border-border-strong hover:border-input",
                       )}
                     >
                       <HueDot hue={j.hue} icon={j.icon} size="lg" />
                       <span className="min-w-0">
                         <span className="block text-base font-semibold text-foreground">{j.title}</span>
-                        <span className="mt-1 block text-[0.8125rem] leading-6 text-muted-foreground">{j.desc}</span>
+                        <span className="mt-1 block text-meta leading-6 text-muted-foreground">{j.desc}</span>
                       </span>
                       <span
                         aria-hidden
                         className={cn(
-                          "absolute left-4 top-4 z-10 flex h-5 w-5 items-center justify-center rounded-full border",
-                          on ? "border-cta bg-cta text-white" : "border-input bg-card",
+                          "absolute end-4 top-4 z-10 flex h-5 w-5 items-center justify-center rounded-full border",
+                          on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card",
                         )}
                       >
                         {on ? <Check className="h-3 w-3" /> : null}
@@ -150,16 +149,16 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
 
           {step === 1 ? (
             <section aria-labelledby="ob-1" className="text-center">
-              <h1 id="ob-1" className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
+              <h1 id="ob-1" className="text-2xl font-semibold text-foreground sm:text-h2">
                 {isBiz ? "مين العملاء اللي بتستهدفهم؟" : "إيه المجال اللي يناسب مهارتك؟"}
               </h1>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">هنستخدم اختياراتك عشان نجهزلك أول بحث. اختياري — تقدر تغيّرها أو تتخطى الخطوة دي.</p>
 
               <div className="mt-8 grid gap-3 text-start sm:grid-cols-2">
-                <div className="card-sheen rounded-xl border border-border bg-card p-4">
+                <div className="rounded-xl border border-border bg-card p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <HueDot hue="amber" icon={<Tag aria-hidden />} size="sm" />
-                    <Label htmlFor="ob-category" className="text-[0.8125rem]">{isBiz ? "نوع النشاط" : "مجال الجهات"}</Label>
+                    <Label htmlFor="ob-category" className="text-meta">{isBiz ? "نوع النشاط" : "مجال الجهات"}</Label>
                   </div>
                   <BusinessTypePicker
                     id="ob-category"
@@ -169,27 +168,25 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
                       setCategoryKey(v.categoryKey)
                       setCustomType(v.customText)
                     }}
-                    triggerClassName="h-12"
+                    size="md"
                   />
                 </div>
-                <div className="card-sheen rounded-xl border border-border bg-card p-4">
+                <div className="rounded-xl border border-border bg-card p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <HueDot hue="teal" icon={<MapPin aria-hidden />} size="sm" />
-                    <Label htmlFor="ob-gov" className="text-[0.8125rem]">المحافظة</Label>
+                    <Label htmlFor="ob-gov" className="text-meta">المحافظة</Label>
                   </div>
-                  <Select value={governorateKey} onValueChange={setGovernorateKey}>
-                    <SelectTrigger id="ob-gov" className="w-full">
-                      <SelectValue placeholder="اختار المحافظة" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ANY}>هحدد بعدين</SelectItem>
-                      {GOVERNORATES.map((g) => (
-                        <SelectItem key={g.key} value={g.key}>
-                          {g.ar}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchSelect
+                    id="ob-gov"
+                    size="md"
+                    value={governorateKey === ANY ? null : governorateKey}
+                    onChange={(v) => setGovernorateKey(v ?? ANY)}
+                    groups={GOV_GROUPS}
+                    anyLabel="هحدد بعدين"
+                    placeholder="اختار المحافظة"
+                    searchPlaceholder="دوّر على المحافظة…"
+                    emptyText="مفيش محافظة بالاسم ده."
+                  />
                 </div>
               </div>
 
@@ -218,32 +215,32 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
 
           {step === 2 ? (
             <section aria-labelledby="ob-2" className="text-center">
-              <span className="inline-flex rounded-[0.75rem] bg-card p-1 shadow-[0_1px_2px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.07)]">
+              <span className="inline-flex rounded-xl bg-card p-1 shadow-card ring-1 ring-border">
                 <HueDot hue="emerald" icon={<Check aria-hidden />} size="lg" />
               </span>
-              <h1 id="ob-2" className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">كله جاهز</h1>
+              <h1 id="ob-2" className="mt-4 text-2xl font-semibold text-foreground sm:text-h2">كله جاهز</h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">كده تقدر تبدأ أول بحث. ده اللي هيحصل:</p>
 
-              <ol className="card-sheen mx-auto mt-8 max-w-[30rem] divide-y divide-border rounded-xl border border-border bg-card text-start">
+              <ol className="mx-auto mt-8 max-w-[30rem] divide-y divide-border rounded-xl border border-border bg-card text-start">
                 <HowRow n={1} hue="blue" icon={<Search aria-hidden />} title="حدد بتدوّر على إيه وفين" text="تصنيف أو كلمات بحث، والمحافظة والمدينة والحي." />
-                <HowRow n={2} hue="amber" icon={<Coins aria-hidden />} title="شوف أقصى تكلفة قبل ما تأكد" text="كريدت لكل نتيجة مؤهلة — واللي مش بيتسلّم بيرجعلك. وعندك معاينات مجانية تجرّب بيها." />
+                <HowRow n={2} hue="amber" icon={<Coins aria-hidden />} title="شوف أقصى تكلفة قبل ما تأكد" text="بتدفع على كل عميل يوصلك، واللي مش بيتسلّم بيرجعلك. وعندك معاينات مجانية تجرّب بيها." />
                 <HowRow n={3} hue="emerald" icon={<ListChecks aria-hidden />} title="استلم النتايج واحفظها" text="صدّرها أو احفظها في قوائم وتابع عليها." />
               </ol>
 
               <div className="mx-auto max-w-[30rem] text-start">
                 {!termsAccepted ? (
-                  <label className="mt-5 flex cursor-pointer items-start gap-2 text-[0.8125rem] leading-6 text-muted-foreground">
-                    <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 rounded accent-cta" />
+                  <label className="mt-5 flex cursor-pointer items-start gap-2 text-meta leading-6 text-muted-foreground">
+                    <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 rounded accent-primary" />
                     <span>
-                      موافق على <Link href="/terms" target="_blank" className="text-link hover:underline">الشروط</Link> و
-                      <Link href="/privacy" target="_blank" className="text-link hover:underline"> سياسة الخصوصية</Link> و
-                      <Link href="/acceptable-use" target="_blank" className="text-link hover:underline"> الاستخدام المقبول</Link>
+                      موافق على <Link href="/terms" target="_blank" className="text-primary hover:underline">الشروط</Link> و
+                      <Link href="/privacy" target="_blank" className="text-primary hover:underline"> سياسة الخصوصية</Link> و
+                      <Link href="/acceptable-use" target="_blank" className="text-primary hover:underline"> الاستخدام المقبول</Link>
                     </span>
                   </label>
                 ) : null}
 
                 {error ? (
-                  <p role="alert" className="mt-4 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[0.8125rem] text-red-200">
+                  <p role="alert" className="mt-4 rounded-md bg-destructive-soft px-3 py-2 text-meta text-destructive-ink ring-1 ring-inset ring-destructive/20">
                     {error}
                   </p>
                 ) : null}
@@ -253,7 +250,7 @@ export function OnboardingWizard({ name, callbackUrl, termsAccepted }: { name: s
                 <Button variant="ghost" onClick={() => setStep(1)} disabled={loading}>
                   <ArrowRight aria-hidden /> رجوع
                 </Button>
-                <Button size="xl" className="shadow-[0_10px_28px_-12px_rgba(59,103,214,0.85)]" onClick={finish} disabled={loading || !accept}>
+                <Button size="xl" onClick={finish} disabled={loading || !accept}>
                   {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
                   {loading ? "لحظة..." : callbackUrl ? "كمّل" : "ابدأ أول بحث"}
                   {!loading ? <ArrowLeft aria-hidden /> : null}
@@ -280,7 +277,7 @@ function HowRow({ n, hue, icon, title, text }: { n: number; hue: Hue; icon: Reac
           <span className="text-muted-foreground tabular-nums">{n}. </span>
           {title}
         </span>
-        <span className="mt-0.5 block text-[0.8125rem] leading-6 text-muted-foreground">{text}</span>
+        <span className="mt-0.5 block text-meta leading-6 text-muted-foreground">{text}</span>
       </span>
     </li>
   )

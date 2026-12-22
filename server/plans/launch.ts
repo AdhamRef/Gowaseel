@@ -71,6 +71,9 @@ export async function launchPaidPlan(orderId: string): Promise<LaunchResult> {
     const businessProfileId = await profileFor(order.userId, plan.businessProfileId, inputs)
     const ai = await aiAvailability()
     const productMode = ai.available && (order.aiInsightsQuantity ?? 0) > 0 ? "AI_PROSPECTING" : "BASIC"
+    // The website reading sold with the package, never more than what is left of it.
+    const wallet = await prisma.wallet.findUnique({ where: { userId: order.userId }, select: { researchAvailable: true } })
+    const deepResearchCount = Math.min(order.deepResearchQuantity ?? 0, wallet?.researchAvailable ?? 0)
     const attempt = (await prisma.searchJob.count({ where: { audiencePlanId: plan.id } })) + 1
     const types = joinArabic(categoryChips(config.categoryKeys).map((c) => c.label)) || inputs.customAudience || "شركات"
     const job = await createSearchJob(order.userId, compiled.request, `plan_${plan.id}_${attempt}`, {
@@ -78,7 +81,7 @@ export async function launchPaidPlan(orderId: string): Promise<LaunchResult> {
       businessProfileId,
       campaignName: `${types} · ${areaLabel(inputs)}`.slice(0, 120),
       offerOverride: inputs.offer,
-      deepResearchCount: 0,
+      deepResearchCount,
       audiencePlanId: plan.id,
     })
     await prisma.audiencePlan.update({ where: { id: plan.id }, data: { status: "GENERATING", searchJobId: job.id, businessProfileId, launchError: null } })

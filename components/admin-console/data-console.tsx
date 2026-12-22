@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Building2, Database, FlaskConical, GitMerge, ShieldCheck } from "lucide-react"
-import { DataTable, EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
 import { Field, NativeSelect, Note, PERMITTED_USES, Pill, USE_LABELS, errMsg, num, useRiskConfirm } from "./shared"
 
 interface Biz {
@@ -52,7 +53,7 @@ export function DataConsole() {
   const { data, error, isLoading, mutate } = useSWR<DataResponse>("/api/admin/data", fetcher, { revalidateOnFocus: false })
   return (
     <Page>
-      <PageHeader title="جودة البيانات والاستيراد" icon={<Database />} hue="plum" description="مراجعة حالات الدمج الملتبسة، وإحصائيات المصادر، واستيراد بيانات مرخصة." />
+      <PageHeader title="جودة البيانات والاستيراد" description="مراجعة حالات الدمج الملتبسة، وإحصائيات المصادر، واستيراد بيانات مرخصة." />
       {error ? (
         <ErrorState message={errMsg(error)} onRetry={() => mutate()} />
       ) : isLoading || !data ? (
@@ -60,7 +61,7 @@ export function DataConsole() {
       ) : (
         <>
         <KpiStrip
-          className="card-sheen"
+         
           items={[
             { label: "إجمالي الأنشطة", value: formatNumber(data.businessCounts.reduce((s, c) => s + c.count, 0)), hue: "plum", icon: <Database /> },
             { label: "أنشطة حقيقية", value: formatNumber(data.businessCounts.filter((c) => !c.isDemo).reduce((s, c) => s + c.count, 0)), hue: "emerald", icon: <Building2 /> },
@@ -81,7 +82,7 @@ export function DataConsole() {
 
 function BizCard({ title, b }: { title: string; b?: Biz }) {
   return (
-    <div className="flex-1 rounded-lg border border-border bg-muted p-3 text-[0.8125rem]">
+    <div className="flex-1 rounded-lg border border-border bg-muted p-3 text-sm">
       <p className="mb-1 text-xs font-medium text-muted-foreground">{title}</p>
       {!b ? (
         <p className="text-muted-foreground">السجل مش موجود (ممكن اتمسح).</p>
@@ -92,13 +93,13 @@ function BizCard({ title, b }: { title: string; b?: Biz }) {
           <dd>التصنيف: {getCategory(b.categoryKey)?.ar ?? b.categoryKey ?? "—"}</dd>
           <dd>الحي: {b.districtKey ?? "—"}</dd>
           <dd>العنوان: {b.address ?? "—"}</dd>
-          <dd dir="ltr" className="text-right">
+          <dd dir="ltr" className="num text-end">
             {b.phones.length ? b.phones.join(", ") : "—"}
           </dd>
-          <dd dir="ltr" className="text-right">
+          <dd dir="ltr" className="num text-end">
             {b.domain ?? "—"}
           </dd>
-          <dd dir="ltr" className="text-right font-mono text-[0.6875rem] text-muted-foreground">
+          <dd dir="ltr" className="text-end num text-xs text-muted-foreground">
             {b.primarySource} · {b.id.slice(-8)}
           </dd>
         </dl>
@@ -152,20 +153,20 @@ function MergeReview({ candidates, onDone }: { candidates: Candidate[]; onDone: 
       description="تطابقات ملتبسة بين سجل موجود وسجل جديد."
       actions={candidates.length ? <StatusPill label={`${candidates.length} معلّقة`} tone="warning" /> : null}
       padded={false}
-      className={candidates.length ? "border-gradient border-transparent" : undefined}
+      className={candidates.length ? "" : undefined}
     >
       {dialog}
-      <div className="border-b border-border px-4 py-3">
-        <Note>الفروع المختلفة لنفس السلسلة (franchise) لازم تفضل منفصلة — ادمج بس لو هو نفس المكان بالظبط.</Note>
+      <div className="border-b border-border px-5 py-3">
+        <Note>الفروع المختلفة لنفس السلسلة لازم تفضل منفصلة. ادمج بس لو هو نفس المكان بالظبط.</Note>
       </div>
       {candidates.length === 0 ? (
         <EmptyState icon={<ShieldCheck />} title="مفيش حالات معلقة" description="كل التطابقات الملتبسة اتراجعت." />
       ) : (
         <ul className="divide-y divide-border">
           {candidates.map((c) => (
-            <li key={c.id} className="p-4">
-              <div className="mb-2.5 flex flex-wrap items-center gap-2 text-[0.8125rem]">
-                <span className="font-semibold tabular-nums text-foreground">درجة التطابق: {num(c.score, 2)}</span>
+            <li key={c.id} className="p-5 sm:p-6">
+              <div className="mb-2.5 flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold num text-foreground">درجة التطابق: {num(c.score, 2)}</span>
                 <span className="text-xs text-muted-foreground">{formatDate(c.createdAt)}</span>
                 <SignalsView signals={c.signals} />
               </div>
@@ -196,14 +197,14 @@ function SourceCounts({ counts }: { counts: DataResponse["businessCounts"] }) {
       {sorted.length === 0 ? (
         <EmptyState icon={<Building2 />} title="مفيش أنشطة متسجلة" />
       ) : (
-        <DataTable className="-mb-4 [&_table]:min-w-0" caption="عدد الأنشطة حسب المصدر" head={["المصدر", "النوع", <span key="n" className="block text-end">العدد</span>]}>
+        <DataTable className="[&_table]:min-w-0" caption="عدد الأنشطة حسب المصدر" head={["المصدر", "النوع", <span key="n" className="block text-end">العدد</span>]}>
           {sorted.map((c) => (
             <tr key={`${c.source}-${c.isDemo}`}>
-              <td className="font-mono text-xs">
+              <td className="num text-xs">
                 <span dir="ltr">{c.source}</span>
               </td>
               <td>{c.isDemo ? <Pill tone="warning">تجريبي (وهمي)</Pill> : <Pill>حقيقي</Pill>}</td>
-              <td className="text-end font-medium tabular-nums">{formatNumber(c.count)}</td>
+              <td className="text-end font-medium num">{formatNumber(c.count)}</td>
             </tr>
           ))}
         </DataTable>
@@ -311,7 +312,7 @@ function LicensedImport({ onDone }: { onDone: () => void }) {
               id="imp-paste"
               dir="ltr"
               rows={6}
-              className="font-mono text-xs"
+              className="num text-xs"
               value={csv}
               onChange={(e) => {
                 setCsv(e.target.value)
@@ -325,21 +326,18 @@ function LicensedImport({ onDone }: { onDone: () => void }) {
           </Field>
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-start">
             <fieldset>
-              <legend className="mb-2 text-[0.8125rem] font-medium text-foreground">الاستخدامات المسموحة</legend>
+              <legend className="mb-2 text-sm font-medium text-foreground">الاستخدامات المسموحة</legend>
               <div className="flex flex-wrap gap-4">
                 {PERMITTED_USES.map((u) => (
-                  <label key={u} className="flex items-center gap-2 text-[0.8125rem]">
+                  <label key={u} className="flex min-h-11 items-center gap-2 text-sm">
                     <Checkbox checked={uses.includes(u)} onCheckedChange={(c) => setUses((x) => (c === true ? [...new Set([...x, u])] : x.filter((y) => y !== u)))} />
-                    {USE_LABELS[u]}{" "}
-                    <span dir="ltr" className="font-mono text-[0.6875rem] text-muted-foreground">
-                      {u}
-                    </span>
+                    {USE_LABELS[u]}
                   </label>
                 ))}
               </div>
             </fieldset>
             <Field id="imp-ret" label="مدة الاحتفاظ (يوم)">
-              <Input id="imp-ret" type="number" min={1} max={3650} className="tabular-nums" value={retention} onChange={(e) => setRetention(e.target.value)} />
+              <Input id="imp-ret" type="number" min={1} max={3650} className="num" value={retention} onChange={(e) => setRetention(e.target.value)} />
             </Field>
           </div>
           <div className="border-t border-border pt-4">
@@ -349,31 +347,31 @@ function LicensedImport({ onDone }: { onDone: () => void }) {
           </div>
         </div>
 
-        <aside className="rounded-md border border-border bg-muted p-3 text-[0.8125rem]">
+        <aside className="rounded-md border border-border bg-muted p-3 text-sm">
           <p className="mb-2 font-medium text-foreground">أعمدة الـ CSV المتوقعة (الصف الأول عناوين):</p>
           <ul className="grid gap-1.5">
             {HEADERS.map(([en, ar]) => (
               <li key={en}>
-                <code dir="ltr" className="rounded-md border border-border bg-card px-1.5 font-mono text-[0.6875rem]">
+                <code dir="ltr" className="rounded-md border border-border bg-card px-1.5 num text-xs">
                   {en}
                 </code>{" "}
                 <span className="text-xs text-muted-foreground">أو: {ar}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">أكتر من تليفون أو إيميل يتفصلوا بـ | أو ;. حد أقصى 20,000 صف و5 ميجا. الصفوف من غير محافظة معروفة بتتخطى إلا لو اخترت محافظة افتراضية. الأرقام في قائمة الحظر (suppression) بتتخطى.</p>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">أكتر من تليفون أو إيميل يتفصلوا بـ | أو ;. حد أقصى 20,000 صف و5 ميجا. الصفوف من غير محافظة معروفة بتتخطى إلا لو اخترت محافظة افتراضية. الأرقام في قائمة الاستبعاد بتتخطى.</p>
         </aside>
       </form>
 
       {result ? (
-        <div className="mt-4 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-[0.8125rem] text-emerald-100" role="status">
+        <div className="mt-4 rounded-md border border-success/25 bg-success-soft p-3 text-sm text-success-ink" role="status">
           <p className="mb-2 flex flex-wrap items-center gap-2 font-semibold">
             نتيجة الاستيراد{" "}
-            <span dir="ltr" className="font-mono text-[0.6875rem] font-normal opacity-70">
+            <span dir="ltr" className="num text-xs font-normal opacity-70">
               {result.batchId}
             </span>
           </p>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-6 [&_dd]:tabular-nums [&_dt]:opacity-75">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-6 [&_dd]:num [&_dt]:opacity-75">
             <dt>صفوف</dt>
             <dd>{formatNumber(result.rows)}</dd>
             <dt>جديد</dt>
@@ -382,7 +380,7 @@ function LicensedImport({ onDone }: { onDone: () => void }) {
             <dd>{formatNumber(result.matched)}</dd>
             <dt>مرفوض</dt>
             <dd>{formatNumber(result.rejected)}</dd>
-            <dt>محظور (suppression)</dt>
+            <dt>مستبعد</dt>
             <dd>{formatNumber(result.suppressed)}</dd>
             <dt>من غير محافظة</dt>
             <dd>{formatNumber(result.noGeo)}</dd>

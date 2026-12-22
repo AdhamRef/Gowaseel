@@ -8,7 +8,8 @@ import { toast } from "sonner"
 import { ArrowLeft, Loader2, Target, Wallet } from "lucide-react"
 import { ERRORS, PAYMENT, PRICING } from "@/content/copy"
 import { api, fetcher, newIdempotencyKey } from "@/lib/client/api"
-import { formatEgp, formatNumber } from "@/lib/client/format"
+import { formatNumber } from "@/lib/client/format"
+import { clientsOf, egp } from "@/components/billing/logic"
 import { recommendPackage } from "@/server/campaigns/recommend"
 import type { ReturnTo } from "@/server/campaigns/resume"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ import { checkoutEventId } from "@/server/analytics/events"
 
 interface PackagesResponse {
   checkoutEnabled: boolean
+  creditsPerRecord?: number
   packages: { key: string; name: string; priceMinor: number; credits: number; aiInsights: number; deepResearch: number }[]
 }
 
@@ -39,10 +41,11 @@ export function ShortfallPanel({ gap, returnTo, onReduce }: { gap: Shortfall; re
   const idem = useRef<string | null>(null)
   const fit = pkgs.data ? recommendPackage(pkgs.data.packages, gap) : null
 
+  const perRecord = Math.max(1, pkgs.data?.creditsPerRecord ?? 1)
   const parts = [
-    gap.leads ? `${formatNumber(gap.leads)} كريدت` : null,
-    gap.ai ? `${formatNumber(gap.ai)} تحليل` : null,
-    gap.research ? `${formatNumber(gap.research)} بحث متعمق` : null,
+    gap.leads ? `${formatNumber(Math.ceil(gap.leads / perRecord))} عميل` : null,
+    gap.ai ? `${formatNumber(gap.ai)} رسالة أولى` : null,
+    gap.research ? `${formatNumber(gap.research)} قراية موقع` : null,
   ].filter(Boolean)
   const allPackagesHref = `/dashboard/credits?${new URLSearchParams({
     leads: String(gap.leads),
@@ -67,49 +70,47 @@ export function ShortfallPanel({ gap, returnTo, onReduce }: { gap: Shortfall; re
   }
 
   return (
-    <section aria-labelledby="shortfall-title" className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-4 sm:p-5">
-      <h3 id="shortfall-title" className="flex items-center gap-2 text-[0.9375rem] font-bold text-amber-100">
-        <Wallet className="h-4 w-4" aria-hidden /> {ERRORS.INSUFFICIENT_CREDITS}
+    <section aria-labelledby="shortfall-title" className="rounded-xl border border-warning/30 bg-warning-soft p-4 sm:p-5">
+      <h3 id="shortfall-title" className="flex items-center gap-2 font-semibold text-warning-ink">
+        <Wallet className="size-5 shrink-0" aria-hidden /> {ERRORS.INSUFFICIENT_CREDITS}
       </h3>
-      <p className="mt-1.5 text-[0.8125rem] leading-6 text-amber-200/90">ناقصك للحملة دي: {parts.join(" · ")}.</p>
+      <p className="mt-1.5 text-sm text-foreground">{PAYMENT.checkout.shortfall(parts.join(" · "))}</p>
 
       {!pkgs.data ? (
-        <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> بنجيب الباقات…
+        <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> بنجيب الباقات…
         </p>
       ) : !pkgs.data.checkoutEnabled ? (
-        <p className="mt-3 text-[0.8125rem] text-amber-200/90">{ERRORS.CHECKOUT_DISABLED}</p>
+        <p className="mt-3 text-sm text-foreground">{ERRORS.CHECKOUT_DISABLED}</p>
       ) : fit ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3.5">
-          <Target className="h-5 w-5 shrink-0 text-mint-ink" aria-hidden />
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
+          <Target className="size-5 shrink-0 text-primary" aria-hidden />
           {/* min basis: on narrow screens the button wraps under the text instead of squeezing it */}
           <div className="min-w-[12rem] flex-1">
-            <p className="text-sm font-bold text-foreground">
-              {fit.name} · <span className="tabular-nums">{formatEgp(fit.priceMinor)}</span>
+            <p className="font-semibold text-foreground">
+              {fit.name} · <span className="num">{egp(fit.priceMinor)}</span>
             </p>
-            <p className="text-xs leading-5 text-muted-foreground">
-              {PRICING.recommended.shortfallReason} {formatNumber(fit.credits)} كريدت
-              {fit.aiInsights ? ` · ${formatNumber(fit.aiInsights)} تحليل` : ""}
-              {fit.deepResearch ? ` · ${formatNumber(fit.deepResearch)} بحث متعمق` : ""} · دفعة واحدة
+            <p className="text-meta text-muted-foreground">
+              {PRICING.recommended.shortfallReason} <span className="num">{formatNumber(clientsOf(fit, perRecord))}</span> عميل · دفعة واحدة
             </p>
           </div>
-          <Button type="button" onClick={() => void buy(fit.key)} disabled={busy} className="w-full sm:w-auto">
-            {busy ? <Loader2 className="animate-spin" aria-hidden /> : null} اشتري الباقة وكمّل <ArrowLeft aria-hidden />
+          <Button type="button" size="lg" onClick={() => void buy(fit.key)} loading={busy} disabled={busy} className="w-full sm:w-auto">
+            {busy ? PAYMENT.checkout.busy : PAYMENT.checkout.cta(egp(fit.priceMinor))} {busy ? null : <ArrowLeft aria-hidden />}
           </Button>
         </div>
       ) : (
-        <p className="mt-3 text-[0.8125rem] text-amber-200/90">{PRICING.recommended.none}</p>
+        <p className="mt-3 text-sm text-foreground">{PRICING.recommended.none}</p>
       )}
 
-      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]">
-        <Link href={allPackagesHref} className="font-semibold text-foreground underline-offset-2 hover:underline">
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <Link href={allPackagesHref} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">
           شوف كل الباقات
         </Link>
-        <button type="button" onClick={onReduce} className="font-semibold text-foreground underline-offset-2 hover:underline">
-          أو قلّل عدد الشركات
+        <button type="button" onClick={onReduce} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">
+          أو قلّل عدد العملاء
         </button>
       </p>
-      <p className="mt-2 text-xs leading-5 text-amber-200/90">{PAYMENT.afterApproval}</p>
+      <p className="text-meta text-muted-foreground">{PAYMENT.afterApproval}</p>
     </section>
   )
 }

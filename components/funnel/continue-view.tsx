@@ -4,12 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { AlertCircle, ArrowLeft, Info, Loader2, ShieldCheck } from "lucide-react"
-import { ONBOARDING } from "@/content/copy"
+import { AlertCircle, ArrowLeft, Info, ShieldCheck } from "lucide-react"
+import { AUTH, ONBOARDING } from "@/content/copy"
 import { api, ApiError } from "@/lib/client/api"
+import { trackRegistrationPixel } from "@/lib/client/track"
 import { defaultSearchTermsFor } from "@/server/taxonomy/categories"
 import { clearDraft, isDraftComplete, loadDraft, makeDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
-import { BTN_PRIMARY as PRIMARY_CTA, BTN_SECONDARY as SECONDARY_CTA } from "@/components/public/landing/ui"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Tracker } from "@/components/kit/tracker"
+import { cn } from "@/lib/utils"
 import { FunnelShell } from "./funnel-shell"
 
 type State =
@@ -21,22 +24,40 @@ type State =
 
 const C = ONBOARDING.continue
 
+/** Card used by every non-working state. */
+function Panel({ icon, tone = "info", title, children }: { icon: React.ReactNode; tone?: "info" | "danger"; title: string; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border bg-card p-6 text-start shadow-card sm:p-8">
+      <span className={cn("flex size-12 items-center justify-center rounded-xl [&>svg]:size-6", tone === "danger" ? "bg-destructive-soft text-destructive-ink" : "bg-accent text-primary")}>{icon}</span>
+      <h1 className="mt-4 font-display text-h2 font-bold text-foreground">{title}</h1>
+      {children}
+    </div>
+  )
+}
+
 /**
- * First stop after sign-up / sign-in from the funnel: applies the saved draft
- * (completes onboarding, creates the business profile, starts the free
- * preview) and opens the preview's results. If no preview could start, the
- * reason is shown before the builder. The visitor is never asked again.
+ * First stop after sign-up / sign-in from the funnel: claims the saved plan,
+ * applies the draft (completes onboarding, creates the business profile) and
+ * moves on — to the payment step for the package the visitor picked, or to
+ * the plan. Fires the Meta `CompleteRegistration` pixel once (marketing
+ * consent only). The visitor is never asked the questions again.
  */
 export function ContinueView({ planId = null, packageKey = null }: { planId?: string | null; packageKey?: string | null } = {}) {
   const router = useRouter()
   // next-auth v4 ignores update() while the session is still loading, so the draft is applied
   // only once the session is known — otherwise the token keeps hasCompletedOnboarding=false
   // and the middleware bounces the new customer back to /start (found by the Phase 7 journey).
-  const { status, update } = useSession()
+  const { status, update, data: session } = useSession()
   const [state, setState] = useState<State>({ kind: "working" })
   const [agree, setAgree] = useState(false)
+  const [consentError, setConsentError] = useState(false)
   const draftRef = useRef<CampaignDraft | null>(null)
   const started = useRef(false)
+
+  // Phase 1: browser CompleteRegistration (dedup id shared with the server CAPI event; no-op without consent).
+  useEffect(() => {
+    if (session?.user?.id) trackRegistrationPixel(session.user.id)
+  }, [session?.user?.id])
 
   const apply = useCallback(
     async (acceptTerms?: boolean) => {
@@ -111,29 +132,37 @@ export function ContinueView({ planId = null, packageKey = null }: { planId?: st
 
   return (
     <FunnelShell>
-      <div className="w-full max-w-lg pt-6 text-center sm:pt-12">
+      <div className="w-full max-w-[32rem] pt-4 sm:pt-10">
         {state.kind === "working" ? (
-          <div role="status" aria-live="polite">
-            <Loader2 className="mx-auto h-10 w-10 animate-spin text-mk-plum motion-reduce:animate-none" aria-hidden />
-            <h1 className="mt-6 text-2xl font-extrabold text-mk-ink">{C.title}</h1>
-            <p className="mt-3 text-base leading-8 text-mk-body">{C.body}</p>
+          <div role="status" aria-live="polite" className="rounded-xl border bg-card p-6 shadow-card sm:p-8">
+            <h1 className="font-display text-h2 font-bold text-foreground">{C.title}</h1>
+            <p className="mt-2 text-body text-muted-foreground">{C.body}</p>
+            <Tracker
+              orientation="vertical"
+              className="mt-6"
+              steps={[
+                { label: C.steps[0], state: "done", meta: C.stepMeta.plan },
+                { label: C.steps[1], state: "current", meta: C.stepMeta.account },
+                { label: C.steps[2], state: "todo", meta: C.stepMeta.pay },
+              ]}
+            />
           </div>
         ) : null}
 
         {state.kind === "notice" ? (
-          <div role="status" className="rounded-mk-card border border-white/[0.07] bg-card p-6 text-start shadow-mk-card sm:p-8">
-            <Info className="h-8 w-8 text-mk-plum" aria-hidden />
-            <h1 className="mt-4 text-2xl font-extrabold text-mk-ink">{C.noticeTitle}</h1>
-            <p className="mt-2 text-base leading-8 text-mk-body">{state.message}</p>
+          <Panel icon={<Info aria-hidden />} title={C.noticeTitle}>
+            <p role="status" className="mt-2 text-body text-muted-foreground">
+              {state.message}
+            </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link href={state.builderUrl} className={`${PRIMARY_CTA} h-12 px-6 text-base`}>
-                {C.noticeCta} <ArrowLeft className="h-4 w-4" aria-hidden />
+              <Link href={state.builderUrl} className={cn(buttonVariants({ size: "lg" }), "group")}>
+                {C.noticeCta} <ArrowLeft aria-hidden className="transition-transform duration-[var(--dur-2)] group-hover:-translate-x-0.5" />
               </Link>
-              <Link href="/pricing" className={`${SECONDARY_CTA} h-12 px-5 text-base`}>
+              <Link href="/pricing" className={buttonVariants({ variant: "outline", size: "lg" })}>
                 {C.noticePricing}
               </Link>
             </div>
-          </div>
+          </Panel>
         ) : null}
 
         {state.kind === "consent" ? (
@@ -141,59 +170,70 @@ export function ContinueView({ planId = null, packageKey = null }: { planId?: st
             onSubmit={(e) => {
               e.preventDefault()
               if (agree) void apply(true)
+              else setConsentError(true)
             }}
-            className="rounded-mk-card border border-white/[0.07] bg-card p-6 text-start shadow-mk-card sm:p-8"
           >
-            <ShieldCheck className="h-9 w-9 text-mk-plum" aria-hidden />
-            <h1 className="mt-4 text-2xl font-extrabold text-mk-ink">{C.consentTitle}</h1>
-            <p className="mt-2 text-base leading-8 text-mk-body">{C.consentBody}</p>
-            <label className="mt-5 flex cursor-pointer items-start gap-3 text-[0.9375rem] leading-7 text-mk-ink">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1.5 h-4 w-4 accent-mk-plum" />
-              <span>
-                {C.consentLabel} ·{" "}
-                <Link href="/terms" target="_blank" className="text-mk-pink-ink underline-offset-2 hover:underline">
-                  الشروط
-                </Link>{" "}
-                ·{" "}
-                <Link href="/privacy" target="_blank" className="text-mk-pink-ink underline-offset-2 hover:underline">
-                  الخصوصية
-                </Link>
-              </span>
-            </label>
-            <button type="submit" disabled={!agree} className={`${PRIMARY_CTA} mt-6 w-full px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50`}>
-              {C.consentCta} <ArrowLeft className="h-4 w-4" aria-hidden />
-            </button>
+            <Panel icon={<ShieldCheck aria-hidden />} title={C.consentTitle}>
+              <p className="mt-2 text-body text-muted-foreground">{C.consentBody}</p>
+              <label className="mt-5 flex min-h-11 cursor-pointer items-start gap-3 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={agree}
+                  onChange={(e) => {
+                    setAgree(e.target.checked)
+                    if (e.target.checked) setConsentError(false)
+                  }}
+                  aria-invalid={consentError || undefined}
+                  className="mt-1 size-5 shrink-0 accent-primary"
+                />
+                <span>
+                  {C.consentLabel} ·{" "}
+                  <Link href="/terms" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">
+                    الشروط
+                  </Link>{" "}
+                  ·{" "}
+                  <Link href="/privacy" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">
+                    الخصوصية
+                  </Link>
+                </span>
+              </label>
+              {consentError ? (
+                <p role="alert" className="mt-2 flex items-start gap-1.5 text-meta text-destructive-ink">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {AUTH.consentRequired}
+                </p>
+              ) : null}
+              <Button type="submit" size="xl" block className="mt-6">
+                {C.consentCta} <ArrowLeft aria-hidden />
+              </Button>
+            </Panel>
           </form>
         ) : null}
 
         {state.kind === "noDraft" ? (
-          <div>
-            <h1 className="text-2xl font-extrabold text-mk-ink">{C.noDraftTitle}</h1>
-            <p className="mt-3 text-base leading-8 text-mk-body">{C.noDraftBody}</p>
-            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              <Link href="/start" className={`${PRIMARY_CTA} px-6 py-3.5 text-base`}>
-                {C.noDraftCta} <ArrowLeft className="h-4 w-4" aria-hidden />
+          <Panel icon={<Info aria-hidden />} title={C.noDraftTitle}>
+            <p className="mt-2 text-body text-muted-foreground">{C.noDraftBody}</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Link href="/start" className={buttonVariants({ size: "lg" })}>
+                {C.noDraftCta} <ArrowLeft aria-hidden />
               </Link>
-              <Link href="/dashboard" className={`${SECONDARY_CTA} px-5 py-3 text-base`}>
-                لوحة التحكم
+              <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                {C.dashboard}
               </Link>
             </div>
-          </div>
+          </Panel>
         ) : null}
 
         {state.kind === "error" ? (
-          <div role="alert">
-            <AlertCircle className="mx-auto h-10 w-10 text-red-400" aria-hidden />
-            <h1 className="mt-4 text-xl font-bold text-mk-ink">{state.message}</h1>
-            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              <button type="button" onClick={() => void apply()} className={`${PRIMARY_CTA} px-6 py-3 text-base`}>
+          <Panel icon={<AlertCircle aria-hidden />} tone="danger" title={state.message}>
+            <div role="alert" className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Button size="lg" onClick={() => void apply()}>
                 {C.retry}
-              </button>
-              <Link href="/start" className={`${SECONDARY_CTA} px-5 py-3 text-base`}>
+              </Button>
+              <Link href="/start" className={buttonVariants({ variant: "outline", size: "lg" })}>
                 {ONBOARDING.steps.summary.edit}
               </Link>
             </div>
-          </div>
+          </Panel>
         ) : null}
       </div>
     </FunnelShell>

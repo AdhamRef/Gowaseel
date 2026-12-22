@@ -2,12 +2,17 @@
 
 import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowLeft, Check, Contact, Info, Layers, Search, ShieldCheck, Smartphone, Sparkles, TrendingUp, Users } from "lucide-react"
-import { BILLING_NOTE, CTA_NOTE, GUARANTEE, LIBRARY_STRIP, OFFER, TRUST, type Plan } from "@/content/plans"
+import { ArrowLeft, Check, FileText, Info, Layers, ShieldCheck, Smartphone, Users } from "lucide-react"
+import { BILLING_NOTE, CTA_NOTE, GUARANTEE, OFFER, TRUST, type Plan } from "@/content/plans"
+import { PRICING } from "@/content/copy"
+import { PayMarks } from "@/components/brand/pay-marks"
+import { Receipt, ReceiptRow, ReceiptTotal } from "@/components/kit/receipt"
+import { buttonVariants } from "@/components/ui/button"
 import { track } from "@/lib/client/track"
-import { cn } from "@/lib/utils"
+import { cn } from "@/components/public/cn"
 
 const num = (n: number) => new Intl.NumberFormat("en-US").format(n)
+const R = PRICING.receipt
 
 export interface PricingStats {
   /** Real, active companies in the database (null = unknown). */
@@ -18,18 +23,30 @@ export interface PricingStats {
 
 function Feature({ children }: { children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint/15 text-mint-ink ring-1 ring-mint/30" aria-hidden>
-        <Check className="h-3 w-3" strokeWidth={3.5} />
-      </span>
-      <span className="text-[0.9375rem] font-semibold leading-6 text-mk-ink/90">{children}</span>
+    <li className="flex items-start gap-2.5">
+      <Check className="mt-1 size-4 shrink-0 text-success" strokeWidth={2.5} aria-hidden />
+      <span className="text-sm text-foreground">{children}</span>
     </li>
   )
 }
 
-function PlanCard({ plan, doubled, offerOn, aiAvailable, exportOn, signedIn, planId, note = true }: { plan: Plan; doubled: boolean; offerOn: boolean; aiAvailable: boolean; exportOn: boolean; signedIn: boolean; planId?: string | null; note?: boolean }) {
+/** Clients a plan gives on this table right now (offer quantity while it is live). */
+function shownCompanies(plan: Plan, offerOn: boolean, doubled: boolean) {
+  return offerOn && plan.offerCompanies != null && doubled ? plan.offerCompanies : plan.regularCompanies
+}
+
+/**
+ * One plan as a receipt (Direction B motif 4): the client balance as the headline
+ * number, then label ····· value lines (clients, price per client, validity, no
+ * subscription), the total, the action and what's included. Never animated.
+ */
+function PlanCard({ plan, doubled, offerOn, aiAvailable, exportOn, signedIn, planId, note = true, baseUnit = null }: { plan: Plan; doubled: boolean; offerOn: boolean; aiAvailable: boolean; exportOn: boolean; signedIn: boolean; planId?: string | null; note?: boolean; baseUnit?: number | null }) {
   const hasOffer = offerOn && plan.offerCompanies != null
-  const companies = hasOffer && doubled ? plan.offerCompanies! : plan.regularCompanies
+  const companies = shownCompanies(plan, offerOn, doubled)
+  const unit = plan.priceEgp / companies
+  // The recommended card states its real saving per client against the entry plan (computed, never typed in).
+  const saving = plan.highlighted && baseUnit ? Math.round((1 - unit / baseUnit) * 100) : 0
+  const goal = PRICING.goals[plan.key] ?? plan.tagline
   // With a saved audience plan, checkout carries it so the paid campaign runs exactly that plan.
   const href = planId
     ? signedIn
@@ -38,111 +55,108 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, exportOn, signedIn, pla
     : signedIn
       ? `/dashboard/credits?package=${encodeURIComponent(plan.key)}#buy`
       : "/start"
-  const firstLine =
-    hasOffer && doubled ? (
-      <>
-        رصيد {num(plan.offerCompanies!)} عميل بدل {num(plan.regularCompanies)} {OFFER.samePrice()}
-      </>
-    ) : (
-      <>رصيد {num(companies)} عميل ببيانات التواصل المتاحة</>
-    )
+  const label = (hasOffer ? plan.cta.label : (plan.cta.afterOffer ?? plan.cta.label)).replace("{n}", num(companies))
 
-  const card = (
-    <article
-      aria-label={plan.name}
-      className={cn(
-        "relative flex h-full flex-col rounded-[24px] p-7 sm:p-8",
-        plan.highlighted
-          ? "bg-[linear-gradient(180deg,#14234D_0%,#0E1834_45%,#0D1630_100%)] shadow-[0_0_0_1px_rgba(59,103,214,0.35),0_30px_80px_-28px_rgba(59,103,214,0.65)] ring-2 ring-cta"
-          : "bg-card shadow-mk-card ring-1 ring-white/[0.07]",
-      )}
-    >
-      {plan.highlighted && plan.badge ? (
-        <p className="absolute inset-x-0 -top-4 z-10 mx-auto flex w-fit items-center gap-1.5 rounded-full bg-cta px-4 py-1.5 text-[0.8125rem] font-black text-white shadow-[0_8px_24px_-8px_rgba(59,103,214,0.8)] ring-4 ring-mk-navy">
-          <Sparkles className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden />
-          {plan.badge}
-        </p>
-      ) : null}
-
-      <h3 className="text-lg font-bold text-mk-ink">{plan.name}</h3>
-      <p className="mt-1.5 min-h-12 text-sm leading-6 text-mk-body">{plan.tagline}</p>
-
-      {/* Headline number: the company balance the plan gives (see BILLING_NOTE). */}
-      <div className="mt-2">
-        <p className="flex items-baseline gap-2.5">
-          <span className={cn("text-5xl font-black leading-none tracking-tight tabular-nums sm:text-6xl", hasOffer && doubled ? "text-mint-ink" : "text-mk-ink")}>{num(companies)}</span>
-          <span className="text-lg font-bold text-mk-ink">عميل</span>
-        </p>
-        {hasOffer && doubled ? (
-          <p className="mt-2 text-sm text-mk-muted">
-            بدل <s className="font-semibold tabular-nums decoration-mk-muted/80">{num(plan.regularCompanies)} عميل</s>
-          </p>
-        ) : null}
-      </div>
-
-      {/* Price: secondary. */}
-      <p className="mt-3 flex items-baseline gap-1.5 text-mk-body">
-        <span className="text-2xl font-black tabular-nums text-mk-ink">{num(plan.priceEgp)}</span>
-        <span className="text-sm font-semibold">جنيه</span>
-        <span className="text-sm text-mk-muted">/ مرة واحدة</span>
-      </p>
-
-      <Link
-        href={href}
-        onClick={() => track("package_selected", { packageKey: plan.key, placement: "pricing", recommended: "none" })}
-        className={cn(
-          "group mt-7 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-black transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-mk-navy focus-visible:ring-cta/50 active:translate-y-0",
-          plan.cta.style === "primary"
-            ? "bg-cta text-white shadow-[0_12px_32px_-12px_rgba(59,103,214,0.85)] hover:bg-cta-hover hover:shadow-[0_16px_40px_-12px_rgba(59,103,214,0.95)]"
-            : "bg-white/[0.05] text-[#C7D6FF] ring-1 ring-white/[0.12] hover:bg-white/[0.09] hover:ring-white/20",
-        )}
-      >
-        {(hasOffer ? plan.cta.label : (plan.cta.afterOffer ?? plan.cta.label)).replace("{n}", num(companies))}
-        <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1" aria-hidden />
-      </Link>
-      {note ? (
-        <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-xs text-mk-muted">
-          <ShieldCheck className="h-3.5 w-3.5 text-mint-ink" aria-hidden /> {CTA_NOTE}
-        </p>
-      ) : null}
-
-      <div className="mt-7 border-t border-white/[0.07] pt-6">
-        {plan.includes ? (
-          <p className="mb-5 flex items-center gap-2.5 rounded-xl bg-[#111E40] px-3.5 py-2.5 text-sm font-bold text-mk-ink ring-1 ring-white/[0.07]">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-cta/15 text-link ring-1 ring-cta/30" aria-hidden>
-              <Layers className="h-3.5 w-3.5" />
-            </span>
-            {plan.includes}
-          </p>
-        ) : null}
-      </div>
-      <ul className="flex-1 space-y-3.5">
-        <Feature>{firstLine}</Feature>
-        {aiAvailable && plan.aiPerCompany ? <Feature>{num(companies)} تحليل ذكاء اصطناعي + رسالة بداية لكل عميل</Feature> : null}
-        {aiAvailable && plan.deepResearchShare > 0 ? <Feature>{num(Math.floor(companies * plan.deepResearchShare))} بحث متعمق في مواقع العملاء</Feature> : null}
-        {plan.features
-          .filter((f) => typeof f === "string" || exportOn)
-          .map((f) => {
-            const text = typeof f === "string" ? f : f.text
-            return <Feature key={text}>{text}</Feature>
-          })}
-      </ul>
-    </article>
-  )
-
-  if (!plan.highlighted) return <div className="h-full transition-all duration-300 hover:-translate-y-2">{card}</div>
   return (
-    <div className="relative h-full transition-all duration-300 hover:-translate-y-2 lg:scale-105">
-      {card}
+    <Receipt
+      title={R.title(plan.name)}
+      tag={plan.highlighted ? plan.badge : undefined}
+      featured={plan.highlighted}
+      className="h-full [&>section]:flex [&>section]:h-full [&>section]:flex-col"
+      footer={
+        <>
+          <Link
+            href={href}
+            onClick={() => track("package_selected", { packageKey: plan.key, placement: "pricing", recommended: "none" })}
+            className={cn(buttonVariants({ size: "lg", block: true, variant: plan.highlighted ? "default" : "outline" }), "group")}
+          >
+            {label}
+            <ArrowLeft className="size-4 transition-transform duration-[var(--dur-2)] group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
+          </Link>
+          {note ? <p className="mt-2.5 text-center text-meta text-muted-foreground">{CTA_NOTE}</p> : null}
+          <div className="mt-6 border-t pt-5">
+            {plan.includes ? <p className="mb-3 text-meta font-semibold text-muted-foreground">{plan.includes}</p> : null}
+            <ul className="space-y-2.5">
+              {plan.includes ? null : <Feature>{`رصيد ${num(companies)} عميل ببيانات التواصل المتاحة`}</Feature>}
+              {aiAvailable && plan.aiPerCompany && !plan.includes ? <Feature>{`فكرة بيع ورسالة أولى جاهزة لكل عميل من الـ${num(companies)}`}</Feature> : null}
+              {aiAvailable && plan.deepResearchShare > 0 ? <Feature>{`قراية الموقع الرسمي لـ${num(Math.floor(companies * plan.deepResearchShare))} عميل، عشان الرسالة تبقى عن شغله`}</Feature> : null}
+              {plan.features
+                .filter((f) => typeof f === "string" || exportOn)
+                .map((f) => {
+                  const text = typeof f === "string" ? f : f.text
+                  return <Feature key={text}>{text}</Feature>
+                })}
+            </ul>
+          </div>
+        </>
+      }
+    >
+      <div className="-mt-1 mb-3">
+        <dt className="sr-only">{R.clients}</dt>
+        <dd>
+          <p className="flex items-baseline gap-2">
+            <span className={cn("num text-kpi font-bold", plan.highlighted ? "text-primary" : "text-foreground")}>{num(companies)}</span>
+            <span className="text-lg font-semibold text-foreground">عميل</span>
+          </p>
+          <p className="mt-1.5 min-h-10 text-meta text-muted-foreground">{goal}</p>
+          {hasOffer && doubled ? (
+            <p className="mt-2 inline-flex flex-wrap items-center gap-x-1.5 rounded-md bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-ink">
+              {OFFER.bonusLine(num(plan.offerCompanies! - plan.regularCompanies))}
+            </p>
+          ) : null}
+        </dd>
+      </div>
+      <ReceiptRow label={R.unit} value={R.unitValue(unit.toFixed(2))} />
+      <ReceiptRow label={R.validity} value={R.validityValue} />
+      <ReceiptRow label={R.subscription} value={R.subscriptionValue} />
+      {saving >= 10 ? <ReceiptRow label="التوفير في سعر العميل" value={<span className="text-success-ink">{`${saving}%`}</span>} /> : null}
+      <ReceiptTotal label={R.total} value={<>{num(plan.priceEgp)} <span className="text-base font-semibold">{R.currency}</span></>} note={hasOffer && doubled ? `${R.once} · ${OFFER.afterLine(num(plan.regularCompanies))}` : R.once} />
+    </Receipt>
+  )
+}
+
+/** The payment strip: the method (text marks, no official logos), the order number, manual review and the refund seal. */
+function PaymentStrip({ refundDays, seal }: { refundDays: number; seal: boolean }) {
+  const s = PRICING.strip
+  return (
+    <div className="mx-auto mt-10 flex max-w-[60rem] flex-col gap-5 rounded-xl border bg-card p-5 shadow-card sm:p-6 md:flex-row md:items-center md:gap-8">
+      <div className="flex flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-meta font-semibold text-muted-foreground">{s.label}</span>
+          <PayMarks />
+        </div>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-meta text-foreground">
+          <li className="inline-flex items-center gap-1.5">
+            <FileText className="size-4 text-primary" aria-hidden /> {s.reference}
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="size-4 text-primary" aria-hidden /> {s.review}
+          </li>
+        </ul>
+      </div>
+      {seal ? (
+        <div className="flex items-center gap-4 border-t pt-5 md:max-w-[24rem] md:border-s md:border-t-0 md:ps-8 md:pt-0">
+          <span aria-hidden className="relative isolate flex size-[4.5rem] shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-primary/40 bg-accent text-primary">
+           
+            <span className="text-xs font-semibold">{s.sealTop}</span>
+            <span className="num text-sm font-bold">{s.sealDays(num(refundDays))}</span>
+          </span>
+          <p className="text-meta text-foreground">
+            {GUARANTEE.title(num(refundDays))}.{" "}
+            <Link href="/refund-policy" className="font-semibold text-primary underline-offset-4 hover:underline">
+              {s.refundLink}
+            </Link>
+          </p>
+        </div>
+      ) : null}
     </div>
   )
 }
 
-const STRIP_ICON = { search: Search, growth: TrendingUp, contacts: Contact } as const
-
 /**
- * The Gomexo pricing table. Plans, prices and copy come from content/plans.ts;
- * the countdown targets the real OFFER.endsAt, and the trust numbers are live.
+ * The Gomexo pricing table: three receipts (the recommended one raised with the
+ * security stripe), what the number means, and the payment strip. Plans, prices
+ * and copy come from content/plans.ts; trust numbers are live (thresholds in TRUST).
  */
 export function PricingTable({
   plans,
@@ -167,9 +181,9 @@ export function PricingTable({
   refundDays: number
   /** The audience plan this pricing is shown for (reveal page). */
   planId?: string | null
-  /** Landing page: cards, billing note and refund only (no library strip / trust bar). */
+  /** Landing page: cards, billing note and payment strip only (no trust bar). */
   compact?: boolean
-  /** The landing trust band already shows the refund promise. */
+  /** The page already shows the refund seal elsewhere. */
   hideGuarantee?: boolean
   /** One line about how payment works (only when checkout is live). */
   paymentNote?: string | null
@@ -195,110 +209,70 @@ export function PricingTable({
     return () => io.disconnect()
   }, [plans, compact])
 
+  const base = plans[0]
+  const baseUnit = base ? base.priceEgp / shownCompanies(base, offerOn, doubled) : null
   const db = stats.databaseCompanies != null && stats.databaseCompanies >= TRUST.minDatabaseShown ? num(stats.databaseCompanies) : null
   const customers = stats.customers != null && stats.customers >= TRUST.minCustomersShown ? num(stats.customers) : null
 
   return (
     <div ref={ref} dir="rtl" className="relative">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-[36rem] max-w-5xl bg-[radial-gradient(50%_50%_at_50%_40%,rgba(59,103,214,0.18),transparent_70%)]" />
-
-      <ul className="mx-auto mt-6 grid max-w-6xl grid-cols-1 items-stretch gap-8 lg:grid-cols-3 lg:gap-6">
+      <ul className="mx-auto mt-10 grid max-w-[68rem] grid-cols-1 items-stretch gap-6 lg:grid-cols-3 lg:items-end">
         {plans.map((p) => (
-          <li key={p.key} className={cn("min-w-0", p.highlighted && "order-first lg:order-none")}>
-            <PlanCard plan={p} doubled={doubled} offerOn={offerOn} aiAvailable={aiAvailable} exportOn={exportOn} signedIn={signedIn} planId={planId} note={!hideGuarantee} />
+          <li key={p.key} className={cn("min-w-0", p.highlighted && "order-first lg:order-none lg:-translate-y-3")}>
+            <PlanCard plan={p} doubled={doubled} offerOn={offerOn} aiAvailable={aiAvailable} exportOn={exportOn} signedIn={signedIn} planId={planId} note={!hideGuarantee} baseUnit={baseUnit} />
           </li>
         ))}
       </ul>
 
       {/* What the number means — visible, never only in an FAQ. */}
-      <div className={cn("mx-auto mt-10 max-w-3xl rounded-2xl px-5 py-4 ring-1", compact ? "bg-card ring-white/[0.07]" : "bg-[#0F1A3A] ring-white/[0.08]")}>
-        <p className="flex items-start gap-2.5 text-[0.9375rem] leading-7 text-mk-body">
-          <Info className="mt-1 h-4 w-4 shrink-0 text-link" aria-hidden />
-          <span>
-            <strong className="font-bold text-mk-ink">{BILLING_NOTE.title}</strong> {BILLING_NOTE.body}
-          </span>
-        </p>
-        {paymentNote ? (
-          <p className="mt-2 flex items-start gap-2.5 text-sm leading-6 text-mk-body">
-            <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-link" aria-hidden />
-            {paymentNote}
-          </p>
-        ) : null}
-      </div>
-
-      {/* Guarantee */}
-      {hideGuarantee ? null : (
-      <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-4 rounded-[24px] bg-card p-6 text-center shadow-mk-card ring-1 ring-white/[0.07] sm:flex-row sm:text-start">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-mint/10 text-mint-ink ring-1 ring-mint/25">
-          <ShieldCheck className="h-7 w-7" aria-hidden />
+      <p className="mx-auto mt-8 flex max-w-[60rem] items-start gap-2.5 text-body text-muted-foreground">
+        <Info className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+        <span>
+          <strong className="font-semibold text-foreground">{BILLING_NOTE.title}</strong> {BILLING_NOTE.body}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-black text-mk-ink">{GUARANTEE.title(num(refundDays))}</p>
-          <p className="mt-1 text-sm leading-6 text-mk-body">
-            {GUARANTEE.body}{" "}
-            <Link href="/refund-policy" className="font-semibold text-link underline-offset-4 hover:underline">
-              سياسة الاسترجاع
-            </Link>
-          </p>
-        </div>
-      </div>
-      )}
+      </p>
+      {paymentNote ? (
+        <p className="mx-auto mt-2 flex max-w-[60rem] items-start gap-2.5 text-meta text-muted-foreground">
+          <Smartphone className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          {paymentNote}
+        </p>
+      ) : null}
+
+      <PaymentStrip refundDays={refundDays} seal={!hideGuarantee} />
 
       {compact ? null : (
-        <>
-          {/* Library strip */}
-          <section aria-labelledby="library-strip" className="mx-auto mt-20 max-w-6xl">
-            <h2 id="library-strip" className="text-center text-2xl font-black text-mk-ink sm:text-3xl">
-              {LIBRARY_STRIP.title}
-            </h2>
-            <ul className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-              {LIBRARY_STRIP.items.map((it) => {
-                const Icon = STRIP_ICON[it.icon as keyof typeof STRIP_ICON]
-                return (
-                  <li key={it.title} className="rounded-[24px] bg-card p-6 shadow-mk-card ring-1 ring-white/[0.07] transition-all duration-300 hover:-translate-y-1">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mint-tint text-mint-ink ring-1 ring-mint/20">
-                      <Icon className="h-5 w-5" aria-hidden />
-                    </span>
-                    <h3 className="mt-4 text-base font-bold text-mk-ink">{it.title}</h3>
-                    <p className="mt-1.5 text-sm leading-6 text-mk-body">{it.body}</p>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-
-          {/* Trust bar — live numbers only */}
-          <section aria-label="ليه تثق في جوميكسو" className="mx-auto mt-16 max-w-6xl border-y border-white/[0.07] py-8">
-            {customers || db ? (
-              <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-base font-bold text-mk-ink">
-                {customers ? (
-                  <span className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-link" aria-hidden /> {TRUST.customersLine(customers)}
-                  </span>
-                ) : null}
-                {db ? (
-                  <span className="flex items-center gap-2">
-                    <Layers className="h-5 w-5 text-link" aria-hidden /> {TRUST.databaseLine(db)}
-                  </span>
-                ) : null}
-              </p>
-            ) : null}
-            {TRUST.logos.length ? (
-              <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-60 brightness-0 invert">
-                {TRUST.logos.map((l) => (
-                  <li key={l.src}><img src={l.src} alt={l.alt} className="h-8 w-auto" loading="lazy" /></li>
-                ))}
-              </ul>
-            ) : null}
-            <ul className={cn("flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-mk-body", (customers || db || TRUST.logos.length) && "mt-6")}>
-              {TRUST.points.map((t) => (
-                <li key={t} className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-mint-ink" aria-hidden /> {t}
+        <section aria-label="ليه تثق في جوميكسو" className="mx-auto mt-12 max-w-[60rem] border-y py-6">
+          {customers || db ? (
+            <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center font-semibold text-foreground">
+              {customers ? (
+                <span className="flex items-center gap-2">
+                  <Users className="size-5 text-primary" aria-hidden /> {TRUST.customersLine(customers)}
+                </span>
+              ) : null}
+              {db ? (
+                <span className="flex items-center gap-2">
+                  <Layers className="size-5 text-primary" aria-hidden /> {TRUST.databaseLine(db)}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
+          {TRUST.logos.length ? (
+            <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-60 grayscale">
+              {TRUST.logos.map((l) => (
+                <li key={l.src}>
+                  <img src={l.src} alt={l.alt} className="h-8 w-auto" loading="lazy" />
                 </li>
               ))}
             </ul>
-          </section>
-        </>
+          ) : null}
+          <ul className={cn("flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-meta text-foreground", (customers || db || TRUST.logos.length) && "mt-5")}>
+            {TRUST.points.map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-success" aria-hidden /> {t}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   )

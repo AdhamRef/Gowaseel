@@ -30,7 +30,8 @@ import { fetchLatestReviews } from "../providers/adapters/outscraperReviews"
 
 export const LOCK_MS = 5 * 60_000
 const MAX_ATTEMPTS = 3
-const MAX_PAGES_PER_PROVIDER = 50
+/** Runaway guard: 50 pages, more only for large paid packages (sources return ~20 records a page). */
+const maxPagesFor = (requested: number) => Math.max(50, Math.ceil((requested * 1.5) / 20))
 
 export interface ProcessOptions {
   workerId: string
@@ -375,7 +376,7 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
       continue
     }
     let cursor: string | null = null
-    for (let pageNo = 0; pageNo < MAX_PAGES_PER_PROVIDER && remaining() > 0; pageNo++) {
+    for (let pageNo = 0; pageNo < maxPagesFor(job.requestedCount) && remaining() > 0; pageNo++) {
       if (await cancelRequested(job.id)) {
         await event(job.id, "CANCELLING", "اتطلب إلغاء — بنقفل البحث")
         return finalizeJob(job.id, "CANCELLED", { errorCode: "CANCELLED_BY_USER", metrics: metrics(s) })
@@ -620,10 +621,10 @@ async function run(job: SearchJob, opts: ProcessOptions, sleep: (ms: number) => 
               : "INSUFFICIENT_COVERAGE"
   const errorMessage =
     errorCode === "BUDGET_EXCEEDED" ? "وقفنا عند حد الميزانية — دي النتائج اللي اتجمعت لحد دلوقتي."
-      : errorCode === "FILTERS_TOO_STRICT" ? `الفلاتر ضيقة: راجعنا ${s.sourceRecords} شركة من المصدر وطابق منها ${s.delivered} بس. الكريدت غير المستخدم رجع لرصيدك.`
-      : errorCode === "PROVIDER_BUSY" ? "مصدر البيانات مشغول دلوقتي — دي النتائج اللي اتجمعت، والكريدت غير المستخدم رجع لرصيدك."
-      : errorCode === "PROVIDER_ERROR" ? "مصدر البيانات واجه مشكلة. الكريدت غير المستخدم رجع لرصيدك."
-        : errorCode === "INSUFFICIENT_COVERAGE" ? "مفيش نتائج مؤهلة كفاية لنوع النشاط ده في المنطقة دي حاليًا. الباقي رجع لرصيدك."
+      : errorCode === "FILTERS_TOO_STRICT" ? `الفلاتر ضيقة: راجعنا ${s.sourceRecords} نشاط من المصدر وطابق منهم ${s.delivered} بس. اللي مااتستخدمش رجع لرصيدك.`
+      : errorCode === "PROVIDER_BUSY" ? "مصدر البيانات مشغول دلوقتي — دي النتائج اللي اتجمعت، واللي مااتستخدمش رجع لرصيدك."
+      : errorCode === "PROVIDER_ERROR" ? "مصدر البيانات واجه مشكلة. اللي مااتستخدمش رجع لرصيدك."
+        : errorCode === "INSUFFICIENT_COVERAGE" ? "مفيش نتائج مطابقة كفاية لنوع النشاط ده في المنطقة دي حاليًا. الباقي رجع لرصيدك."
           : null
   return finalizeJob(job.id, status, { errorCode, errorMessage, metrics: metrics(s) })
 }
@@ -677,7 +678,7 @@ export async function reapStaleJobs() {
   for (const j of stale) {
     if (j.attempts >= MAX_ATTEMPTS) {
       const delivered = await prisma.searchResult.count({ where: { searchJobId: j.id } })
-      await finalizeJob(j.id, delivered > 0 ? "PARTIAL" : "FAILED", { errorCode: "WORKER_TIMEOUT", errorMessage: "البحث وقف بشكل غير متوقع. الكريدت غير المستخدم رجع." })
+      await finalizeJob(j.id, delivered > 0 ? "PARTIAL" : "FAILED", { errorCode: "WORKER_TIMEOUT", errorMessage: "البحث وقف بشكل غير متوقع. اللي مااتستخدمش رجع لرصيدك." })
     } else {
       await prisma.searchJob.updateMany({ where: { id: j.id, status: "RUNNING", lockedUntil: { lt: now } }, data: { status: "QUEUED", lockedBy: null, lockedUntil: null } })
     }

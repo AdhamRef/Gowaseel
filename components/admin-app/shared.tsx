@@ -37,7 +37,7 @@ export function FlagBadges({ flags }: { flags?: string[] | null }) {
   )
 }
 
-export const KIND_LABELS: Record<string, string> = { CREDITS: "باقة كريدت", COURSE: "الكورس" }
+export const KIND_LABELS: Record<string, string> = { CREDITS: "رصيد عملاء", COURSE: "الكورس" }
 
 /** Human-readable message for any thrown value (API errors carry safe Arabic text). */
 export function errorMessage(e: unknown): string {
@@ -71,14 +71,14 @@ export function Field({
   const describedBy = [hint ? hintId : null, error ? errId : null].filter(Boolean).join(" ") || undefined
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={id} className="text-[0.8125rem] font-medium text-foreground">
+      <Label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
-        {required ? <span className="text-rose-400" aria-hidden> *</span> : null}
+        {required ? <span className="text-destructive-ink" aria-hidden> *</span> : null}
       </Label>
       {children({ id, describedBy, invalid: !!error })}
       {hint ? <p id={hintId} className="text-xs leading-5 text-muted-foreground">{hint}</p> : null}
       {error ? (
-        <p id={errId} role="alert" className="text-xs font-medium text-rose-400">
+        <p id={errId} role="alert" className="text-xs font-medium text-destructive-ink">
           {error}
         </p>
       ) : null}
@@ -93,8 +93,8 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   const from = (page - 1) * pageSize + 1
   const to = Math.min(total, page * pageSize)
   return (
-    <nav aria-label="التنقل بين الصفحات" className="-mx-4 -mb-4 mt-4 flex items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-[0.8125rem]">
-      <span className="text-muted-foreground tabular-nums">
+    <nav aria-label="التنقل بين الصفحات" className="-mx-5 -mb-5 mt-4 flex items-center justify-between gap-2 border-t border-border px-5 py-3 text-sm sm:-mx-6 sm:-mb-6 sm:px-6">
+      <span className="text-muted-foreground num">
         <span className="font-medium text-foreground">
           {from}–{to}
         </span>{" "}
@@ -120,6 +120,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   destructive,
+  approve,
   busy,
   onConfirm,
 }: {
@@ -129,26 +130,28 @@ export function ConfirmDialog({
   description: ReactNode
   confirmLabel: string
   destructive?: boolean
+  /** Payment approval only: the green confirm button. */
+  approve?: boolean
   busy?: boolean
   onConfirm: () => void
 }) {
   return (
     <AlertDialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
-      <AlertDialogContent dir="rtl" className="rounded-xl p-5 sm:max-w-md">
-        <AlertDialogHeader className="text-right sm:text-right">
-          <AlertDialogTitle className={cn("text-base font-semibold", destructive ? "text-rose-300" : "text-foreground")}>{title}</AlertDialogTitle>
+      <AlertDialogContent className="sm:max-w-md">
+        <AlertDialogHeader>
+          <AlertDialogTitle className={cn("text-base font-semibold", destructive ? "text-destructive-ink" : "text-foreground")}>{title}</AlertDialogTitle>
           <AlertDialogDescription asChild>
-            <div className="text-[0.8125rem] leading-6 text-muted-foreground">{description}</div>
+            <div className="text-sm leading-6 text-muted-foreground">{description}</div>
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="gap-2 sm:justify-start">
+        <AlertDialogFooter>
           <AlertDialogAction
             disabled={busy}
             onClick={(e) => {
               e.preventDefault()
               onConfirm()
             }}
-            className={cn(buttonVariants({ variant: destructive ? "destructive" : "default" }))}
+            className={cn(buttonVariants({ variant: destructive ? "destructive" : approve ? "success" : "default" }))}
           >
             {busy ? "جاري التنفيذ..." : confirmLabel}
           </AlertDialogAction>
@@ -172,11 +175,11 @@ export function JsonDetails({ value, summary = "التفاصيل" }: { value: un
   }
   return (
     <details className="group max-w-md">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm text-xs font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40">
+      <summary className="inline-flex cursor-pointer max-sm:min-h-11 list-none items-center gap-1 rounded-sm text-xs font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         <ChevronLeft aria-hidden className="h-3.5 w-3.5 transition-transform group-open:-rotate-90 motion-reduce:transition-none" />
         {summary}
       </summary>
-      <pre dir="ltr" className="mt-2 max-h-64 overflow-auto rounded-md border border-border bg-canvas p-2.5 text-left font-mono text-[0.6875rem] leading-snug text-foreground">
+      <pre dir="ltr" className="mt-2 max-h-64 overflow-auto rounded-md border border-border bg-canvas p-2.5 text-start num text-xs leading-snug text-foreground">
         {text}
       </pre>
     </details>
@@ -200,7 +203,7 @@ export function KV({ items }: { items: Array<[string, ReactNode]> }) {
 /** Compact single-column key/value list for a detail page's right rail. */
 export function RailDetails({ items }: { items: Array<[ReactNode, ReactNode]> }) {
   return (
-    <dl className="-my-1.5 divide-y divide-border text-[0.8125rem]">
+    <dl className="-my-1.5 divide-y divide-border text-sm">
       {items.map(([k, v], i) => (
         <div key={i} className="grid grid-cols-[minmax(0,110px)_minmax(0,1fr)] items-baseline gap-3 py-2">
           <dt className="text-xs text-muted-foreground">{k}</dt>

@@ -5,19 +5,23 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { BookmarkPlus, Info, Loader2, RotateCw, Search, Sparkles, Table2, Unlock } from "lucide-react"
+import { BookmarkPlus, Info, Loader2, RotateCw, Search, Sparkles, Unlock } from "lucide-react"
 import { api, fetcher, newIdempotencyKey } from "@/lib/client/api"
-import { formatNumber, JOB_STATUS } from "@/lib/client/format"
-import { EmptyState, ErrorState, ProgressBar, StatusPill, Workspace } from "@/components/kit"
+import { formatDate, formatNumber } from "@/lib/client/format"
+import { Callout, EmptyState, ErrorState, Page, PageHeader, ProgressBar, StatusPill } from "@/components/kit"
+import { JobStatusBadge } from "@/components/kit/status-badge"
+import type { JobStatus } from "@/components/kit/status"
+import { StatementGhostLine } from "@/components/kit/statement"
+import { ActionBar } from "@/components/kit/action-bar"
 import { Button } from "@/components/ui/button"
-import { ConfirmDialog, describeFilters, errorMessage, useMe, type Paged, type ResultRow } from "@/components/dashboard-app/shared"
+import { ConfirmDialog, describeFilters, errorMessage, type Paged, type ResultRow } from "@/components/dashboard-app/shared"
 import { RecordSheet, ResultsTable } from "@/components/dashboard-app/results-table"
+import { ResultCard } from "@/components/dashboard-app/result-card"
 import { SaveToListDialog } from "@/components/dashboard-app/save-to-list-dialog"
-import { ExportMenu } from "@/components/dashboard-app/export-buttons"
+import { ExportExcelButton, ExportMenu } from "@/components/dashboard-app/export-buttons"
 import { ACTIVE_STATUSES, JobDetailsSheet, RETRYABLE_STATUSES, aiActive, jobErrorText, type JobDetailResponse } from "@/components/dashboard-app/job-detail"
 import { RelaxSuggestions } from "@/components/dashboard-app/relax-suggestions"
 import { FilterChips, FilterMenu, GridLoading, GridPager, RowSearch, type Tri, type TriFilter } from "@/components/dashboard-app/table-chrome"
-import { WorkspaceHeader, WorkspaceToolbar } from "@/components/dashboard-app/workspace"
 import { CampaignStages } from "@/components/dashboard-app/next-step"
 import { PreviewUpgrade, ResultsTips } from "@/components/dashboard-app/results-guidance"
 import { ReviewRequest } from "@/components/dashboard-app/review-request"
@@ -32,16 +36,28 @@ interface ResultsResponse extends Paged<ResultRow> {
 
 const PAGE_SIZE = 50
 
+/** Ghost statement lines for the «still collecting» state. */
+function CollectingPreview() {
+  return (
+    <ul className="divide-y divide-border rounded-lg border border-dashed border-border-strong bg-card text-start">
+      <StatementGhostLine />
+      <StatementGhostLine />
+      <StatementGhostLine />
+    </ul>
+  )
+}
+
 /**
- * A campaign's results: real stage progress while it fills (collect → de-dup
- * → AI → ready), then the companies with search, filters, selection → list,
- * export, a record panel per company, first-visit tips and — only for a
- * finished free preview — the offer to run the same campaign in full.
+ * A campaign's client list («قايمة عملائك»): real stage progress while it fills
+ * (collect → de-dup → messages → ready), then the clients — statement cards with
+ * one-tap call / WhatsApp / map on phones, the spreadsheet grid from 768px —
+ * with search, filters, selection → list, Excel download, a record panel per
+ * client, first-visit tips and, only for a finished free preview, the offer to
+ * run the same campaign in full.
  */
-export default function TablePage() {
+export default function ResultsPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const me = useMe()
   const [page, setPage] = useState(1)
   const [hasPhone, setHasPhone] = useState<Tri>("any")
   const [hasWebsite, setHasWebsite] = useState<Tri>("any")
@@ -49,6 +65,7 @@ export default function TablePage() {
   const [q, setQ] = useState("")
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [saveOpen, setSaveOpen] = useState(false)
+  const [saveIds, setSaveIds] = useState<string[]>([])
   const [unlockTarget, setUnlockTarget] = useState<ResultRow | null>(null)
   const [unlocking, setUnlocking] = useState(false)
   const [openRow, setOpenRow] = useState<ResultRow | null>(null)
@@ -58,6 +75,7 @@ export default function TablePage() {
   const [retryOpen, setRetryOpen] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const retryKey = useRef<string | null>(null)
+  const wallet = useSWR<{ availableCredits: number; creditsPerRecord: number; unlockCostCredits: number }>(unlockTarget ? "/api/wallet" : null, fetcher)
 
   // debounce search text
   useEffect(() => {
@@ -88,9 +106,15 @@ export default function TablePage() {
     { key: "web", label: "الموقع", value: hasWebsite, onChange: (v) => (setHasWebsite(v), setPage(1)) },
   ]
   const filtered = !!q || hasPhone !== "any" || hasWebsite !== "any"
+  const clearFilters = () => {
+    setQInput("")
+    setHasPhone("any")
+    setHasWebsite("any")
+    setPage(1)
+  }
 
-  // Collection / AI just finished: polling stops, so fetch the rows once more — otherwise the
-  // last poll can predate the final insights and openers stay hidden until a reload.
+  // Collection / messages just finished: polling stops, so fetch the rows once more — otherwise the
+  // last poll can predate the final messages and they stay hidden until a reload.
   const busy = active || aiRunning
   const wasBusy = useRef(busy)
   useEffect(() => {
@@ -125,17 +149,22 @@ export default function TablePage() {
       return n
     })
   }
+  /** Save the selection — or, with nothing selected, every client on this page. */
+  function openSave(ids?: string[]) {
+    setSaveIds(ids ?? (selected.size ? [...selected] : (data?.items ?? []).map((r) => r.resultId)))
+    setSaveOpen(true)
+  }
 
   async function unlock() {
     if (!unlockTarget) return
     setUnlocking(true)
     try {
       const res = await api<{ result: { chargedCredits: number } }>(`/api/results/${unlockTarget.resultId}/unlock`, { method: "POST" })
-      toast.success(res.result.chargedCredits > 0 ? `اتفتحت بيانات الشركة واتخصم ${formatNumber(res.result.chargedCredits)} كريدت` : "اتفتحت بيانات الشركة")
+      toast.success(res.result.chargedCredits > 0 ? "بيانات العميل اتفتحت واتخصم من رصيدك" : "بيانات العميل اتفتحت")
       setUnlockTarget(null)
       setOpenRow(null)
       mutate()
-      me.mutate()
+      void wallet.mutate()
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -173,190 +202,238 @@ export default function TablePage() {
   const j = job.data?.job
   const d = describeFilters(j?.filters)
   const isAi = j?.productMode === "AI_PROSPECTING"
-  const title = j ? j.campaignName || `${d.what} — ${d.where}` : "الحملة"
+  const title = j ? j.campaignName || `${d.what} في ${d.where}` : "الحملة"
   const stage = j ? campaignStage({ status: j.status, ai: isAi, aiStatus: j.ai?.status ?? null }) : "done"
-  const st = j ? JOB_STATUS[j.status] ?? { label: j.status, tone: "neutral" as const } : null
-  // The visible table can be a poll ahead of the job row; never show fewer than it holds.
+  // The visible list can be a poll ahead of the job row; never show fewer than it holds.
   const delivered = j ? Math.max(j.fulfilledCount, data && !filtered ? data.total : 0) : 0
   const pct = j ? Math.max(0, Math.min(100, Math.round(Math.max(j.progress, (delivered / Math.max(1, j.requestedCount)) * 100)))) : 0
   const errText = j && !active ? jobErrorText(j) : null
   const isDemo = !!data?.isDemo || !!j?.isDemo
   const previewCount = data?.items.filter((r) => r.visibility === "PREVIEW").length ?? 0
+  const hasRows = !!data && data.items.length > 0
+  const exportEndpoint = `/api/search/jobs/${id}/export`
+  const cpr = Math.max(1, wallet.data?.creditsPerRecord ?? 1)
 
   const unlockButton = (r: ResultRow) =>
     r.visibility === "PREVIEW" ? (
-      <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => setUnlockTarget(r)}>
-        <Unlock className="!size-3" aria-hidden /> افتح
+      <Button size="sm" variant="outline" className="h-8 px-2.5" onClick={() => setUnlockTarget(r)}>
+        <Unlock className="size-3.5" aria-hidden /> افتح
       </Button>
     ) : (
       <StatusPill label="مفتوح" tone="success" />
     )
 
+  const meta = j ? (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <JobStatusBadge status={j.status as JobStatus} />
+      <span>{[d.what, d.where].join(" · ")}</span>
+      <span aria-hidden>·</span>
+      <span>{formatDate(j.createdAt, false)}</span>
+      {j.mode === "PREVIEW" ? <StatusPill label="معاينة ببلاش" tone="info" /> : null}
+    </span>
+  ) : null
+
   return (
-    <Workspace className="h-[calc(100dvh-3rem)] min-h-0 lg:h-dvh">
-      <WorkspaceHeader
-        icon={<Table2 />}
-        hue="blue"
-        crumbs={[{ label: "الحملات", href: "/dashboard/jobs" }, { label: <span className="flex items-center gap-2">{title}{st ? <StatusPill label={st.label} tone={st.tone} dot /> : null}</span> }]}
+    <Page className="pb-32 md:pb-16">
+      <PageHeader
+        back={{ href: "/dashboard/jobs", label: "الحملات" }}
+        title={title}
+        description={meta}
         actions={
           <>
             <Button variant="ghost" size="sm" onClick={() => setDetailsOpen(true)}>
-              <Info aria-hidden /> التفاصيل
+              <Info aria-hidden /> تفاصيل الحملة
             </Button>
-            <ExportMenu endpoint={`/api/search/jobs/${id}/export`} disabled={!data || data.total === 0} />
-            <Button size="sm" disabled={selected.size === 0} onClick={() => setSaveOpen(true)}>
-              <BookmarkPlus aria-hidden /> حفظ في قائمة{selected.size ? ` (${formatNumber(selected.size)})` : ""}
-            </Button>
+            <span className="hidden md:contents">
+              <ExportMenu endpoint={exportEndpoint} disabled={!data || data.total === 0} />
+              <Button size="sm" disabled={!hasRows} onClick={() => openSave()}>
+                <BookmarkPlus aria-hidden /> احفظ في قايمة{selected.size ? ` (${formatNumber(selected.size)})` : ""}
+              </Button>
+            </span>
           </>
         }
       />
 
+      {/* Delivered so far — the statement total */}
+      {j && !active && delivered > 0 ? (
+        <p className="-mt-2 text-sm text-muted-foreground">
+          وصلك <strong className="num font-semibold text-foreground">{formatNumber(delivered)}</strong> عميل من <span className="num">{formatNumber(j.requestedCount)}</span>
+          {j.duplicateCount > 0 ? ` · ${DASHBOARD.states.running.duplicates(formatNumber(j.duplicateCount))}` : ""}
+        </p>
+      ) : null}
+
       {/* Live progress */}
       {j && active ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-muted px-4 py-2.5 lg:px-5" aria-live="polite">
-          <span className="flex items-center gap-2 text-[0.8125rem] text-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden />
-            {j.cancelRequested ? "جاري الإلغاء — هيتوقف بعد الدفعة الحالية" : stage === "queued" ? DASHBOARD.stages.QUEUED : DASHBOARD.stages.RUNNING} · اتسلم{" "}
-            <strong className="font-semibold tabular-nums">{formatNumber(delivered)}</strong> من <span className="tabular-nums">{formatNumber(j.requestedCount)}</span> شركة
-            {j.duplicateCount > 0 ? <span className="text-muted-foreground"> · {DASHBOARD.states.running.duplicates(formatNumber(j.duplicateCount))}</span> : null}
-          </span>
-          <CampaignStages stage={stage} ai={isAi} className="hidden xl:flex" />
-          <div className="w-full max-w-xs flex-1">
-            <ProgressBar value={pct} label="الشركات اللي اتسلمت من المطلوب" />
+        <section aria-live="polite" className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Loader2 className="size-4 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
+            <p className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+              {j.cancelRequested ? "جاري الإلغاء — هيتوقف بعد الدفعة الحالية" : stage === "queued" ? DASHBOARD.stages.QUEUED : DASHBOARD.stages.RUNNING}
+            </p>
+            {!j.cancelRequested ? (
+              <Button variant="ghost" size="sm" onClick={() => setCancelOpen(true)}>
+                إلغاء
+              </Button>
+            ) : null}
           </div>
-          {!j.cancelRequested ? (
-            <Button variant="ghost" size="sm" className="mr-auto" onClick={() => setCancelOpen(true)}>
-              إلغاء
-            </Button>
-          ) : null}
-        </div>
+          <CampaignStages stage={stage} ai={isAi} />
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <ProgressBar value={pct} label="العملاء اللي وصلوك من المطلوب" />
+            </div>
+            <span className="num shrink-0 text-meta text-muted-foreground">
+              <strong className="font-semibold text-foreground">{formatNumber(delivered)}</strong> / {formatNumber(j.requestedCount)}
+            </span>
+          </div>
+          {j.duplicateCount > 0 ? <p className="text-meta text-muted-foreground">{DASHBOARD.states.running.duplicates(formatNumber(j.duplicateCount))}</p> : null}
+        </section>
       ) : null}
 
-      {/* AI phase */}
-      {j?.ai && !active && (aiRunning || j.ai.status === "FAILED" || j.ai.status === "PARTIAL") ? (
-        <div
-          className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 text-[0.8125rem] lg:px-5 ${aiRunning ? "border-border bg-muted" : "border-amber-500/25 bg-amber-500/10 text-amber-100"}`}
-          aria-live="polite"
-        >
-          {aiRunning ? (
-            <>
-              <span className="flex items-center gap-2 text-foreground">
-                <Sparkles className="h-3.5 w-3.5 animate-pulse text-mint-ink" aria-hidden />
-                {DASHBOARD.stages.AI} اتجهز <strong className="font-semibold tabular-nums">{formatNumber(j.ai.delivered)}</strong> من{" "}
-                <span className="tabular-nums">{formatNumber(Math.min(j.ai.requested, delivered) || j.ai.requested)}</span>
-              </span>
-              <CampaignStages stage={stage} ai className="hidden xl:flex" />
-              <div className="w-full max-w-xs flex-1">
-                <ProgressBar value={Math.round((j.ai.delivered / Math.max(1, Math.min(j.ai.requested, delivered) || j.ai.requested)) * 100)} label="رسايل البداية اللي اتجهزت" />
-              </div>
-            </>
-          ) : (
-            <span>{j.ai.errorMessage ?? "بعض التحليلات متجهزتش — رصيدها رجعلك."} الشركات وبياناتها محفوظة في الحملة.</span>
-          )}
-        </div>
+      {/* First messages phase */}
+      {j?.ai && !active && aiRunning ? (
+        <section aria-live="polite" className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">
+          <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Sparkles className="size-4 text-primary" aria-hidden />
+            {DASHBOARD.stages.AI} اتجهز <span className="num">{formatNumber(j.ai.delivered)}</span> من <span className="num">{formatNumber(Math.min(j.ai.requested, delivered) || j.ai.requested)}</span>
+          </p>
+          <CampaignStages stage={stage} ai />
+          <ProgressBar value={Math.round((j.ai.delivered / Math.max(1, Math.min(j.ai.requested, delivered) || j.ai.requested)) * 100)} label="الرسايل الأولى اللي اتجهزت" />
+        </section>
+      ) : j?.ai && !active && (j.ai.status === "FAILED" || j.ai.status === "PARTIAL") ? (
+        <Callout tone="warning">{j.ai.errorMessage ?? "بعض الرسايل متجهزتش — رصيدها رجعلك."} العملاء وبياناتهم محفوظين في الحملة.</Callout>
       ) : null}
 
-      {/* Slim notices */}
       {isDemo ? (
-        <p className="border-b border-orange-500/25 bg-orange-500/[0.07] px-4 py-2 text-xs leading-5 text-orange-100 lg:px-5">
-          <strong className="font-semibold">وضع تجريبي:</strong> الشركات دي بيانات وهمية للتجربة فقط — مش حقيقية، والأرقام مش للاتصال، ومش بتخصم من رصيدك المدفوع.
-        </p>
+        <Callout tone="demo" title="وضع تجريبي">
+          دي بيانات وهمية للتجربة بس — مش عملاء حقيقيين، والأرقام مش للاتصال، ومش بتخصم من رصيدك المدفوع.
+        </Callout>
       ) : null}
       {/* Decision point: a finished free preview → the same campaign in full. */}
       {j && j.mode === "PREVIEW" && !active && !isDemo && delivered > 0 ? (
         <PreviewUpgrade job={j} />
       ) : previewCount > 0 ? (
-        <p className="border-b border-border bg-cta/[0.06] px-4 py-2 text-xs leading-5 text-link-ink lg:px-5">في شركات معاينة: بيانات التواصل مخفية جزئيًا. افتح أي شركة بكريدت عشان تشوفها كاملة وتقدر تصدّرها.</p>
+        <Callout tone="info">في عملاء معاينة: بيانات التواصل مخفية جزئيًا. افتح أي عميل من رصيدك عشان تشوفها كاملة وتقدر تنزّلها.</Callout>
       ) : null}
-      {j && !active && !aiRunning && data && data.total > 0 && !filtered ? <ResultsTips /> : null}
-      {j && j.mode === "PAID" && !active && !isDemo && delivered > 0 ? <ReviewRequest /> : null}
       {errText ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 bg-amber-500/10 px-4 py-2 text-xs leading-5 text-amber-100 lg:px-5">
-          <span>{errText}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning-ink">
+          <span className="min-w-0 flex-1">{errText}</span>
           {j && RETRYABLE_STATUSES.includes(j.status) ? (
-            <Button size="sm" variant="outline" className="h-7" onClick={() => setRetryOpen(true)}>
+            <Button size="sm" variant="outline" onClick={() => setRetryOpen(true)}>
               <RotateCw aria-hidden /> كمّل العدد الباقي
             </Button>
           ) : null}
         </div>
       ) : null}
       {j && !active && j.relaxSuggestions?.length ? <RelaxSuggestions items={j.relaxSuggestions} /> : null}
+      {j && !active && !aiRunning && data && data.total > 0 && !filtered ? <ResultsTips /> : null}
+      {j && j.mode === "PAID" && !active && !isDemo && delivered > 0 ? <ReviewRequest /> : null}
 
-      <WorkspaceToolbar>
-        <RowSearch value={qInput} onChange={setQInput} />
-        <FilterMenu filters={filters} />
-        <FilterChips filters={filters} />
-        <div className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
-          {selected.size ? (
-            <>
-              <span className="tabular-nums">{formatNumber(selected.size)} مختار</span>
-              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-                الغي الاختيار
-              </Button>
-            </>
-          ) : (
-            <span className="hidden sm:inline">اضغط على أي شركة عشان تشوف تفاصيلها ورسالة البداية</span>
-          )}
+      {/* The list */}
+      <section aria-label="قايمة العملاء" className="overflow-hidden rounded-xl border border-border bg-card shadow-card max-md:-mx-1 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-3 max-md:rounded-xl max-md:border max-md:px-3 lg:px-5">
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <RowSearch value={qInput} onChange={setQInput} />
+          </div>
+          <FilterMenu filters={filters} />
+          <FilterChips filters={filters} />
+          <div className="ms-auto hidden items-center gap-2 text-meta text-muted-foreground md:flex">
+            {selected.size ? (
+              <>
+                <span className="num">{formatNumber(selected.size)} مختار</span>
+                <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+                  الغي الاختيار
+                </Button>
+              </>
+            ) : (
+              <span>اضغط على أي عميل تشوف تفاصيله{isAi ? " ورسالته الأولى" : ""}</span>
+            )}
+          </div>
         </div>
-      </WorkspaceToolbar>
 
-      {/* Grid */}
-      <div className={`relative min-h-0 flex-1 overflow-auto bg-card ${data?.items.length ? "bg-[linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[length:100%_36px]" : ""}`}>
         {error ? (
           <div className="p-4">
             <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
           </div>
         ) : isLoading && !data ? (
           <GridLoading />
-        ) : !data || data.items.length === 0 ? (
-          active ? (
-            <EmptyState icon={<Loader2 className="animate-spin" />} title={EMPTY.collecting.title} description={EMPTY.collecting.body} />
-          ) : (
-            <EmptyState
-              icon={<Search />}
-              title={filtered ? EMPTY.resultsFiltered.title : EMPTY.results.title}
-              description={filtered ? EMPTY.resultsFiltered.body : EMPTY.results.body}
-              action={
-                filtered ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setQInput("")
-                      setHasPhone("any")
-                      setHasWebsite("any")
-                      setPage(1)
-                    }}
-                  >
-                    {EMPTY.resultsFiltered.cta}
-                  </Button>
-                ) : (
-                  <Button asChild>
-                    <Link href="/dashboard/campaigns/new">{EMPTY.results.cta}</Link>
-                  </Button>
-                )
-              }
-            />
-          )
+        ) : !hasRows ? (
+          <div className="p-4 max-md:px-0">
+            {active ? (
+              <EmptyState icon={<Loader2 className="animate-spin motion-reduce:animate-none" />} title={EMPTY.collecting.title} description={EMPTY.collecting.body} preview={<CollectingPreview />} />
+            ) : (
+              <EmptyState
+                icon={<Search />}
+                preview
+                title={filtered ? EMPTY.resultsFiltered.title : EMPTY.results.title}
+                description={filtered ? EMPTY.resultsFiltered.body : EMPTY.results.body}
+                action={
+                  filtered ? (
+                    <Button variant="outline" size="lg" onClick={clearFilters}>
+                      {EMPTY.resultsFiltered.cta}
+                    </Button>
+                  ) : (
+                    <Button asChild size="lg">
+                      <Link href="/dashboard/campaigns/new">{EMPTY.results.cta}</Link>
+                    </Button>
+                  )
+                }
+              />
+            )}
+          </div>
         ) : (
-          <ResultsTable
-            rows={data.items}
-            caption={title}
-            startIndex={(data.page - 1) * data.pageSize}
-            selected={selected}
-            onToggle={toggle}
-            onToggleAll={toggleAll}
-            onOpen={setOpenRow}
-            renderStatus={isAi ? undefined : unlockButton}
-            statusLabel="البيانات"
-            aiColumns={isAi}
-          />
+          <>
+            {/* Phones: statement cards with one-tap contact */}
+            <ul aria-label={title} className="grid gap-3 pt-3 md:hidden">
+              {data.items.map((r, i) => (
+                <li key={r.resultId}>
+                  <ResultCard
+                    row={r}
+                    index={(data.page - 1) * data.pageSize + i + 1}
+                    onOpen={setOpenRow}
+                    onStatusChanged={() => void mutate()}
+                    onUnlock={setUnlockTarget}
+                    selected={selected.has(r.resultId)}
+                    onToggle={toggle}
+                  />
+                </li>
+              ))}
+            </ul>
+            {/* Tablets and up: the grid */}
+            <div className="relative hidden max-h-[calc(100dvh-13rem)] min-h-[20rem] overflow-auto md:block">
+              <ResultsTable
+                rows={data.items}
+                caption={title}
+                startIndex={(data.page - 1) * data.pageSize}
+                selected={selected}
+                onToggle={toggle}
+                onToggleAll={toggleAll}
+                onOpen={setOpenRow}
+                renderStatus={isAi ? undefined : unlockButton}
+                statusLabel="البيانات"
+                aiColumns={isAi}
+              />
+            </div>
+          </>
         )}
-      </div>
+        <div className="max-md:mt-3 max-md:overflow-hidden max-md:rounded-xl max-md:border">
+          <GridPager page={data?.page ?? page} pageSize={data?.pageSize ?? PAGE_SIZE} total={data?.total ?? 0} onPage={setPage} />
+        </div>
+      </section>
 
-      <GridPager page={data?.page ?? page} pageSize={data?.pageSize ?? PAGE_SIZE} total={data?.total ?? 0} onPage={setPage} />
+      {/* Phones: one sticky bar — download + save */}
+      {hasRows ? (
+        <ActionBar>
+          <div className="grid grid-cols-2 gap-2">
+            <ExportExcelButton endpoint={exportEndpoint} size="lg" className="w-full" />
+            <Button size="lg" className="w-full" onClick={() => openSave()}>
+              <BookmarkPlus aria-hidden /> {selected.size ? `احفظ (${formatNumber(selected.size)})` : "احفظ في قايمة"}
+            </Button>
+          </div>
+        </ActionBar>
+      ) : null}
 
       <RecordSheet
-        // the latest copy of the open company, so openers that land while it's open appear
+        // the latest copy of the open client, so messages that land while it's open appear
         row={openRow ? (data?.items.find((r) => r.resultId === openRow.resultId) ?? openRow) : null}
         onOpenChange={(o) => !o && setOpenRow(null)}
         onStatusChanged={() => void mutate()}
@@ -364,35 +441,36 @@ export default function TablePage() {
           <>
             {r.visibility === "PREVIEW" ? (
               <Button onClick={() => setUnlockTarget(r)}>
-                <Unlock aria-hidden /> افتح بيانات الشركة
+                <Unlock aria-hidden /> افتح بيانات العميل
               </Button>
             ) : null}
             <Button
               variant="outline"
               onClick={() => {
-                setSelected(new Set([r.resultId]))
                 setOpenRow(null)
-                setSaveOpen(true)
+                openSave([r.resultId])
               }}
             >
-              <BookmarkPlus aria-hidden /> حفظ في قائمة
+              <BookmarkPlus aria-hidden /> احفظ في قايمة
             </Button>
           </>
         )}
       />
       <JobDetailsSheet data={job.data} open={detailsOpen} onOpenChange={setDetailsOpen} onCancel={() => setCancelOpen(true)} onRetry={() => setRetryOpen(true)} />
-      <SaveToListDialog open={saveOpen} onOpenChange={setSaveOpen} resultIds={[...selected]} onSaved={() => setSelected(new Set())} />
+      <SaveToListDialog open={saveOpen} onOpenChange={setSaveOpen} resultIds={saveIds} onSaved={() => setSelected(new Set())} />
       <ConfirmDialog
         open={!!unlockTarget}
         onOpenChange={(o) => !o && setUnlockTarget(null)}
-        title="تفتح بيانات الشركة دي؟"
+        title="تفتح بيانات العميل ده؟"
         description={
           <>
-            <p>هتشوف بيانات التواصل الكاملة لـ «{unlockTarget?.name}» وتقدر تصدّرها.</p>
-            <p className="mt-2">
-              {unlockTarget?.isDemo ? "دي شركة تجريبية — مش هيتخصم كريدت." : "هيتخصم من رصيدك تكلفة فتح شركة واحدة (الافتراضي 1 كريدت). الفتح بيتحسب مرة واحدة بس."}
-            </p>
-            {me.data ? <p className="mt-2">رصيدك المتاح: {formatNumber(me.data.wallet.availableCredits)} كريدت</p> : null}
+            <p>هتشوف بيانات التواصل الكاملة لـ«{unlockTarget?.name}» وتقدر تنزّلها في ملف Excel.</p>
+            <p className="mt-2">{unlockTarget?.isDemo ? "ده عميل تجريبي — مش هيتخصم حاجة من رصيدك." : "هيتخصم من رصيدك تمن عميل واحد، ومرة واحدة بس."}</p>
+            {wallet.data ? (
+              <p className="mt-2">
+                رصيدك يكفي <span className="num font-semibold text-foreground">{formatNumber(Math.floor(wallet.data.availableCredits / cpr))}</span> عميل.
+              </p>
+            ) : null}
           </>
         }
         confirmLabel="افتح"
@@ -403,7 +481,7 @@ export default function TablePage() {
         open={cancelOpen}
         onOpenChange={setCancelOpen}
         title="تلغي الحملة؟"
-        description="الحملة هتتوقف بعد الدفعة الحالية. الشركات اللي اتسلمت هتفضل محفوظة ومحسوبة، والرصيد المحجوز الباقي هيرجعلك."
+        description="الحملة هتتوقف بعد الدفعة الحالية. العملاء اللي وصلوك هيفضلوا محفوظين ومحسوبين، والرصيد المحجوز الباقي هيرجعلك."
         confirmLabel="أيوه، الغي"
         destructive
         busy={cancelling}
@@ -413,11 +491,11 @@ export default function TablePage() {
         open={retryOpen}
         onOpenChange={setRetryOpen}
         title="تكمّل العدد الباقي؟"
-        description={`هتبدأ حملة جديدة بنفس الاختيارات لـ ${formatNumber(Math.max(1, (j?.requestedCount ?? 1) - (j?.fulfilledCount ?? 0)))} شركة، وهيتحجز لها رصيد (أو معاينات) زي أي حملة.`}
+        description={`هتبدأ حملة جديدة بنفس الاختيارات لـ${formatNumber(Math.max(1, (j?.requestedCount ?? 1) - (j?.fulfilledCount ?? 0)))} عميل، وهيتحجز لها رصيد (أو معاينات) زي أي حملة.`}
         confirmLabel="ابدأ"
         busy={retrying}
         onConfirm={retry}
       />
-    </Workspace>
+    </Page>
   )
 }

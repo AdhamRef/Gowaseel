@@ -1,107 +1,108 @@
 import Link from "next/link"
-import { ArrowLeft, Check, CheckCircle2, ChevronDown } from "lucide-react"
+import { ArrowLeft, ChevronDown, MapPin, Target } from "lucide-react"
 import { HOME } from "@/content/copy"
+import { buttonVariants } from "@/components/ui/button"
 import type { PublicCapabilities } from "@/server/public/capabilities"
-import { cn } from "@/lib/utils"
-import { ClientRecord } from "./lead-anatomy"
-import { BTN_PRIMARY, ExampleBadge, MkHeading, MkSection, StepNumber } from "./ui"
+import { cn } from "@/components/public/cn"
+import { ClientLineMini } from "./lead-anatomy"
+import { ExampleNote, MkHeading, MkSection } from "./ui"
 
 const S = HOME.how.steps
 
-/** Step 1: the real /start questions, in miniature. */
+/** Step 1: the brief bar in miniature (the real /start questions). */
 function PlanMock() {
   const m = S.plan.mock
-  const field = "flex items-center justify-between rounded-lg bg-card px-3 py-2 text-[0.6875rem] text-mk-muted ring-1 ring-mk-line"
+  const field = "flex h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-foreground"
   return (
     <div className="space-y-2">
-      <div className={field}>
-        <span>
-          {m.offer}
-          <span aria-hidden className="gw-caret ms-0.5 inline-block h-3 w-px translate-y-0.5 bg-mk-ink" />
-        </span>
-      </div>
       <div className="grid grid-cols-2 gap-2">
         <div className={field}>
-          {m.who} <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+          <Target className="size-4 text-subtle-foreground" aria-hidden /> <span className="flex-1 truncate">{m.who}</span>
+          <ChevronDown className="size-4 text-subtle-foreground" aria-hidden />
         </div>
         <div className={field}>
-          {m.where} <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+          <MapPin className="size-4 text-subtle-foreground" aria-hidden /> <span className="flex-1 truncate">{m.where}</span>
+          <ChevronDown className="size-4 text-subtle-foreground" aria-hidden />
         </div>
       </div>
-      <div className="rounded-lg bg-cta py-2 text-center text-[0.6875rem] font-bold text-white">{m.cta}</div>
+      <div className="flex h-10 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">{m.cta}</div>
     </div>
   )
 }
 
-/** Step 2: the free plan, ready. */
-function RevealMock() {
+/** Step 2: the free plan, as a short receipt. */
+function PlanReceipt() {
   const m = S.reveal.mock
   return (
-    <div className="rounded-xl bg-card p-3 ring-1 ring-mk-line">
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-bold text-mk-ink">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden /> {m.title}
-        </p>
-        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[0.625rem] font-bold text-emerald-300">{m.free}</span>
-      </div>
-      <ul className="mt-3 space-y-2">
-        {m.lines.map((l, i) => (
-          <li key={l} className="flex items-center gap-2 text-[0.6875rem] text-mk-body">
-            <Check className="h-3 w-3 shrink-0 text-mk-plum" strokeWidth={3} aria-hidden />
-            <span className="shrink-0">{l}</span>
-            <span aria-hidden className="h-1.5 flex-1 rounded-full bg-mk-line/80" style={{ maxWidth: `${70 - i * 15}%` }} />
-          </li>
-        ))}
-      </ul>
-    </div>
+    <dl className="space-y-2 rounded-lg border bg-card p-3">
+      <p className="text-meta font-semibold text-muted-foreground">{m.title}</p>
+      {m.lines.map((l) => (
+        <div key={l.k} className="flex items-baseline text-sm">
+          <dt className="shrink-0 text-muted-foreground">{l.k}</dt>
+          <span aria-hidden className="leader" />
+          <dd className="shrink-0 font-semibold text-foreground">{l.v}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
 /**
- * How it works (an inset mist panel), in three cards that mirror the real journey: /start (2 screens)
- * → free plan, then pick a package → clients delivered. Card 1 is highlighted
- * as the starting point; each card shows a small, labelled UI vignette.
+ * How it works — a numbered tracker that mirrors the real journey: /start (two
+ * screens) → the free plan, then a balance → clients delivered. Horizontal from
+ * 1024px, vertical below; each step carries a small, real-looking UI snippet
+ * (one «مثال توضيحي» caption under the row). The connecting rule is static.
  */
 export function StepJourney({ caps, ctaLabel, ctaHref = "/start" }: { caps: PublicCapabilities; ctaLabel: string; ctaHref?: string }) {
   const h = HOME.how
   const steps = [
-    { title: S.plan.title, body: S.plan.body, mock: <PlanMock /> },
-    { title: S.reveal.title, body: S.reveal.body, mock: <RevealMock /> },
-    { title: S.deliver.title, body: S.deliver.body + (caps.export ? S.deliver.export : "") + (caps.ai ? S.deliver.ai : ""), mock: <ClientRecord /> },
+    { title: S.plan.title, body: S.plan.body, mock: <PlanMock />, free: true },
+    { title: S.reveal.title, body: S.reveal.body, mock: <PlanReceipt />, free: false },
+    { title: S.deliver.title, body: S.deliver.body + (caps.export ? S.deliver.export : "") + (caps.ai ? S.deliver.ai : ""), mock: <ClientLineMini />, free: false },
   ]
   return (
-    <MkSection id="how" labelledBy="how-title" framed surface="mist">
+    <MkSection id="how" labelledBy="how-title">
       <MkHeading id="how-title" eyebrow={h.eyebrow} title={h.headline} />
-      <ol className="relative grid gap-5 lg:grid-cols-3 lg:gap-6">
-        <span aria-hidden className="absolute inset-x-[16%] top-[6.5rem] hidden border-t-2 border-dashed border-border lg:block" />
+      <ol className="relative mt-12 grid gap-10 lg:mt-16 lg:grid-cols-3 lg:gap-8">
+        {/* The rail between the markers: vertical on phones, horizontal on desktop. */}
+        <span aria-hidden className="absolute bottom-10 start-[15px] top-4 w-0.5 rounded-full bg-border-strong lg:inset-x-[16.6%] lg:bottom-auto lg:top-[15px] lg:h-0.5 lg:w-auto" />
         {steps.map((s, i) => (
-          <li
-            key={s.title}
-            data-reveal
-            style={{ ["--reveal-i" as string]: i }}
-            className={cn("gw-hover-lift relative flex flex-col rounded-[1.5rem] bg-card p-5 shadow-mk-card sm:p-6", i === 0 ? "ring-2 ring-cta" : "ring-1 ring-mk-line")}
-          >
-            {i === 0 ? <span className="absolute -top-3 start-6 rounded-full bg-cta px-3 py-1 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(59,103,214,0.9)]">{h.start}</span> : null}
-            <div aria-hidden={i < 2 || undefined} className="relative h-36 overflow-hidden rounded-[1rem] bg-mk-sky p-4 ring-1 ring-inset ring-mk-sky-line sm:h-40">
-              {s.mock}
-            </div>
-            <div className="mt-5 flex items-start gap-3">
-              <StepNumber n={i + 1} />
-              <div>
-                <h3 className="text-lg font-bold leading-8 text-mk-ink">{s.title}</h3>
-                <p className="mt-1 text-[0.9375rem] leading-7 text-mk-body">{s.body}</p>
+          <li key={s.title} data-reveal style={{ ["--reveal-i" as string]: i }} className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4 lg:grid-cols-1 lg:justify-items-center lg:text-center">
+            <span
+              aria-hidden
+              className={cn(
+                "num relative z-10 flex size-8 items-center justify-center rounded-full text-sm font-bold",
+                i === 0 ? "bg-primary text-primary-foreground ring-4 ring-primary/15" : "border-2 border-border-strong bg-card text-foreground",
+              )}
+            >
+              {i + 1}
+            </span>
+            <div className="min-w-0 lg:mt-5">
+              <h3 className="flex flex-wrap items-center gap-2 font-display text-h3 font-bold text-foreground lg:justify-center">
+                {s.title}
+                {s.free ? <span className="inline-flex h-6 items-center rounded-full bg-success-soft px-2 text-xs font-semibold text-success-ink">{h.free}</span> : null}
+              </h3>
+              <p className="mt-1.5 text-body text-muted-foreground">{s.body}</p>
+              <div className="mt-5 w-full max-w-[22rem] rounded-xl border bg-canvas p-3 text-start lg:mx-auto">
+                {i === 0 ? (
+                  // The mock looks like a form, so a tap on it goes where the real one is. Hidden from
+                  // keyboard/screen readers: the section's CTA below is the accessible link.
+                  <Link href={ctaHref} data-cta="how" aria-hidden tabIndex={-1} className="block rounded-lg transition-opacity hover:opacity-90">
+                    {s.mock}
+                  </Link>
+                ) : (
+                  <div aria-hidden={i === 1 || undefined}>{s.mock}</div>
+                )}
               </div>
             </div>
           </li>
         ))}
       </ol>
-      <p className="mt-4 flex justify-center">
-        <ExampleBadge>الشاشات مثال توضيحي</ExampleBadge>
-      </p>
+      <ExampleNote className="mt-6 text-center">{h.examples}</ExampleNote>
       <div className="mt-10 flex justify-center">
-        <Link href={ctaHref} data-cta="how" className={cn(BTN_PRIMARY, "group h-14 w-full max-w-sm px-8 text-base sm:w-auto sm:max-w-none")}>
+        <Link href={ctaHref} data-cta="how" className={cn(buttonVariants({ size: "xl" }), "group w-full max-w-sm sm:w-auto sm:max-w-none")}>
           {ctaLabel}
-          <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
+          <ArrowLeft className="size-5 transition-transform duration-[var(--dur-2)] group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
         </Link>
       </div>
     </MkSection>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState, type ReactNode } from "react"
-import { Info, AlertTriangle, ShieldAlert } from "lucide-react"
+import { AlertTriangle, Info, ShieldAlert } from "lucide-react"
 import { ApiError } from "@/lib/client/api"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Callout, Panel, ProgressBar, StatusPill, type Tone } from "@/components/kit"
 import { cn } from "@/lib/utils"
+import { nativeSelectClass } from "@/components/ui/field"
 
 /* ------------------------------------------------------------------ */
 /* Formatting                                                          */
@@ -16,14 +17,14 @@ import { cn } from "@/lib/utils"
 
 /** EGP amount given in pounds (not minor units). Keeps precision for tiny unit costs. */
 export function egp(n: number | null | undefined) {
-  if (n === null || n === undefined || Number.isNaN(n)) return "N/A"
+  if (n === null || n === undefined || Number.isNaN(n)) return "—"
   const abs = Math.abs(n)
   const digits = abs > 0 && abs < 1 ? 4 : 2
   return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)} ج.م`
 }
 
 export function pct(n: number | null | undefined, digits = 1) {
-  if (n === null || n === undefined || Number.isNaN(n)) return "N/A"
+  if (n === null || n === undefined || Number.isNaN(n)) return "—"
   return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)}%`
 }
 
@@ -50,51 +51,52 @@ export function parseNum(v: string): number | undefined {
 /* ------------------------------------------------------------------ */
 
 export const RISK_LABELS: Record<string, string> = {
-  CHANGE_PRIMARY_PROVIDER: "تغيير المصدر الأساسي لعمليات البحث الجديدة",
+  CHANGE_PRIMARY_PROVIDER: "تغيير المصدر الأساسي لالحملات الجديدة",
   CHANGE_ROUTING_MODE: "تغيير طريقة اختيار المصدر (التوجيه)",
-  KILL_SWITCH_ON: "إيقاف كل عمليات البحث الجديدة فورًا",
-  KILL_SWITCH_OFF: "إعادة تشغيل عمليات البحث الجديدة",
+  KILL_SWITCH_ON: "إيقاف كل الحملات الجديدة فورًا",
+  KILL_SWITCH_OFF: "إعادة تشغيل الحملات الجديدة",
   RAISE_globalDailySpendCapEgp: "رفع السقف اليومي العام للصرف لأكتر من الضعف",
-  ENABLE_PROVIDER: "تفعيل مصدر بيانات — هيبدأ يستقبل عمليات بحث جديدة وممكن يصرف فلوس",
+  ENABLE_PROVIDER: "تفعيل مصدر بيانات — هيبدأ يستقبل حملات جديدة وممكن يصرف فلوس",
   WIDEN_DATA_RIGHTS: "توسيع حقوق الاستخدام (EXPORT / REUSE) — لازم تكون متأكد إن شروط المصدر بتسمح بكده",
   APPROVE_RIGHTS: "اعتماد حقوق المصدر — معناه إنك راجعت شروط الاستخدام التجاري فعلًا",
   RAISE_dailySpendCapEgp: "رفع سقف الصرف اليومي (أول مرة أو لأكتر من الضعف)",
   RAISE_monthlySpendCapEgp: "رفع سقف الصرف الشهري (أول مرة أو لأكتر من الضعف)",
-  RAISE_maxSpendPerJobEgp: "رفع أقصى صرف لكل عملية بحث (أول مرة أو لأكتر من الضعف)",
+  RAISE_maxSpendPerJobEgp: "رفع أقصى صرف لكل حملة (أول مرة أو لأكتر من الضعف)",
   COST_MODEL_CHANGE: "تغيير معادلة التكلفة — بتأثر على التقديرات والميزانيات بس، مش على فواتير المورد الفعلية",
   FX_CHANGE_GT_20PCT: "تغيير سعر الصرف بأكتر من 20%",
   POLICY_CHANGE: "تغيير المصدر الأساسي أو وضع التوجيه أو رفع السقف اليومي العام لأكتر من الضعف",
 }
 
 export const ELIGIBILITY_LABELS: Record<string, string> = {
-  ADAPTER_NOT_INSTALLED: "الـ adapter مش متثبت في الكود",
+  ADAPTER_NOT_INSTALLED: "المصدر مش متثبت في الكود",
+  PROVIDER_RETIRED: "المصدر ده وقفنا نستخدمه",
   DISABLED: "المصدر متوقف",
   RIGHTS_UNREVIEWED: "حقوق الاستخدام لسه متراجعتش",
   RIGHTS_BLOCKED: "حقوق الاستخدام محظورة",
   CREDENTIALS_MISSING: "بيانات الدخول (env vars) ناقصة على السيرفر",
   CIRCUIT_OPEN: "الـ circuit breaker مفتوح بسبب أعطال متكررة",
-  NO_DISPLAY_PERMISSION: "مفيش صلاحية DISPLAY",
+  NO_DISPLAY_PERMISSION: "مفيش صلاحية عرض",
   INTENT_UNSUPPORTED: "نوع البحث مش مدعوم",
   CATEGORY_UNSUPPORTED: "التصنيف مش مدعوم",
   REGION_UNSUPPORTED: "المنطقة مش مدعومة",
   COST_MODEL_NOT_SET: "معادلة التكلفة صفر — مصدر خارجي لازم يكون له تكلفة متسجلة",
   SPEND_CAPS_NOT_SET: "سقوف الصرف (يومي/شهري/لكل بحث) مش متحددة",
-  FREE_QUOTA_NOT_DEFINED: "مصدر بحد مجاني من غير حد متعرّف — حدد PROVIDER_QUOTA_<KEY>_PER_DAY/PER_MONTH أو سجّل سعر",
+  FREE_QUOTA_NOT_DEFINED: "مصدر بحد مجاني من غير حد متعرّف محتاج حد من السيرفر أو سعر متسجل",
 }
 
 /** `cls` is kept for backwards compatibility; new code should use `tone` with StatusPill. */
 export const RIGHTS_STATUS: Record<string, { label: string; cls: string; tone: Tone }> = {
-  UNREVIEWED: { label: "لم تتم المراجعة", cls: "bg-amber-500/10 text-amber-200 border-amber-500/30", tone: "warning" },
-  APPROVED: { label: "معتمد", cls: "bg-emerald-500/10 text-emerald-200 border-emerald-500/30", tone: "success" },
-  RESTRICTED: { label: "مقيد", cls: "bg-blue-500/10 text-blue-200 border-blue-500/30", tone: "info" },
-  BLOCKED: { label: "محظور", cls: "bg-red-500/10 text-red-200 border-red-500/30", tone: "danger" },
+  UNREVIEWED: { label: "لم تتم المراجعة", cls: "bg-warning-soft text-warning-ink border-warning/25", tone: "warning" },
+  APPROVED: { label: "معتمد", cls: "bg-success-soft text-success-ink border-success/25", tone: "success" },
+  RESTRICTED: { label: "مقيد", cls: "bg-info-soft text-info-ink border-primary/15", tone: "info" },
+  BLOCKED: { label: "محظور", cls: "bg-destructive-soft text-destructive-ink border-destructive/25", tone: "danger" },
 }
 
 export const HEALTH_LABELS: Record<string, { label: string; cls: string; tone: Tone }> = {
   UNKNOWN: { label: "غير معروف", cls: "bg-muted text-foreground border-border", tone: "neutral" },
-  HEALTHY: { label: "سليم", cls: "bg-emerald-500/10 text-emerald-200 border-emerald-500/30", tone: "success" },
-  DEGRADED: { label: "متدهور", cls: "bg-amber-500/10 text-amber-200 border-amber-500/30", tone: "warning" },
-  DOWN: { label: "واقع", cls: "bg-red-500/10 text-red-200 border-red-500/30", tone: "danger" },
+  HEALTHY: { label: "سليم", cls: "bg-success-soft text-success-ink border-success/25", tone: "success" },
+  DEGRADED: { label: "متدهور", cls: "bg-warning-soft text-warning-ink border-warning/25", tone: "warning" },
+  DOWN: { label: "واقع", cls: "bg-destructive-soft text-destructive-ink border-destructive/25", tone: "danger" },
 }
 
 export const CIRCUIT_LABELS: Record<string, string> = { CLOSED: "مقفول (طبيعي)", OPEN: "مفتوح (موقوف مؤقتًا)", HALF_OPEN: "نص مفتوح (بيجرب)" }
@@ -116,11 +118,10 @@ export const USE_LABELS: Record<string, string> = { DISPLAY: "عرض", EXPORT: "
 /** Map legacy color class strings to a kit tone so old call sites restyle automatically. */
 function toneFromCls(cls?: string): Tone {
   if (!cls) return "neutral"
-  if (/emerald|green/.test(cls)) return "success"
-  if (/amber|yellow/.test(cls)) return "warning"
-  if (/red|rose/.test(cls)) return "danger"
-  if (/plum|magenta/.test(cls)) return "brand"
-  if (/navy|blue/.test(cls)) return "info"
+  if (/success/.test(cls)) return "success"
+  if (/warning/.test(cls)) return "warning"
+  if (/destructive/.test(cls)) return "danger"
+  if (/info|primary/.test(cls)) return "info"
   return "neutral"
 }
 
@@ -153,7 +154,7 @@ export function Section({ title, description, actions, children, className }: { 
 export function Field({ id, label, hint, children }: { id: string; label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-[0.8125rem] font-medium text-foreground">
+      <Label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
       </Label>
       {children}
@@ -170,7 +171,7 @@ export function NativeSelect({ id, value, onChange, children, disabled, ariaLabe
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full rounded-md border border-input bg-card px-2.5 text-sm text-foreground transition-colors hover:border-[#3A4E80] focus-visible:border-focus/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 disabled:cursor-not-allowed disabled:opacity-50"
+      className={nativeSelectClass("md")}
     >
       {children}
     </select>
@@ -185,8 +186,8 @@ export function UsageBar({ label, value, cap }: { label: string; value: number; 
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium text-foreground">{label}</span>
-        <span className="tabular-nums text-muted-foreground">
-          <span className="font-semibold text-foreground">{egp(value)}</span> / {cap > 0 ? egp(cap) : <span className="font-semibold text-rose-400">مفيش سقف</span>}
+        <span className="num text-muted-foreground">
+          <span className="font-semibold text-foreground">{egp(value)}</span> / {cap > 0 ? egp(cap) : <span className="font-semibold text-destructive-ink">مفيش سقف</span>}
         </span>
       </div>
       <ProgressBar value={Math.round(ratio * 100)} max={100} label={label} tone={tone} />
@@ -232,7 +233,7 @@ export function useRiskConfirm() {
       } catch (e) {
         if (e instanceof ApiError && e.status === 409 && e.details?.requiresConfirmation) {
           const risks = Array.isArray(e.details.risks) && e.details.risks.length ? (e.details.risks as string[]) : [fallbackRisk]
-          const r = await ask({ title: "تغيير عالي الخطورة — محتاج تأكيد", description: "التغيير ده هيتسجل في سجل التدقيق مع السبب. هيتطبق على عمليات البحث الجديدة بس.", risks, danger: true })
+          const r = await ask({ title: "تغيير كبير ومحتاج تأكيد", description: "التغيير ده هيتسجل في سجل التدقيق مع السبب. هيتطبق على الحملات الجديدة بس.", risks, danger: true })
           if (!r) return null
           return await send({ confirm: true, reason: r })
         }
@@ -244,34 +245,31 @@ export function useRiskConfirm() {
 
   const dialog = (
     <Dialog open={!!state} onOpenChange={(o) => (!o ? close(null) : undefined)}>
-      <DialogContent dir="rtl" className="sm:max-w-lg">
-        <DialogHeader className="text-right sm:text-right">
-          <DialogTitle className={cn("text-base font-semibold", state?.danger ? "text-rose-300" : "text-foreground")}>{state?.title}</DialogTitle>
-          {state?.description ? <DialogDescription className="text-[0.8125rem] leading-6">{state.description}</DialogDescription> : null}
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className={cn("text-base font-semibold", state?.danger ? "text-destructive-ink" : "text-foreground")}>{state?.title}</DialogTitle>
+          {state?.description ? <DialogDescription className="text-sm leading-6">{state.description}</DialogDescription> : null}
         </DialogHeader>
         {state?.risks.length ? (
-          <ul className="space-y-2 rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-[0.8125rem] text-rose-200" aria-label="المخاطر">
+          <ul className="space-y-2 rounded-md border border-destructive/25 bg-destructive-soft p-3 text-sm text-destructive-ink" aria-label="المخاطر">
             {state.risks.map((r) => (
               <li key={r} className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" aria-hidden />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive-ink" aria-hidden />
                 <span>
-                  {RISK_LABELS[r] ?? r}{" "}
-                  <span dir="ltr" className="font-mono text-[0.6875rem] text-rose-400">
-                    ({r})
-                  </span>
+                  {RISK_LABELS[r] ?? "تغيير بيأثر على كل الحملات الجديدة"}
                 </span>
               </li>
             ))}
           </ul>
         ) : null}
         <div className="space-y-1.5">
-          <Label htmlFor="risk-reason" className="text-[0.8125rem] font-medium text-foreground">
+          <Label htmlFor="risk-reason" className="text-sm font-medium text-foreground">
             سبب التغيير (إجباري)
           </Label>
           <Textarea id="risk-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} placeholder="مثلًا: راجعت شروط المورد بتاريخ ... / اختبار تكلفة ..." />
-          <p className="text-xs text-muted-foreground">3 حروف على الأقل — هيتسجل في سجل التدقيق.</p>
+          <p className="text-xs text-muted-foreground">3 حروف على الأقل، وبيتسجل في سجل التدقيق.</p>
         </div>
-        <DialogFooter className="gap-2 sm:justify-start">
+        <DialogFooter>
           <Button variant={state?.danger ? "destructive" : "default"} disabled={reason.trim().length < 3} onClick={() => close(reason.trim())}>
             {state?.confirmLabel ?? "أيوه، أكّد التغيير"}
           </Button>

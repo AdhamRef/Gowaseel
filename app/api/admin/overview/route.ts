@@ -2,6 +2,7 @@ import { json, requireAdminUser, route } from "@/server/http"
 import { prisma } from "@/server/db"
 import { queueHealth } from "@/server/queue"
 import { unitWhere } from "@/server/credits/wallet"
+import { paymentQueueSummary } from "@/server/payments/alerts"
 
 /** Month-to-date prospecting economics (credits, AI, cost per delivered lead). */
 async function prospectingMonth() {
@@ -53,9 +54,9 @@ export const GET = route(async () => {
     prisma.contactMessage.count({ where: { status: "OPEN" } }),
     queueHealth(),
   ])
-  const prospecting = await prospectingMonth()
+  const [prospecting, paymentQueue] = await Promise.all([prospectingMonth(), paymentQueueSummary()])
   return json({
     users, newUsers7d: newUsers, pendingPayments, needsInfoPayments: needsInfo, failedJobs7d: failedJobs, deliveredRecords7d: deliveredWeek,
-    mergeCandidates, openContacts, queue, prospecting, jobsByStatus: Object.fromEntries(jobsByStatus.map((j) => [j.status, j._count._all])),
+    mergeCandidates, openContacts, queue, prospecting, paymentQueue, jobsByStatus: Object.fromEntries(jobsByStatus.map((j) => [j.status, j._count._all])),
   })
 })

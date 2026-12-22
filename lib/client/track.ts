@@ -4,7 +4,7 @@
  * consent and a configured pixel. Props are sanitized here and again on the
  * server — no names, emails, phone numbers or result rows.
  */
-import { ANON_COOKIE, CONSENT_COOKIE, parseConsent, sanitizeProps, serializeConsent, type Consent, type EventProps, type FunnelEvent } from "@/server/analytics/events"
+import { ANON_COOKIE, CONSENT_COOKIE, ESSENTIAL_CLIENT_EVENTS, parseConsent, registrationEventId, sanitizeProps, serializeConsent, type Consent, type EventProps, type FunnelEvent } from "@/server/analytics/events"
 
 export const CONSENT_EVENT = "gw:consent"
 export const CONSENT_MAX_AGE_DAYS = 180
@@ -15,6 +15,8 @@ const ONCE_PREFIX = "gw:once:"
 export const PIXEL_EVENTS: Partial<Record<FunnelEvent, string>> = {
   campaign_configured: "Lead",
 }
+// registration_completed → CompleteRegistration is fired by trackRegistrationPixel (browser) and
+// sendMetaCompleteRegistration (server CAPI) with one shared event id — see server/analytics/meta.ts.
 
 function cookie(name: string): string | undefined {
   try {
@@ -80,6 +82,11 @@ export function buildPayload(name: FunnelEvent, props: unknown, ids: { anonymous
   return { anonymousId: ids.anonymousId, sessionId: ids.sessionId, events: [{ name, path: path.slice(0, 200), props: sanitizeProps(props) as EventProps }] }
 }
 
+/** Pure: an essential event without analytics consent — no anonymous id, no session id (exported for tests). */
+export function buildEssentialPayload(name: FunnelEvent, props: unknown, path: string) {
+  return { events: [{ name, path: path.slice(0, 200), props: sanitizeProps(props) as EventProps }] }
+}
+
 /** Pure: whether a once-key was already used this session (exported for tests). */
 export function claimOnce(storage: Pick<Storage, "getItem" | "setItem"> | null, key: string): boolean {
   if (!storage) return true
@@ -117,18 +124,43 @@ export function track(name: FunnelEvent, props?: Record<string, unknown>, opts: 
   const mapped = PIXEL_EVENTS[name]
   if (!c?.analytics) {
     if (mapped && (!opts.once || claimOnce(sessionStorageSafe(), `px:${opts.once}`))) pixel(mapped, sanitizeProps(props))
-    return false
+    // Phase 1: necessary funnel steps are still counted — anonymously, with no id and no cookie.
+    if (!ESSENTIAL_CLIENT_EVENTS.has(name) || (opts.once && !claimOnce(sessionStorageSafe(), `ess:${opts.once}`))) return false
+    send(JSON.stringify(buildEssentialPayload(name, props, window.location.pathname)))
+    return true
   }
   if (opts.once && !claimOnce(sessionStorageSafe(), opts.once)) return false
-  const body = JSON.stringify(buildPayload(name, props, { anonymousId: anonymousId(), sessionId: sessionId() }, window.location.pathname))
+  send(JSON.stringify(buildPayload(name, props, { anonymousId: anonymousId(), sessionId: sessionId() }, window.location.pathname)))
+  if (mapped) pixel(mapped, sanitizeProps(props))
+  return true
+}
+
+function send(body: string) {
   try {
     const ok = typeof navigator.sendBeacon === "function" && navigator.sendBeacon("/api/events", new Blob([body], { type: "application/json" }))
     if (!ok) void fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, credentials: "same-origin" }).catch(() => {})
   } catch {
     /* analytics never breaks the page */
   }
-  if (mapped) pixel(mapped, sanitizeProps(props))
-  return true
+}
+
+/**
+ * Phase 1: Meta `CompleteRegistration` from the browser, once per account
+ * (call on the first page after signup, e.g. /start/continue). Marketing
+ * consent only; shares its event id with the server CAPI event (deduplication).
+ */
+export function trackRegistrationPixel(userId: string): boolean {
+  if (!userId || typeof window === "undefined" || !getConsent()?.marketing || typeof window.fbq !== "function") return false
+  if (!claimOnce(localStorageSafe(), `reg:${userId}`)) return false
+  return pixel("CompleteRegistration", {}, registrationEventId(userId))
+}
+
+function localStorageSafe(): Storage | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
 }
 
 function sessionStorageSafe(): Storage | null {

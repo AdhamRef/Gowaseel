@@ -1,9 +1,13 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { CreditCard, LifeBuoy, Mail, ShieldCheck } from "lucide-react"
-import { PublicShell, Container, Eyebrow, HeroBackdrop, SectionTexture, stepTileClass, textLink } from "@/components/public/sections"
-import { HueDot, type Hue } from "@/components/kit"
+import { Clock, CreditCard, LifeBuoy, MessageCircle, ShieldCheck } from "lucide-react"
+import { PublicShell, Container, Eyebrow, HeroBackdrop, stepTileClass, textLink } from "@/components/public/sections"
+import { IconTile } from "@/components/public/landing/ui"
+import { buttonVariants } from "@/components/ui/button"
+import { BUSINESS, digitsOnly } from "@/content/business"
+import { FOUNDER } from "@/content/social-proof"
+import { cn } from "@/components/public/cn"
 import { ContactForm } from "./contact-form"
 import { BusinessIdentity } from "@/components/public/business-identity"
 
@@ -14,51 +18,68 @@ const OPT_OUT_STEPS = [
   "النسخ اللي اتصدّرت قبل كده عند مستخدمين مش تحت تحكمنا المباشر، بس سياستنا بتلزمهم يحترموا طلبات عدم التواصل.",
 ]
 
-const REASONS: { hue: Hue; icon: ReactNode; title: string; body: string }[] = [
-  { hue: "blue", icon: <LifeBuoy />, title: "دعم فني", body: "مشكلة في حسابك أو في بحث أو تصدير." },
-  { hue: "coral", icon: <CreditCard />, title: "الدفع", body: "سؤال عن طلب شحن أو تحويل تحت المراجعة." },
-  { hue: "emerald", icon: <ShieldCheck />, title: "الخصوصية والإزالة", body: "طلب إزالة بيانات نشاط تجاري أو سؤال عن بياناتك." },
+const REASONS: { icon: ReactNode; title: string; body: string }[] = [
+  { icon: <LifeBuoy />, title: "دعم فني", body: "مشكلة في حسابك أو في حملة أو تصدير." },
+  { icon: <CreditCard />, title: "الدفع", body: "سؤال عن تحويل تحت المراجعة. ابعت رقم الطلب." },
+  { icon: <ShieldCheck />, title: "الخصوصية والإزالة", body: "طلب إزالة بيانات نشاط تجاري أو سؤال عن بياناتك." },
 ]
 
 export const metadata: Metadata = {
-  title: "تواصل معانا | جوميكسو",
-  description: "اسأل، اطلب دعم، أو اطلب إزالة بيانات نشاطك التجاري من جوميكسو.",
+  title: "تواصل معانا",
+  description: "اسأل، اطلب دعم، أو اطلب إزالة بيانات نشاطك التجاري من جوميكسو. واتساب أو الفورم.",
 }
 
+export const viewport: Viewport = { themeColor: "#FFFFFF", colorScheme: "light" }
+
+/**
+ * Contact — WhatsApp first (a real number from content/business.ts, never a
+ * placeholder), the form as the written channel, hours, and the opt-out steps.
+ */
 export default async function ContactPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams
   const topic = typeof sp.topic === "string" ? sp.topic.toUpperCase() : undefined
+  const wa = BUSINESS.whatsapp ? `https://wa.me/${digitsOnly(BUSINESS.whatsapp)}` : null
 
   return (
     <PublicShell>
-      <div className="relative isolate overflow-hidden border-b border-border bg-cream">
+      <div className="relative isolate overflow-hidden border-b bg-canvas">
         <HeroBackdrop />
-        <Container className="grid gap-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
-          <div className="animate-fade-up">
+        <Container className="grid gap-10 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
+          <div>
             <Eyebrow>تواصل</Eyebrow>
-            <h1 className="mt-3 text-4xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-[3.25rem] sm:leading-[1.1]">تواصل معانا</h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-              عندك سؤال، مشكلة في حسابك أو في دفعة، أو عايز تشيل بيانات نشاطك؟ ابعتلنا والرد هيكون على الإيميل. الرسايل بيراجعها فريقنا
-              يدويًا، فممكن الرد ياخد وقت.
+            <h1 className="mt-3 font-display text-display font-bold text-foreground">تواصل معانا</h1>
+            <p className="mt-5 max-w-[36rem] text-lead text-muted-foreground">
+              عندك سؤال قبل ما تبدأ، مشكلة في حسابك أو في تحويل، أو عايز تشيل بيانات نشاطك؟ أسرع طريقة واتساب، أو ابعت الفورم ونرد عليك على
+              الإيميل.
             </p>
+
+            {wa ? (
+              <div className="mt-8 flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card sm:flex-row sm:items-center">
+                {FOUNDER.enabled && FOUNDER.photo ? (
+                  <img src={FOUNDER.photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-full object-cover ring-4 ring-accent" />
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-foreground">{BUSINESS.ownerName ? `${BUSINESS.ownerName} بيرد بنفسه` : "واتساب"}</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-meta text-muted-foreground">
+                    <Clock className="size-4 shrink-0" aria-hidden /> {BUSINESS.hours}
+                  </p>
+                </div>
+                <a href={wa} target="_blank" rel="noopener noreferrer" data-cta="contact-whatsapp" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "shrink-0")}>
+                  <MessageCircle className="size-5" aria-hidden /> كلّمنا واتساب
+                </a>
+              </div>
+            ) : null}
 
             <ul className="mt-8 space-y-4">
               {REASONS.map((r) => (
                 <li key={r.title} className="flex items-start gap-3">
-                  <HueDot hue={r.hue} icon={r.icon} />
+                  <IconTile>{r.icon}</IconTile>
                   <div>
-                    <p className="text-[0.9375rem] font-semibold text-foreground">{r.title}</p>
-                    <p className="text-sm leading-6 text-muted-foreground">{r.body}</p>
+                    <p className="font-semibold text-foreground">{r.title}</p>
+                    <p className="text-meta text-muted-foreground">{r.body}</p>
                   </div>
                 </li>
               ))}
-              <li className="flex items-start gap-3">
-                <HueDot hue="slate" icon={<Mail />} />
-                <div>
-                  <p className="text-[0.9375rem] font-semibold text-foreground">الرد على الإيميل</p>
-                  <p className="text-sm leading-6 text-muted-foreground">اكتب إيميل صحيح في الفورم علشان نقدر نرد عليك.</p>
-                </div>
-              </li>
             </ul>
             <BusinessIdentity className="mt-8" />
           </div>
@@ -66,16 +87,15 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         </Container>
       </div>
 
-      <section aria-labelledby="optout-title" className="relative isolate overflow-hidden bg-mk-navy py-20 sm:py-28">
-        <SectionTexture variant="dots" />
+      <section aria-labelledby="optout-title" className="bg-background py-16 md:py-24">
         <Container>
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
             <div>
-              <Eyebrow>Opt-out</Eyebrow>
-              <h2 id="optout-title" className="mt-3 text-[1.75rem] font-bold leading-[1.2] tracking-tight text-foreground sm:text-[2.25rem]">
+              <Eyebrow>إزالة البيانات</Eyebrow>
+              <h2 id="optout-title" className="mt-3 font-display text-h1 font-bold text-foreground">
                 طلبات إزالة بيانات الأنشطة التجارية
               </h2>
-              <p className="mt-4 text-sm leading-7 text-muted-foreground">
+              <p className="mt-4 text-body text-muted-foreground">
                 اعرف أكتر في{" "}
                 <Link href="/privacy" className={textLink}>
                   سياسة الخصوصية
@@ -89,9 +109,11 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             </div>
             <ol className="grid gap-4 sm:grid-cols-2">
               {OPT_OUT_STEPS.map((t, i) => (
-                <li key={i} className="card-sheen rounded-xl border border-white/[0.07] bg-card p-5">
-                  <span className={stepTileClass(i)}>{i + 1}</span>
-                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{t}</p>
+                <li key={i} className="rounded-xl border bg-card p-5 shadow-card">
+                  <span aria-hidden className={stepTileClass(i)}>
+                    {i + 1}
+                  </span>
+                  <p className="mt-3 text-body text-muted-foreground">{t}</p>
                 </li>
               ))}
             </ol>

@@ -1,39 +1,42 @@
 import Link from "next/link"
-import { Brain, Clock, Coins, Database, Eye, MessageCircle, Phone, RefreshCcw, Send, Wallet } from "lucide-react"
+import { ArrowLeft, MessageCircle } from "lucide-react"
 import { FAQ, HOME, type FaqItem } from "@/content/copy"
+import { PayMarks } from "@/components/brand/pay-marks"
+import { BUSINESS, digitsOnly } from "@/content/business"
+import { cn } from "@/components/public/cn"
 import { FaqAccordion } from "./faq-accordion"
 import { SECONDARY_CTA } from "./ui"
 
-const ICONS: Record<string, React.ReactNode> = {
-  intent: <Brain />,
-  contacts: <Phone />,
-  sending: <Send />,
-  topup: <Wallet />,
-  failure: <RefreshCcw />,
-  expiry: <Clock />,
-  sources: <Database />,
-  try: <Eye />,
-}
-
-/** Objection-handling FAQ (spec §7.10) from the copy deck. */
+/**
+ * Objection-handling FAQ (spec §7.10) for /pricing: heading + a real contact on the
+ * start side (WhatsApp only when a real number is set), the accordion on the end.
+ * #faq is never reveal-animated.
+ */
 export function FaqSection({ items = FAQ, title = HOME.faqHeadline }: { items?: FaqItem[]; title?: string }) {
+  const wa = BUSINESS.whatsapp ? `https://wa.me/${digitsOnly(BUSINESS.whatsapp)}` : null
   return (
-    <section id="faq" aria-labelledby="faq-title" className="gw-cv scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 bg-canvas py-16 md:py-24">
+      <div className="container-page grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="space-y-5 lg:sticky lg:top-24 lg:col-span-5">
-          <h2 id="faq-title" className="text-[1.75rem] font-bold leading-tight text-foreground sm:text-4xl xl:text-5xl">
+          <h2 id="faq-title" className="font-display text-h1 font-bold text-foreground">
             {title}
           </h2>
-          <p className="text-lg leading-8 text-muted-foreground">لو عندك سؤال تاني قبل ما تبدأ، كلّمنا وهنرد عليك.</p>
-          <Link href="/contact" className={`${SECONDARY_CTA} px-6 py-3 text-sm`}>
-            <MessageCircle className="h-4 w-4" aria-hidden /> تواصل معانا
-          </Link>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Coins className="h-4 w-4" aria-hidden /> الدفع بفودافون كاش، ومراجعة يدوية قبل التفعيل.
-          </p>
+          <p className="text-lead text-muted-foreground">{HOME.faqAside.body}</p>
+          {wa ? (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className={cn(SECONDARY_CTA, "h-11 px-5 text-sm")}>
+              <MessageCircle className="size-4 text-success" aria-hidden /> {HOME.faqAside.whatsapp}
+            </a>
+          ) : (
+            <Link href="/contact" className={cn(SECONDARY_CTA, "h-11 px-5 text-sm")}>
+              {HOME.faqAside.cta} <ArrowLeft className="size-4" aria-hidden />
+            </Link>
+          )}
+          <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
+            <PayMarks size="sm" /> <span>ومراجعة يدوية قبل التفعيل.</span>
+          </div>
         </div>
         <div className="lg:col-span-7">
-          <FaqAccordion items={items.map((f) => ({ q: f.q, a: f.a, icon: ICONS[f.id] ?? <MessageCircle /> }))} />
+          <FaqAccordion items={items.map((f) => ({ q: f.q, a: f.a }))} />
         </div>
       </div>
     </section>

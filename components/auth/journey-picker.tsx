@@ -23,8 +23,8 @@ export function JourneyPicker({ value, onChange, name = "journey" }: { value: Jo
             <label
               key={o.value}
               className={cn(
-                "card-sheen relative flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 transition-colors focus-within:ring-2 focus-within:ring-focus/40",
-                checked ? "border-gradient border-transparent" : "hover-gradient border-border",
+                "relative flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 transition-colors focus-within:ring-2 focus-within:ring-ring/40",
+                checked ? "border-primary bg-accent shadow-[0_0_0_1px_var(--primary)]" : "border-border-strong hover:border-input",
               )}
             >
               <input type="radio" name={name} value={o.value} checked={checked} onChange={() => onChange(o.value)} className="sr-only" />
@@ -34,7 +34,7 @@ export function JourneyPicker({ value, onChange, name = "journey" }: { value: Jo
                 <span className="block text-xs leading-5 text-muted-foreground">{o.desc}</span>
               </span>
               {checked ? (
-                <span aria-hidden className="relative z-10 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-cta text-white">
+                <span aria-hidden className="relative z-10 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <Check className="h-2.5 w-2.5" />
                 </span>
               ) : null}

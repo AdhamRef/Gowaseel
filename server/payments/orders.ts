@@ -13,6 +13,10 @@ import { validatePaymentScreenshot } from "./image"
 import { sanitizeReturnTo } from "../campaigns/resume"
 import { trackServer } from "../analytics/ingest"
 import { catalog, catalogPackage, planPerksSnapshot } from "./plans"
+import { notifyAdminsOfProof } from "./alerts"
+import { buyerSupportInfo } from "./support"
+import { planSummary } from "../plans/summary"
+import { logger } from "../logger"
 
 /** Attribution + consent snapshot captured from the checkout request (Phase 6). */
 export interface CheckoutContext {
@@ -171,7 +175,7 @@ export async function createCheckout(userId: string, input: unknown, clientKey: 
       })
       await writeAudit({ actorId: userId, entity: "PaymentOrder", entityId: order.id, action: "ORDER_CREATED", meta: { kind: order.kind, amountMinor: order.amountMinor, reference } })
       if (req.kind === "CREDITS" && req.audiencePlanId) {
-        await prisma.audiencePlan.updateMany({ where: { id: req.audiencePlanId, userId, status: { in: ["READY", "PAYMENT_PENDING"] } }, data: { status: "PAYMENT_PENDING", orderId: order.id } })
+        await prisma.audiencePlan.updateMany({ where: { id: req.audiencePlanId, userId, status: { in: ["READY", "PAYMENT_PENDING"] } }, data: { status: "PAYMENT_PENDING", orderId: order.id, packageKey: req.packageKey } })
       }
       const snap = (ctx.attribution ?? {}) as { utm?: never; variants?: never }
       await trackServer("payment_started", {
@@ -204,7 +208,25 @@ export async function presentOrderForUser(order: PaymentOrder) {
     select: { id: true, version: true, status: true, submittedAt: true, customerReference: true, rejectionReason: true },
   })
   const showFullNumber = ["AWAITING_TRANSFER", "NEEDS_INFO", "REJECTED", "PENDING_REVIEW"].includes(order.status)
+  // Plan orders: the campaign launched on approval — the order page links to it, not to the builder.
+  const planId = (order.itemSnapshot as { audiencePlanId?: unknown } | null)?.audiencePlanId
+  const planRow = typeof planId === "string" && /^[a-f0-9]{24}$/.test(planId)
+    ? await prisma.audiencePlan.findFirst({ where: { id: planId, userId: order.userId }, select: { id: true, status: true, inputs: true, presentation: true, packageKey: true, searchJobId: true } })
+    : null
+  const plan = order.status === "APPROVED" ? planRow : null
+  const destinationNumber = showFullNumber ? order.destinationNumberSnapshot : maskWalletNumber(order.destinationNumberSnapshot)
+  const orderPackageKey = (order.itemSnapshot as { packageKey?: unknown } | null)?.packageKey
+  const isGateway = order.provider === "PAYMOB"
   return {
+    campaign: plan ? { planId: plan.id, jobId: plan.searchJobId } : null,
+    /** Phase 1: «مطاعم · الجيزة» for plan orders (null for top-ups and courses). */
+    plan: planRow ? planSummary({ ...planRow, packageKey: planRow.packageKey ?? (typeof orderPackageKey === "string" ? orderPackageKey : null) }) : null,
+    /** Phase 1: the package to pre-select = the package this order/plan was created for — never a default to the priciest. */
+    recommendedPackageKey: planRow?.packageKey ?? (typeof orderPackageKey === "string" ? orderPackageKey : null),
+    /** Phase 1: receiver name, wallet, support hours, review window (null = no promise) and the business WhatsApp link. */
+    support: await buyerSupportInfo(isGateway ? "gateway" : { reference: order.reference, amountMinor: order.amountMinor, recipientName: order.recipientNameSnapshot, wallet: destinationNumber }),
+    /** Phase 1: when the latest proof entered review (null when not under review). */
+    waitingSince: order.status === "PENDING_REVIEW" ? (order.waitingSince ?? order.updatedAt) : null,
     id: order.id,
     reference: order.reference,
     kind: order.kind,
@@ -219,7 +241,7 @@ export async function presentOrderForUser(order: PaymentOrder) {
     includedCourseCredits: order.includedCourseCredits,
     status: order.status,
     statusLabel: ORDER_STATUS_LABELS_AR[order.status],
-    destinationNumber: showFullNumber ? order.destinationNumberSnapshot : maskWalletNumber(order.destinationNumberSnapshot),
+    destinationNumber,
     recipientName: order.recipientNameSnapshot,
     instructions: order.instructionsSnapshot,
     expiresAt: order.expiresAt,
@@ -279,7 +301,7 @@ export async function submitPaymentProof(
   const submission = await withTransaction(async (tx) => {
     const moved = await tx.paymentOrder.updateMany({
       where: { id: order.id, status: { in: ["AWAITING_TRANSFER", "NEEDS_INFO", "REJECTED"] }, submissionCount: order.submissionCount },
-      data: { status: "PENDING_REVIEW", submissionCount: { increment: 1 }, flags: { set: [...new Set([...order.flags, ...flags])] }, rejectionReason: null, infoRequest: null },
+      data: { status: "PENDING_REVIEW", waitingSince: new Date(), submissionCount: { increment: 1 }, flags: { set: [...new Set([...order.flags, ...flags])] }, rejectionReason: null, infoRequest: null },
     })
     if (moved.count !== 1) throw new AppError("CONFLICT", "الطلب اتغيّر. حدّث الصفحة وجرّب تاني.")
     await tx.manualPaymentSubmission.updateMany({ where: { orderId: order.id, status: { in: ["PENDING_REVIEW", "NEEDS_INFO"] } }, data: { status: "SUPERSEDED" } })
@@ -299,6 +321,10 @@ export async function submitPaymentProof(
   })
   // Funnel: proof received — NOT a purchase (that is payment_approved, on admin approval only).
   await trackServer("payment_proof_submitted", { userId, dedupeKey: `payment_proof_submitted:${submission.id}`, props: { orderId: order.id, submission: submission.version } })
+  // Phase 1: the people who approve payments hear about it now (fail-soft: never breaks the upload).
+  const buyer = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null)
+  await notifyAdminsOfProof({ orderId: order.id, reference: order.reference, amountMinor: order.amountMinor, buyerName: buyer?.name ?? null, version: submission.version, flags: [...new Set([...order.flags, ...flags])] })
+    .catch((e) => logger.warn({ err: e instanceof Error ? e.message : e, orderId: order.id }, "admin proof alert failed"))
   return { submissionId: submission.id, version: submission.version, flags: [...flags] }
 }
 

@@ -118,11 +118,9 @@ export function JobDetailsSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="left" className="w-full gap-0 p-0 sm:max-w-md">
-        <SheetHeader className="relative isolate overflow-hidden border-b border-border p-5 pe-12">
-              <div aria-hidden className="glow-pastel pointer-events-none absolute inset-0 -z-10" />
-              <div aria-hidden className="bg-dots mask-radial-top pointer-events-none absolute inset-0 -z-10 opacity-60" />
-          <SheetTitle className="text-base">تفاصيل الحملة</SheetTitle>
-          <SheetDescription className="text-xs">
+        <SheetHeader className="border-b border-border bg-canvas p-5 pe-14">
+          <SheetTitle className="text-h3 font-semibold">تفاصيل الحملة</SheetTitle>
+          <SheetDescription className="text-meta">
             {d.what} · {d.where}
           </SheetDescription>
         </SheetHeader>
@@ -133,9 +131,9 @@ export function JobDetailsSheet({
                 items={[
                   ["الحالة", <StatusPill key="s" label={st.label} tone={st.tone} dot />],
                   ["النوع", INTENT_LABEL[job.intent]],
-                  ["الوضع", job.mode === "PREVIEW" ? "معاينة مجانية" : "حملة مدفوعة"],
+                  ["الوضع", job.mode === "PREVIEW" ? "معاينة ببلاش" : "حملة مدفوعة"],
                   ["المنطقة", d.where],
-                  ["الشركات", `${formatNumber(job.fulfilledCount)} من ${formatNumber(job.requestedCount)}`],
+                  ["العملاء", `${formatNumber(job.fulfilledCount)} من ${formatNumber(job.requestedCount)}`],
                   ["اتعمل", formatDate(job.createdAt)],
                   ...(job.finishedAt ? [["خلص", formatDate(job.finishedAt)] as RailItem] : []),
                 ]}
@@ -153,40 +151,40 @@ export function JobDetailsSheet({
                 <RailList
                   items={[
                     ["محجوز (الحد الأقصى)", formatNumber(job.reservedCredits)],
-                    ["اتخصم فعلًا", formatNumber(job.actualCharged), "على الشركات المؤهلة اللي اتسلمت بس"],
+                    ["اتخصم فعلًا", formatNumber(job.actualCharged), "على العملاء اللي وصلوك بس"],
                     ["رجع لرصيدك", active ? "—" : formatNumber(job.releasedCredits), active ? "بيتحسب بعد ما الحملة تخلص" : "الرصيد اللي ماتستخدمش"],
                   ]}
                 />
               ) : (
-                <p className="text-[0.8125rem] leading-6 text-muted-foreground">معاينة مجانية — بيانات التواصل مخفية لحد ما تفتح الشركة بكريدت.</p>
+                <p className="text-sm leading-6 text-muted-foreground">معاينة ببلاش — بيانات التواصل مخفية لحد ما تفتح العميل من رصيدك.</p>
               )}
             </Section>
 
             {job.ai ? (
-              <Section title="تحليلات الذكاء الاصطناعي">
+              <Section title="الرسايل الأولى">
                 <RailList
                   items={[
                     ["الحالة", AI_STATUS_AR[job.ai.status ?? "PENDING"] ?? "—"],
                     ...(job.offerOverride ? [["الخدمة في الحملة دي", job.offerOverride] as RailItem] : []),
-                    ["اتجهز", `${formatNumber(job.ai.delivered)} تحليل ورسالة`],
+                    ["اتجهز", `${formatNumber(job.ai.delivered)} رسالة أولى`],
                     ["محجوز", formatNumber(job.ai.reserved)],
-                    ["اتخصم", aiActive(job) ? "—" : formatNumber(job.ai.charged), "على التحليلات اللي اتسلمت بس"],
+                    ["اتخصم", aiActive(job) ? "—" : formatNumber(job.ai.charged), "على الرسايل اللي اتجهزت بس"],
                     ["رجع لرصيدك", aiActive(job) ? "—" : formatNumber(job.ai.released)],
                     ...(job.ai.researchRequested
-                      ? [["بحث متعمق", `${formatNumber(job.ai.researchDelivered)} من ${formatNumber(job.ai.researchRequested)}`, "بيتخصم بس على المواقع اللي اتقرت فعلًا"] as RailItem]
+                      ? [["قراية موقع العميل", `${formatNumber(job.ai.researchDelivered)} من ${formatNumber(job.ai.researchRequested)}`, "بيتخصم بس على المواقع اللي اتقرت فعلًا"] as RailItem]
                       : []),
                   ]}
                 />
-                {job.ai.errorMessage ? <p className="mt-2 text-xs leading-5 text-amber-300">{job.ai.errorMessage}</p> : null}
+                {job.ai.errorMessage ? <p className="mt-2 text-xs leading-5 text-warning-ink">{job.ai.errorMessage}</p> : null}
               </Section>
             ) : null}
 
             {job.duplicateCount > 0 || job.rejectedCount > 0 ? (
-              <Section title="شركات اتشالت ومتحسبتش عليك">
+              <Section title="عملاء اتشالوا ومتحسبوش عليك">
                 <RailList
                   items={[
                     ["مكرر", formatNumber(job.duplicateCount), "اتسلمتلك قبل كده أو متكررة في نفس الحملة"],
-                    ["غير مؤهل", formatNumber(job.rejectedCount), "ناقص بيانات مطلوبة أو مش مطابق للفلاتر"],
+                    ["مش مطابق", formatNumber(job.rejectedCount), "ناقص بيانات مطلوبة أو مش مطابق للشروط"],
                     ...Object.entries(job.quality?.exclusions ?? {})
                       .filter(([, n]) => n > 0)
                       .map(([k, n]): RailItem => [`منها: ${EXCLUSION_LABEL[k] ?? k}`, formatNumber(n), "اتشالت بسبب حالة النشاط أو الحدود اللي اخترتها"]),
@@ -196,20 +194,20 @@ export function JobDetailsSheet({
             ) : null}
 
             {job.quality && job.quality.lowerConfidence > 0 ? (
-              <Callout tone="info">
-                {formatNumber(job.quality.lowerConfidence)} شركة اتسلمت في مجموعة «{TIER_LABEL.LOWER_CONFIDENCE}»: الأدلة على إنها شغالة أو مطابقة للاستهداف أقل. مش معناها إنها مقفولة — اتأكد قبل التواصل. افتح أي شركة عشان تشوف الأسباب.
-              </Callout>
+              <div className="border-b border-border px-5 py-4"><Callout tone="info">
+                {formatNumber(job.quality.lowerConfidence)} عميل وصلك في مجموعة «{TIER_LABEL.LOWER_CONFIDENCE}»: الأدلة على إنها شغالة أو مطابقة للاستهداف أقل. مش معناها إنها مقفولة — اتأكد قبل التواصل. افتح أي عميل عشان تشوف الأسباب.
+              </Callout></div>
             ) : null}
 
             <Section title="سجل الأحداث">
               {data.events.length === 0 ? (
-                <p className="text-[0.8125rem] text-muted-foreground">مفيش أحداث لسه.</p>
+                <p className="text-sm text-muted-foreground">مفيش أحداث لسه.</p>
               ) : (
                 <ol className="relative space-y-3 border-s border-border ps-4">
                   {data.events.map((ev, i) => (
                     <li key={i} className="relative">
-                      <span className="absolute -start-[1.2813rem] top-2 h-2 w-2 rounded-full bg-link ring-[3px] ring-card" aria-hidden />
-                      <p className="text-[0.8125rem] leading-6 text-foreground">{ev.message}</p>
+                      <span className="absolute -start-[1.3rem] top-2 size-2 rounded-full bg-primary ring-[3px] ring-card" aria-hidden />
+                      <p className="text-sm leading-6 text-foreground">{ev.message}</p>
                       <p className="text-xs text-muted-foreground">{formatDate(ev.createdAt)}</p>
                     </li>
                   ))}
@@ -227,7 +225,7 @@ export function JobDetailsSheet({
                 <Ban aria-hidden /> إلغاء الحملة
               </Button>
             ) : null}
-            {active && job.cancelRequested ? <p className="text-xs text-amber-300">جاري الإلغاء — هيتوقف بعد الدفعة الحالية.</p> : null}
+            {active && job.cancelRequested ? <p className="text-xs text-warning-ink">جاري الإلغاء — هيتوقف بعد الدفعة الحالية.</p> : null}
             {RETRYABLE_STATUSES.includes(job.status) ? (
               <Button onClick={onRetry}>
                 <RotateCw aria-hidden /> كمّل العدد الباقي

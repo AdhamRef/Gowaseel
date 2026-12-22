@@ -6,6 +6,9 @@ import { processSearchJob } from "@/server/discovery/processJob"
 import { createPlan, generatePlan, updatePlanInputs, type PlanViewer } from "@/server/plans/service"
 import { launchPaidPlan, relaunchPlan } from "@/server/plans/launch"
 import { catalogPackage } from "@/server/payments/plans"
+import { createSearchJob } from "@/server/search/service"
+import { setConfig } from "@/server/config/adminConfig"
+import { DEFAULT_AI_CONFIG } from "@/server/config/defaults"
 import { createUser, enableVodafoneCash, key, makePng, resetDb, seed } from "./helpers"
 import { behaviors, biz, installMockProvider, usePrimary } from "./mockProvider"
 
@@ -34,8 +37,8 @@ describe("paid plan launch", () => {
     return generatePlan(viewer, p.id)
   }
 
-  async function buy(planId: string) {
-    const order = await createCheckout(user.id, { kind: "CREDITS", packageKey: "basic", audiencePlanId: planId }, key())
+  async function buy(planId: string, packageKey: "basic" | "growth" | "scale" = "basic") {
+    const order = await createCheckout(user.id, { kind: "CREDITS", packageKey, audiencePlanId: planId }, key())
     await submitPaymentProof(user.id, order.id, makePng(64, 64, Math.floor(Math.random() * 1000)), {})
     return getOwnedOrder(user.id, order.id)
   }
@@ -63,6 +66,37 @@ describe("paid plan launch", () => {
     await expect(relaunchPlan(user.id, plan.id)).resolves.toEqual({ status: "LAUNCHED", jobId: jobs[0].id })
     await Promise.all([launchPaidPlan(order.id), launchPaidPlan(order.id)])
     expect(await prisma.searchJob.count({ where: { audiencePlanId: plan.id } })).toBe(1)
+  })
+
+  it.each(["growth", "scale"] as const)("the %s package starts by itself for its full quantity, above the self-serve search limit", async (packageKey) => {
+    const plan = await readyPlan()
+    const order = await buy(plan.id, packageKey)
+    await approveOrder(admin, order.id, { verifiedAmountMinor: order.amountMinor, checklist: CHECK })
+    const after = await prisma.audiencePlan.findUniqueOrThrow({ where: { id: plan.id } })
+    expect(after.launchError).toBeNull()
+    expect(after.status).toBe("GENERATING")
+    const pack = catalogPackage(packageKey)!
+    const job = await prisma.searchJob.findFirstOrThrow({ where: { audiencePlanId: plan.id } })
+    expect(job).toMatchObject({ requestedCount: pack.credits, reservedCredits: pack.credits })
+    // The limit still protects searches typed in by hand.
+    await expect(createSearchJob(user.id, { ...(job.filters as object), mode: "PAID", requestedCount: pack.credits }, key())).rejects.toMatchObject({ code: "VALIDATION_FAILED" })
+  })
+
+  it("with AI on, a large package also reserves its messages and its website reading", async () => {
+    const before = process.env.OPENAI_API_KEY
+    process.env.OPENAI_API_KEY = "test-key"
+    try {
+      await setConfig("ai", { ...DEFAULT_AI_CONFIG, enabled: true }, admin)
+      const plan = await readyPlan()
+      const order = await buy(plan.id, "scale")
+      await approveOrder(admin, order.id, { verifiedAmountMinor: order.amountMinor, checklist: CHECK })
+      const job = await prisma.searchJob.findFirstOrThrow({ where: { audiencePlanId: plan.id } })
+      const pack = catalogPackage("scale")!
+      expect(job).toMatchObject({ productMode: "AI_PROSPECTING", aiReserved: pack.aiInsights, researchReserved: pack.deepResearch })
+    } finally {
+      if (before === undefined) delete process.env.OPENAI_API_KEY
+      else process.env.OPENAI_API_KEY = before
+    }
   })
 
   it("a short campaign ends honestly: delivered ones are charged, the rest returns, the plan completes", async () => {

@@ -42,10 +42,10 @@ export function DcOverview({ stats: s, onExplore }: { stats: DcStats; onExplore:
   return (
     <div className="space-y-5">
       <KpiStrip
-        className="card-sheen"
+       
         items={[
           {
-            label: "كل الشركات في المركز",
+            label: "كل الأنشطة في المركز",
             value: formatNumber(s.total),
             hue: "plum",
             icon: <Building2 />,
@@ -54,14 +54,14 @@ export function DcOverview({ stats: s, onExplore }: { stats: DcStats; onExplore:
           },
           { label: "قابلة للمشاركة مع العملاء", value: formatNumber(s.shareable), hue: "emerald", icon: <Share2 />, hint: `${pctOf(s.shareable, s.total)}% من الإجمالي` },
           { label: "مرات التسليم في الحملات", value: formatNumber(s.deliveries), hue: "blue", icon: <Repeat2 />, hint: `في ${formatNumber(s.campaigns)} حملة` },
-          { label: "عملاء عندهم وصول", value: formatNumber(s.activeGrants), hue: "amber", icon: <KeyRound />, hint: `خدوا ${formatNumber(s.leadsTakenByGrants)} شركة من المركز` },
+          { label: "عملاء عندهم وصول", value: formatNumber(s.activeGrants), hue: "amber", icon: <KeyRound />, hint: `خدوا ${formatNumber(s.leadsTakenByGrants)} نشاط من المركز` },
         ]}
       />
 
       {s.total > 0 && blocked > 0 ? (
-        <Callout tone="warning" title={`${formatNumber(blocked)} شركة مش هتظهر للعملاء`} icon={<ShieldCheck />}>
+        <Callout tone="warning" title={`${formatNumber(blocked)} نشاط مش هيظهر للعملاء`} icon={<ShieldCheck />}>
           <p>
-            إنت شايف كل حاجة هنا، لكن العملاء اللي بتفتحلهم المركز بيشوفوا بس الشركات اللي مصدرها مسموح له بـ«إعادة الاستخدام». بيانات خرائط جوجل
+            إنت شايف كل حاجة هنا، لكن العملاء اللي بتفتحلهم المركز بيشوفوا بس الأنشطة اللي مصدرها مسموح له بـ«إعادة الاستخدام». بيانات خرائط جوجل
             (Outscraper) مضبوطة دلوقتي على «عرض» بس، ومراجعة حقوقها لسه ما اتعملتش. لو قررت تشاركها، فعّل «إعادة استخدام» للمصدر ده.
           </p>
           <Button asChild size="sm" variant="outline" className="mt-3">
@@ -70,15 +70,20 @@ export function DcOverview({ stats: s, onExplore }: { stats: DcStats; onExplore:
         </Callout>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel title="الشركات الجديدة كل يوم" description="آخر 30 يوم — كل شركة بتتحسب مرة واحدة حتى لو أكتر من عميل لقاها.">
-          <BarChart
-            caption="الشركات الجديدة كل يوم"
-            data={s.growth.map((d) => ({ label: d.day.slice(8).replace(/^0/, ""), value: d.count }))}
-            format={(n) => `${formatNumber(n)} شركة`}
-          />
+      <div className="grid gap-5 *:min-w-0 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel title="الأنشطة الجديدة كل يوم" description="كل نشاط بيتحسب مرة واحدة حتى لو أكتر من عميل لقاه.">
+          {/* Day labels need room: a week on phones, two weeks on wide screens. */}
+          {([[7, "md:hidden"], [14, "hidden md:block"]] as const).map(([days, cls]) => (
+            <div key={days} className={cls}>
+              <BarChart
+                caption={`الأنشطة الجديدة في آخر ${days} يوم`}
+                data={s.growth.slice(-days).map((d) => ({ label: d.day.slice(8).replace(/^0/, ""), value: d.count }))}
+                format={(n) => `${formatNumber(n)} نشاط`}
+              />
+            </div>
+          ))}
         </Panel>
-        <Panel title="اكتمال البيانات" description="نسبة الشركات اللي عندها كل معلومة.">
+        <Panel title="اكتمال البيانات" description="نسبة الأنشطة اللي عندها كل معلومة.">
           <ul className="space-y-3.5">
             <Meter icon={<Phone />} label="تليفون" n={s.coverage.phone} total={s.total} onClick={() => onExplore({ hasPhone: "true" })} />
             <Meter icon={<Globe />} label="موقع إلكتروني" n={s.coverage.website} total={s.total} onClick={() => onExplore({ hasWebsite: "true" })} />
@@ -91,7 +96,7 @@ export function DcOverview({ stats: s, onExplore }: { stats: DcStats; onExplore:
         </Panel>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-5 *:min-w-0 lg:grid-cols-2 xl:grid-cols-3">
         <Panel title="حسب المحافظة">
           <BarList
             items={s.byGovernorate.slice(0, 12).map((b) => ({ key: b.key ?? "none", label: getGovernorate(b.key)?.ar ?? "مش معروفة", count: b.count, icon: <MapPin />, onClick: b.key ? () => onExplore({ governorateKey: b.key! }) : undefined }))}
@@ -115,7 +120,7 @@ export function DcOverview({ stats: s, onExplore }: { stats: DcStats; onExplore:
         </Panel>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 *:min-w-0 lg:grid-cols-3">
         <Panel title="الأدلة على إن النشاط شغال" description="من فحص الجودة وقت التسليم.">
           <Stacked
             total={s.total}
@@ -143,17 +148,17 @@ function Meter({ icon, label, n, total, extra, onClick }: { icon: ReactNode; lab
           {icon}
           {label}
         </span>
-        <span className="text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground num">
           {extra ? <span className="me-2 text-foreground">{extra}</span> : null}
           <span className="font-semibold text-foreground">{p}%</span> · {formatNumber(n)}
         </span>
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={`${label}: ${p}%`}>
-        <div className="h-full rounded-full bg-cta transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${p}%` }} />
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${p}%` }} />
       </div>
     </>
   )
-  return <li>{onClick ? <button type="button" onClick={onClick} className="block w-full rounded-lg text-start hover:opacity-80">{body}</button> : body}</li>
+  return <li>{onClick ? <button type="button" onClick={onClick} className="block min-h-11 w-full rounded-lg text-start hover:opacity-80 md:min-h-0">{body}</button> : body}</li>
 }
 
 /** Horizontal ranked bars; rows with onClick open the explorer filtered to them. */
@@ -165,19 +170,20 @@ function BarList({ items }: { items: { key: string; label: string; count: number
       {items.map((i) => {
         const inner = (
           <span className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg px-2.5 py-2">
-            <span aria-hidden className="absolute inset-y-0 start-0 rounded-lg bg-cta/15" style={{ width: `${Math.max(3, (i.count / max) * 100)}%` }} />
-            <span className="relative flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-link">
+            <span aria-hidden className="absolute inset-y-0 start-0 rounded-lg bg-accent" style={{ width: `${Math.max(3, (i.count / max) * 100)}%` }} />
+            <span className="relative flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-primary">
               {i.icon}
               <span className="truncate">{i.label}</span>
             </span>
-            <span className="relative text-sm font-semibold tabular-nums">{formatNumber(i.count)}</span>
+            <span className="relative text-sm font-semibold num">{formatNumber(i.count)}</span>
           </span>
         )
         return (
           <li key={i.key}>
             {i.onClick ? (
-              <button type="button" onClick={i.onClick} className="block w-full text-start transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 rounded-lg" aria-label={`${i.label}: ${formatNumber(i.count)} — افتحها في الاستكشاف`}>
+              <button type="button" onClick={i.onClick} className="block min-h-11 w-full text-start transition-opacity md:min-h-0 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-lg">
                 {inner}
+                <span className="sr-only">افتحها في الاستكشاف</span>
               </button>
             ) : (
               inner
@@ -189,7 +195,7 @@ function BarList({ items }: { items: { key: string; label: string; count: number
   )
 }
 
-const TONE_BG: Record<string, string> = { success: "bg-emerald-500", info: "bg-sky-500", neutral: "bg-muted-foreground/60", warning: "bg-amber-500", danger: "bg-rose-500", none: "bg-muted-foreground/25" }
+const TONE_BG: Record<string, string> = { success: "bg-success", info: "bg-primary", neutral: "bg-muted-foreground/60", warning: "bg-warning", danger: "bg-destructive", none: "bg-muted-foreground/25" }
 
 function Stacked({ parts, total, onPick }: { parts: { key: string; label: string; count: number; tone: string }[]; total: number; onPick: (k: string) => void }) {
   if (!total) return <p className="text-sm text-muted-foreground">لسه مفيش بيانات.</p>
@@ -203,12 +209,12 @@ function Stacked({ parts, total, onPick }: { parts: { key: string; label: string
       <ul className="space-y-1.5">
         {parts.map((p) => (
           <li key={p.key}>
-            <button type="button" onClick={() => onPick(p.key)} className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+            <button type="button" onClick={() => onPick(p.key)} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-1 md:min-h-0 py-0.5 text-sm hover:bg-muted">
               <span className="flex items-center gap-2">
                 <span className={cn("h-2.5 w-2.5 rounded-full", TONE_BG[p.tone])} aria-hidden />
                 {p.label}
               </span>
-              <span className="tabular-nums text-muted-foreground">
+              <span className="num text-muted-foreground">
                 {pctOf(p.count, total)}% · <span className="font-semibold text-foreground">{formatNumber(p.count)}</span>
               </span>
             </button>

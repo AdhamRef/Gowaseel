@@ -5,14 +5,16 @@ import { useParams } from "next/navigation"
 import { useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { AlertTriangle, Ban, CheckCircle2, CreditCard, GraduationCap, Lock, ReceiptText, RotateCcw, Search, Users, Wallet } from "lucide-react"
+import { AlertTriangle, Ban, CheckCircle2, CreditCard, GraduationCap, Lock, ReceiptText, RotateCcw, Search, Wallet } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
-import { formatDate, formatEgp, formatNumber, JOB_STATUS, ORDER_STATUS, TX_TYPE } from "@/lib/client/format"
-import { Callout, DataTable, EmptyState, ErrorState, KpiCard, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { formatDate, formatEgp, formatNumber, JOB_STATUS, TX_TYPE } from "@/lib/client/format"
+import { Callout, EmptyState, ErrorState, KpiCard, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { adminOrderStatus } from "@/components/admin-app/queue-logic"
 import { ConfirmDialog, errorMessage, Field, initialsOf, KIND_LABELS, parseIntStrict, RailDetails, useBusy } from "@/components/admin-app/shared"
 import { ACCOUNT_STATUS, ROLE_LABELS } from "@/components/admin-app/labels"
 
@@ -44,14 +46,14 @@ export default function AdminUserDetailPage() {
   if (error)
     return (
       <Page>
-        <PageHeader title="ملف المستخدم" back={BACK} icon={<Users />} hue="blue" />
+        <PageHeader title="ملف المستخدم" back={BACK} />
         <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
       </Page>
     )
   if (isLoading || !data)
     return (
       <Page>
-        <PageHeader title="ملف المستخدم" back={BACK} icon={<Users />} hue="blue" />
+        <PageHeader title="ملف المستخدم" back={BACK} />
         <LoadingRows rows={8} />
       </Page>
     )
@@ -118,10 +120,10 @@ export default function AdminUserDetailPage() {
   const adjustN = parseIntStrict(amount, { signed: true })
   const dialogMeta: Record<ActionKind, { title: string; description: string; confirmTitle: string; confirmBody: string; destructive?: boolean }> = {
     adjust: {
-      title: "تعديل رصيد الكريدت",
-      description: "التعديل بيتسجّل كحركة جديدة في سجل الكريدت — مفيش حاجة بتتمسح أو بتتعدّل في الحركات القديمة. استخدم رقم سالب للخصم.",
+      title: "تعديل رصيد العملاء",
+      description: "التعديل بيتسجّل كحركة جديدة في سجل الرصيد، ومفيش حاجة بتتمسح أو بتتعدّل في الحركات القديمة. استخدم رقم سالب للخصم.",
       confirmTitle: "تأكيد تعديل الرصيد",
-      confirmBody: adjustN ? `هتسجّل حركة ${adjustN > 0 ? "إضافة" : "خصم"} ${formatNumber(Math.abs(adjustN))} كريدت للمستخدم ${user.email}.` : "",
+      confirmBody: adjustN ? `هتسجّل حركة ${adjustN > 0 ? "إضافة" : "خصم"} ${formatNumber(Math.abs(adjustN))} من رصيد العملاء للمستخدم ${user.email}.` : "",
       destructive: (adjustN ?? 0) < 0,
     },
     status: {
@@ -133,13 +135,13 @@ export default function AdminUserDetailPage() {
     },
     grant: {
       title: "فتح الكورس للمستخدم",
-      description: "المنحة دي بتفتح محتوى الكورس بس — مش بتضيف أي كريدت. لو محتاج كريدت استخدم تعديل الرصيد.",
+      description: "المنحة دي بتفتح محتوى الكورس بس، ومش بتضيف رصيد عملاء. لو محتاج رصيد استخدم تعديل الرصيد.",
       confirmTitle: "تأكيد فتح الكورس",
       confirmBody: `هتفتح «${course?.title ?? "الكورس"}» للمستخدم ${user.email} من غير دفع.`,
     },
     revoke: {
       title: "سحب الوصول للكورس",
-      description: "المستخدم مش هيقدر يفتح الكورس. الكريدت اللي اتضاف قبل كده مش بيتسحب تلقائي.",
+      description: "المستخدم مش هيقدر يفتح الكورس. الرصيد اللي اتضاف قبل كده مش بيتسحب تلقائي.",
       confirmTitle: "تأكيد سحب الكورس",
       confirmBody: `هتسحب «${course?.title ?? "الكورس"}» من ${user.email}.`,
       destructive: true,
@@ -151,7 +153,7 @@ export default function AdminUserDetailPage() {
     <Page>
       <PageHeader
         back={BACK}
-        icon={<span className="text-[0.8125rem] font-semibold">{initialsOf(user.name, user.email)}</span>}
+        icon={<span className="text-sm font-semibold">{initialsOf(user.name, user.email)}</span>}
         hue="blue"
         title={
           <span className="inline-flex flex-wrap items-center gap-2.5">
@@ -182,8 +184,7 @@ export default function AdminUserDetailPage() {
                 </Button>
               )
             ) : null}
-            <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
-            <Button variant="outline" className={status === "SUSPENDED" ? undefined : "text-rose-300 hover:text-rose-200"} onClick={() => open("status")}>
+            <Button variant="outline" className={status === "SUSPENDED" ? undefined : "text-destructive-ink hover:text-destructive-ink"} onClick={() => open("status")}>
               {status === "SUSPENDED" ? <RotateCcw aria-hidden /> : <Ban aria-hidden />}
               {status === "SUSPENDED" ? "إعادة تفعيل" : "تعليق الحساب"}
             </Button>
@@ -191,9 +192,9 @@ export default function AdminUserDetailPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard label="رصيد متاح" value={formatNumber(reconcile.walletAvailable)} hue="emerald" icon={<Wallet />} hint="كريدت" />
-        <KpiCard label="محجوز لعمليات شغالة" value={formatNumber(reconcile.walletReserved)} hue="amber" icon={<Lock />} hint="كريدت" />
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <KpiCard label="رصيد متاح" value={formatNumber(reconcile.walletAvailable)} hue="emerald" icon={<Wallet />} hint="عميل" />
+        <KpiCard label="محجوز لحملات شغالة" value={formatNumber(reconcile.walletReserved)} hue="amber" icon={<Lock />} hint="عميل" />
         <KpiCard
           label="مطابقة المحفظة للسجل"
           value={reconcile.consistent ? "مطابقة" : "مش مطابقة"}
@@ -203,38 +204,33 @@ export default function AdminUserDetailPage() {
         />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0 space-y-5">
-          <Panel title="سجل الكريدت" description="آخر 50 حركة. السجل ثابت ومش بيتعدّل." padded={ledger.length > 0}>
+          <Panel title="سجل رصيد العملاء" description="آخر 50 حركة. السجل ثابت ومش بيتعدّل." padded={ledger.length > 0}>
             {ledger.length === 0 ? (
-              <EmptyState icon={<ReceiptText />} title="مفيش حركات كريدت" description="أي شحن أو خصم أو تعديل هيتسجّل هنا." />
+              <EmptyState icon={<ReceiptText />} title="مفيش حركات على الرصيد" description="أي شحن أو خصم أو تعديل هيتسجّل هنا." />
             ) : (
               <DataTable
-                className="-mb-4"
-                caption="سجل الكريدت"
-                head={["التاريخ", "النوع", <span key="a" className="block text-end">المبلغ</span>, <span key="r" className="block text-end">تغيير المحجوز</span>, <span key="v" className="block text-end">المتاح بعدها</span>, "السبب / المرجع"]}
+               
+                caption="سجل رصيد العملاء"
+                head={["التاريخ", "النوع", <span key="a" className="block text-end">المبلغ</span>, <span key="r" className="block text-end">تغيير المحجوز</span>, <span key="v" className="block text-end">المتاح بعدها</span>, "السبب"]}
               >
                 {ledger.map((t) => (
                   <tr key={t.id}>
                     <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(t.createdAt)}</td>
                     <td className="text-foreground">{TX_TYPE[t.type] ?? t.type}</td>
-                    <td className={t.amount < 0 ? "text-end font-medium tabular-nums text-rose-300" : "text-end font-medium tabular-nums text-emerald-300"}>
+                    <td className={t.amount < 0 ? "text-end font-medium num text-destructive-ink" : "text-end font-medium num text-success-ink"}>
                       <span dir="ltr">
                         {t.amount > 0 ? "+" : ""}
                         {t.amount}
                       </span>
                     </td>
-                    <td className="text-end tabular-nums text-muted-foreground">
+                    <td className="text-end num text-muted-foreground">
                       <span dir="ltr">{t.reservedDelta || "—"}</span>
                     </td>
-                    <td className="text-end tabular-nums">{formatNumber(t.availableAfter)}</td>
+                    <td className="text-end num">{formatNumber(t.availableAfter)}</td>
                     <td className="max-w-xs text-xs text-muted-foreground">
-                      {t.reason ?? ""}
-                      {t.referenceType ? (
-                        <span className="block font-mono" dir="ltr">
-                          {t.referenceType}:{t.referenceId}
-                        </span>
-                      ) : null}
+                      {t.reason || "—"}
                     </td>
                   </tr>
                 ))}
@@ -247,45 +243,41 @@ export default function AdminUserDetailPage() {
               {orders.length === 0 ? (
                 <EmptyState icon={<CreditCard />} title="مفيش طلبات دفع" />
               ) : (
-                <ul className="divide-y divide-border text-[0.8125rem]">
+                <ul className="divide-y divide-border text-sm">
                   {orders.map((o) => (
-                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-muted">
+                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 hover:bg-canvas">
                       <div className="min-w-0">
-                        <Link href={`/admin/payments/${o.id}`} className="font-mono font-medium text-link hover:underline" dir="ltr">
+                        <Link href={`/admin/payments/${o.id}`} className="num inline-flex min-h-11 items-center font-medium text-primary hover:underline md:min-h-0" dir="ltr">
                           {o.reference}
                         </Link>
                         <span className="mx-2 text-xs text-muted-foreground">
                           {KIND_LABELS[o.kind] ?? o.kind} · {formatDate(o.createdAt, false)}
                         </span>
-                        <span className="block font-mono text-[0.625rem] text-muted-foreground" dir="ltr">
-                          {o.id}
-                        </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-medium tabular-nums">{formatEgp(o.amountMinor)}</span>
-                        <StatusPill label={ORDER_STATUS[o.status]?.label ?? o.status} tone={ORDER_STATUS[o.status]?.tone ?? "neutral"} />
+                        <span className="font-medium num">{formatEgp(o.amountMinor)}</span>
+                        <StatusPill {...adminOrderStatus(o.status)} />
                       </div>
                     </li>
                   ))}
                 </ul>
               )}
             </Panel>
-            <Panel title="عمليات البحث" description="آخر 20 عملية" padded={false}>
+            <Panel title="الحملات" description="آخر 20 حملة" padded={false}>
               {jobs.length === 0 ? (
-                <EmptyState icon={<Search />} title="مفيش عمليات بحث" />
+                <EmptyState icon={<Search />} title="مفيش حملات" />
               ) : (
-                <ul className="divide-y divide-border text-[0.8125rem]">
+                <ul className="divide-y divide-border text-sm">
                   {jobs.map((j) => (
-                    <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-muted">
+                    <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 hover:bg-canvas">
                       <div className="min-w-0">
-                        <Link href={`/admin/jobs/${j.id}`} className="font-mono text-xs text-link hover:underline" dir="ltr">
-                          {j.id}
+                        <Link href={`/admin/jobs/${j.id}`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline md:min-h-0">
+                          حملة {formatDate(j.createdAt)}
                         </Link>
-                        <span className="mx-2 text-xs text-muted-foreground">{formatDate(j.createdAt)}</span>
                       </div>
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="tabular-nums text-muted-foreground">
-                          {formatNumber(j.fulfilledCount)}/{formatNumber(j.requestedCount)} · خصم {formatNumber(j.actualCharged)}
+                        <span className="num text-muted-foreground">
+                          اتسلّم {formatNumber(j.fulfilledCount)} من {formatNumber(j.requestedCount)}
                         </span>
                         <StatusPill label={JOB_STATUS[j.status]?.label ?? j.status} tone={JOB_STATUS[j.status]?.tone ?? "neutral"} />
                       </div>
@@ -312,10 +304,10 @@ export default function AdminUserDetailPage() {
           >
             <RailDetails
               items={[
-                ["متاح (المحفظة)", <span key="wa" className="tabular-nums">{formatNumber(reconcile.walletAvailable)}</span>],
-                ["متاح (مجموع السجل)", <span key="la" className="tabular-nums">{formatNumber(reconcile.ledgerAvailable)}</span>],
-                ["محجوز (المحفظة)", <span key="wr" className="tabular-nums">{formatNumber(reconcile.walletReserved)}</span>],
-                ["محجوز (مجموع السجل)", <span key="lr" className="tabular-nums">{formatNumber(reconcile.ledgerReserved)}</span>],
+                ["متاح (المحفظة)", <span key="wa" className="num">{formatNumber(reconcile.walletAvailable)}</span>],
+                ["متاح (مجموع السجل)", <span key="la" className="num">{formatNumber(reconcile.ledgerAvailable)}</span>],
+                ["محجوز (المحفظة)", <span key="wr" className="num">{formatNumber(reconcile.walletReserved)}</span>],
+                ["محجوز (مجموع السجل)", <span key="lr" className="num">{formatNumber(reconcile.ledgerReserved)}</span>],
               ]}
             />
             {!reconcile.consistent ? (
@@ -331,7 +323,7 @@ export default function AdminUserDetailPage() {
                 ["الإيميل", <span key="e" dir="ltr">{user.email}</span>],
                 ["الاسم", user.name ?? "—"],
                 ["مسجّل من", formatDate(user.createdAt)],
-                ["نوع الاستخدام", user.primaryIntent === "BUSINESS" ? "شركات" : user.primaryIntent === "INDIVIDUAL" ? "أفراد" : "—"],
+                ["نوع الاستخدام", user.primaryIntent === "BUSINESS" ? "أنشطة" : user.primaryIntent === "INDIVIDUAL" ? "أفراد" : "—"],
               ]}
             />
           </Panel>
@@ -340,10 +332,10 @@ export default function AdminUserDetailPage() {
       </div>
 
       <Dialog open={!!dialog && !confirm} onOpenChange={(o) => !busy && !o && setDialog(null)}>
-        <DialogContent dir="rtl" className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           {meta ? (
             <>
-              <DialogHeader className="text-right sm:text-right">
+              <DialogHeader>
                 <DialogTitle>{meta.title}</DialogTitle>
                 <DialogDescription>{meta.description}</DialogDescription>
               </DialogHeader>
@@ -357,14 +349,14 @@ export default function AdminUserDetailPage() {
               >
                 {dialog === "adjust" ? (
                   <>
-                    <Field label="عدد الكريدت (+ إضافة / − خصم)" required error={errors.amount} hint="مثال: 50 أو ‎-20">
+                    <Field label="عدد العملاء (+ إضافة / − خصم)" required error={errors.amount} hint="مثال: 50 أو ‎-20">
                       {({ id: fid, describedBy, invalid }) => (
                         <Input id={fid} dir="ltr" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
                       )}
                     </Field>
-                    <Field label="معرّف الطلب المرتبط (اختياري)" error={errors.orderId} hint="لو التعديل بسبب طلب دفع معيّن.">
+                    <Field label="كود الطلب المرتبط (اختياري)" error={errors.orderId} hint="لو التعديل بسبب طلب دفع معيّن.">
                       {({ id: fid, describedBy, invalid }) => (
-                        <Input id={fid} dir="ltr" maxLength={24} value={orderId} onChange={(e) => setOrderId(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} list="user-orders" className="font-mono text-xs" />
+                        <Input id={fid} dir="ltr" maxLength={24} value={orderId} onChange={(e) => setOrderId(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} list="user-orders" className="num text-xs" />
                       )}
                     </Field>
                     <datalist id="user-orders">
@@ -381,7 +373,7 @@ export default function AdminUserDetailPage() {
                     <Textarea id={fid} rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
                   )}
                 </Field>
-                <DialogFooter className="gap-2 sm:justify-start">
+                <DialogFooter>
                   <Button type="submit" disabled={busy} variant={meta.destructive ? "destructive" : "default"}>
                     متابعة
                   </Button>

@@ -1,5 +1,6 @@
 import { recommendPackage, type PackageLike } from "../campaigns/recommend"
 import { shortfall } from "../campaigns/resume"
+import type { PlanSummary } from "../plans/summary"
 
 /**
  * Dashboard state machine (spec §12) — pure, unit-tested. Picks ONE primary
@@ -35,10 +36,27 @@ export interface StateInput {
   latestStats: { withPhone: number; saved: number; aiReady: number } | null
   packages: PackageLike[]
   newCampaignHref: string
+  /**
+   * Phase 1: the newest saved plan that isn't paid yet, for a customer who has
+   * never had a paid order approved (null otherwise). `order` = the plan's
+   * order while it is still open (awaiting transfer / under review / needs info).
+   */
+  savedPlan?: { plan: PlanSummary; order: { id: string; reference: string; status: string; amountMinor: number } | null } | null
+}
+
+/** Phase 1: "your plan is ready, finish payment". */
+export interface PlanReadyState {
+  kind: "planReady"
+  plan: PlanSummary
+  /** The plan's open order (null = no order yet or it expired/was cancelled → start checkout again). */
+  order: { id: string; reference: string; status: string; amountMinor: number } | null
+  /** Where the primary button goes: the open order page, or checkout for this plan + its package. */
+  href: string
 }
 
 export type DashboardState =
   | { kind: "resume"; label: string; path: string }
+  | PlanReadyState
   | { kind: "pendingPayment"; order: { id: string; reference: string; status: string } }
   | { kind: "running"; campaign: StateCampaign; stage: CampaignStage }
   | { kind: "completed"; campaign: StateCampaign; stats: { delivered: number; withPhone: number; saved: number; aiReady: number } }
@@ -51,6 +69,13 @@ export type DashboardState =
     }
   | { kind: "creditsReady"; companies: number; withAi: number }
   | { kind: "newUser"; trialRemaining: number; href: string }
+
+export function planReadyState(plan: PlanSummary, order: PlanReadyState["order"]): PlanReadyState {
+  const href = order
+    ? `/dashboard/billing/${order.id}`
+    : `/start/continue?plan=${plan.id}${plan.packageKey ? `&package=${plan.packageKey}` : ""}`
+  return { kind: "planReady", plan, order, href }
+}
 
 export type CampaignStage = "queued" | "collecting" | "ai" | "done"
 
@@ -67,6 +92,7 @@ const DONE = new Set(["COMPLETED", "PARTIAL"])
 
 export function deriveDashboardState(i: StateInput): DashboardState {
   if (i.resume) return { kind: "resume", ...i.resume }
+  if (i.savedPlan) return planReadyState(i.savedPlan.plan, i.savedPlan.order)
   if (i.openOrder) return { kind: "pendingPayment", order: i.openOrder }
 
   const active = i.campaigns.find((c) => campaignStage(c) !== "done")

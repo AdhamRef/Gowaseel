@@ -1,33 +1,32 @@
 /**
- * ILLUSTRATIVE rows for the hero campaign sheet (landing v4). Deliberately
- * neutral: no business type, no seller, no real names (the name is a blurred
- * placeholder), masked phones, one governorate (a campaign targets one area).
- * Always rendered under an ExampleBadge. Row 1 is the client lifted out as a card;
- * its status swaps «جديد» → «اتواصلت» (the buyer's own action, never a promised reply).
+ * ILLUSTRATIVE lines for the hero statement and the landing mocks. Each line is
+ * a generic business KIND (the visitor's picked type when there is one) plus an
+ * already-masked name fragment: never an invented brand shown in full. Phones are
+ * pre-masked strings. Always rendered under the «مثال توضيحي — مش بيانات حقيقية»
+ * caption.
  */
-export type NeutralStatus = "INTERESTED" | "CONTACTED" | "SAVED" | "NEW"
-
 export interface NeutralRow {
   id: string
-  /** Avatar letter (decorative). */
-  letter: string
-  area: string
+  /** Generic kind shown when the visitor hasn't picked a type. */
+  kind: string
+  /** Masked name fragment after the kind («مطعم الن••••»). */
+  mask: string
   phone: string
-  /** Which contact details this record has (lit vs dim icons). */
-  has: { phone: boolean; website: boolean; email: boolean; address: boolean }
-  status: NeutralStatus
+  channels: ("phone" | "whatsapp" | "website" | "maps")[]
 }
 
 export const NEUTRAL_ROWS: NeutralRow[] = [
-  { id: "n1", letter: "م", area: "مدينة نصر، القاهرة", phone: "010 •••• ••41", has: { phone: true, website: true, email: false, address: true }, status: "CONTACTED" },
-  { id: "n2", letter: "ع", area: "المعادي، القاهرة", phone: "012 •••• ••08", has: { phone: true, website: false, email: true, address: true }, status: "SAVED" },
-  { id: "n3", letter: "س", area: "مصر الجديدة، القاهرة", phone: "011 •••• ••73", has: { phone: true, website: true, email: true, address: false }, status: "NEW" },
-  { id: "n4", letter: "ر", area: "التجمع الخامس، القاهرة", phone: "015 •••• ••27", has: { phone: true, website: false, email: false, address: true }, status: "INTERESTED" },
+  { id: "n1", kind: "كافيه", mask: "الن••••", phone: "010 •••• ••41", channels: ["phone", "whatsapp", "maps"] },
+  { id: "n2", kind: "جيم", mask: "س••••", phone: "012 •••• ••08", channels: ["phone", "website", "maps"] },
+  { id: "n3", kind: "مكتب محاسبة", mask: "م••••", phone: "011 •••• ••73", channels: ["phone", "maps"] },
+  { id: "n4", kind: "عيادة أسنان", mask: "د. ه••••", phone: "015 •••• ••27", channels: ["phone", "whatsapp", "website", "maps"] },
+  { id: "n5", kind: "سوبر ماركت", mask: "الف••••", phone: "010 •••• ••96", channels: ["phone", "maps"] },
 ]
 
-export const NEUTRAL_STATUS: Record<NeutralStatus, { label: string; cls: string }> = {
-  INTERESTED: { label: "مهتم", cls: "bg-emerald-500/10 text-emerald-300" },
-  CONTACTED: { label: "اتواصلت", cls: "bg-mk-tint text-mk-pink-ink" },
-  SAVED: { label: "محفوظ", cls: "bg-mk-plum/10 text-mk-plum" },
-  NEW: { label: "جديد", cls: "bg-muted text-muted-foreground" },
-}
+/** Lead statuses as the buyer moves a client along (their own actions, never promised replies). */
+export const NEUTRAL_STATUS = {
+  NEW: { label: "جديد", tone: "info" },
+  CONTACTED: { label: "اتواصلت", tone: "warning" },
+  INTERESTED: { label: "مهتم", tone: "success" },
+} as const
+export type NeutralStatus = keyof typeof NEUTRAL_STATUS

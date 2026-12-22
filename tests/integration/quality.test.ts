@@ -58,7 +58,7 @@ describe("provider capability restrictions for research depth", () => {
     const o = await estimateSearch(u.id, { ...Q, requestedCount: 5, filters: { checkReviewRecency: true } })
     expect(o.enrichment.reviewRecency.available).toBe(true)
     expect(o.filterSupport.reviewRecency).toBe("ENRICHMENT")
-    expect(o.notes.join(" ")).toContain("من غير كريدت إضافي")
+    expect(o.notes.join(" ")).toContain("من غير خصم إضافي")
   })
 })
 

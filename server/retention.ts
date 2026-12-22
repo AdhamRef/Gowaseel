@@ -2,6 +2,7 @@ import { prisma } from "./db"
 import { getConfig } from "./config/adminConfig"
 import { deleteObject } from "./storage"
 import { expireStaleOrders } from "./payments/orders"
+import { sendUnpaidReminders } from "./payments/admin-queue"
 import { logger } from "./logger"
 
 /**
@@ -53,6 +54,11 @@ export async function runRetentionSweep(now = new Date()) {
   stats.screenshotsDeleted = subs.length
 
   stats.ordersExpired = await expireStaleOrders(now)
+  // Phase 1: unpaid-order reminder emails (2 h / 24 h), only when SMTP works; never fails the sweep.
+  stats.paymentRemindersSent = (await sendUnpaidReminders(now).catch((err) => {
+    logger.warn({ err: err instanceof Error ? err.message : err }, "payment reminders failed")
+    return { sent: 0 }
+  })).sent
   stats.rateBucketsPurged = (await prisma.rateLimitBucket.deleteMany({ where: { expiresAt: { lt: new Date(now.getTime() - 3600_000) } } })).count
   logger.info(stats, "retention sweep")
   return stats

@@ -1,29 +1,29 @@
-import type { ReactNode } from "react"
+import { Children, isValidElement, type ReactElement, type ReactNode } from "react"
 import Link from "next/link"
-import { ChevronDown } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ArrowLeft, Plus } from "lucide-react"
+import { cn } from "@/components/public/cn"
 import { buttonVariants } from "@/components/ui/button"
-import { HueDot, type Hue } from "@/components/kit"
+import { Guilloche } from "@/components/brand/guilloche"
+import { IconTile } from "@/components/public/landing/ui"
 import { SiteHeader } from "./site-header"
 import { UtmCapture } from "./utm-capture"
 import { SiteFooter } from "./site-footer"
 
 /**
- * Shared building blocks for the public (marketing / legal) pages — dark navy
- * canvas, big confident type, blue primary CTAs, raised navy cards with
- * hairline edges and tinted icon tiles, lifted by the "premium layer"
- * (faded grid/dot textures, soft pastel glows, card sheen, one gradient ring
- * per screen). See docs/ui-guidelines.md. Server-safe.
+ * Shared building blocks for the public (marketing / legal) pages — Direction B
+ * «بنكي» (.audit/reports/design-system-b.md): white paper and blue-grey canvas
+ * bands, navy ink, one action blue, hairline cards with layered ink shadows, and
+ * at most one navy band per page. Tokens only. Server-safe.
  */
 
-export const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-1"
+export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
 /** Inline text link inside marketing copy. */
-export const textLink = `font-medium text-foreground underline decoration-white/25 underline-offset-4 hover:decoration-foreground ${focusRing}`
+export const textLink = `font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary ${focusRing}`
 
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-mk-navy text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <UtmCapture />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
@@ -35,32 +35,22 @@ export function PublicShell({ children }: { children: ReactNode }) {
 }
 
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6", className)}>{children}</div>
+  return <div className={cn("container-page", className)}>{children}</div>
 }
 
-/** Small label above a title (plain text, Clay-style). */
+/** Small label above a title. */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-[0.8125rem] font-semibold text-muted-foreground", className)}>{children}</p>
+  return <p className={cn("text-meta font-semibold text-primary", className)}>{children}</p>
 }
 
-/** Decorative, faded texture for a marketing surface (parent must be relative + isolate). */
-export function SectionTexture({ variant = "dots", glow = false, className }: { variant?: "dots" | "grid"; glow?: boolean; className?: string }) {
-  return (
-    <div aria-hidden className={cn("pointer-events-none absolute inset-0 -z-10 overflow-hidden", className)}>
-      {glow ? <div className="glow-pastel absolute inset-0" /> : null}
-      <div className={cn("mask-radial absolute inset-0 opacity-70", variant === "grid" ? "bg-grid-lines" : "bg-dots")} />
-    </div>
-  )
+/** Kept for old imports: Direction B has no textures, so this renders nothing. */
+export function SectionTexture(_: { variant?: "dots" | "grid"; glow?: boolean; className?: string }) {
+  return null
 }
 
-/** Hero texture: faded blueprint grid from the top + soft pastel glow. */
+/** Hero backdrop: a faint guilloche rosette fading out at the end side (parent: relative isolate overflow-hidden). */
 export function HeroBackdrop() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="glow-pastel absolute inset-0" />
-      <div className="bg-grid-lines mask-radial-top absolute inset-0" />
-    </div>
-  )
+  return <Guilloche variant="rosette" className="pointer-events-none absolute -end-48 -top-48 -z-10 size-[40rem] text-primary/[0.07]" />
 }
 
 export function Section({
@@ -69,23 +59,17 @@ export function Section({
   id,
   labelledBy,
   tone = "white",
-  texture,
 }: {
   children: ReactNode
   className?: string
   id?: string
   labelledBy?: string
+  /** white = paper, cream = the blue-grey canvas band. */
   tone?: "white" | "cream"
-  /** Optional faded texture — 1–2 sections per page at most. */
   texture?: "dots" | "grid"
 }) {
   return (
-    <section
-      id={id}
-      aria-labelledby={labelledBy}
-      className={cn("scroll-mt-16 py-20 sm:py-28", texture && "relative isolate overflow-hidden", tone === "cream" ? "bg-cream" : "bg-mk-navy", className)}
-    >
-      {texture ? <SectionTexture variant={texture} /> : null}
+    <section id={id} aria-labelledby={labelledBy} className={cn("scroll-mt-20 py-16 md:py-24", tone === "cream" ? "bg-canvas" : "bg-background", className)}>
       <Container>{children}</Container>
     </section>
   )
@@ -107,13 +91,13 @@ export function SectionHeading({
   action?: ReactNode
 }) {
   return (
-    <div className={cn("mb-10 sm:mb-14", center ? "mx-auto max-w-2xl text-center" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between")}>
-      <div className={cn(!center && "max-w-2xl")}>
+    <div className={cn("mb-10 md:mb-12", center ? "mx-auto max-w-[44rem] text-center" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between")}>
+      <div className={cn(!center && "max-w-[44rem]")}>
         {eyebrow ? <Eyebrow className="mb-3">{eyebrow}</Eyebrow> : null}
-        <h2 id={id} className="text-[1.75rem] font-bold leading-[1.2] tracking-tight text-foreground sm:text-[2.5rem]">
+        <h2 id={id} className="font-display text-h1 font-bold text-foreground">
           {title}
         </h2>
-        {lead ? <p className="mt-4 text-base leading-7 text-muted-foreground sm:text-[1.0625rem] sm:leading-8">{lead}</p> : null}
+        {lead ? <p className="mt-4 text-lead text-muted-foreground">{lead}</p> : null}
       </div>
       {action && !center ? <div className="shrink-0">{action}</div> : null}
     </div>
@@ -126,23 +110,18 @@ export function CtaLink({
   variant = "primary",
   size = "xl",
   className,
+  dataCta,
 }: {
   href: string
   children: ReactNode
   variant?: "primary" | "outline" | "light" | "ghost"
   size?: "lg" | "xl"
   className?: string
+  dataCta?: string
 }) {
   const v = variant === "primary" ? "default" : variant === "light" ? "outline" : variant
   return (
-    <Link
-      href={href}
-      className={cn(
-        buttonVariants({ variant: v, size }),
-        variant === "light" && "border-border bg-card text-foreground hover:border-border hover:bg-card/90",
-        className,
-      )}
-    >
+    <Link href={href} data-cta={dataCta} className={cn(buttonVariants({ variant: v, size }), "group", className)}>
       {children}
     </Link>
   )
@@ -153,21 +132,24 @@ export function CtaRow({ children, note, center = false, className }: { children
   return (
     <div className={cn("mt-8", className)}>
       <div className={cn("flex flex-col gap-2.5 sm:flex-row", center && "items-stretch justify-center sm:items-center")}>{children}</div>
-      {note ? <p className={cn("mt-4 text-[0.8125rem] text-muted-foreground", center && "text-center")}>{note}</p> : null}
+      {note ? <p className={cn("mt-3 text-meta text-muted-foreground", center && "text-center")}>{note}</p> : null}
     </div>
   )
 }
 
+/** Static FAQ (no JS): native <details>, 56px rows, «+» that turns to «×». */
 export function FaqList({ items }: { items: { q: string; a: ReactNode }[] }) {
   return (
-    <div className="card-sheen divide-y divide-white/[0.07] overflow-hidden rounded-xl border border-white/[0.07] bg-card">
+    <div className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
       {items.map((it) => (
-        <details key={it.q} className="group px-4 sm:px-6">
-          <summary className={cn("flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-5 text-[0.9375rem] font-semibold text-foreground [&::-webkit-details-marker]:hidden", focusRing)}>
+        <details key={it.q} className="group">
+          <summary className={cn("flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-foreground transition-colors duration-[var(--dur-1)] hover:bg-canvas sm:px-6 [&::-webkit-details-marker]:hidden", focusRing)}>
             <span>{it.q}</span>
-            <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
+            <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full border text-primary transition-transform duration-[var(--dur-2)] group-open:rotate-45 motion-reduce:transition-none">
+              <Plus className="size-4" />
+            </span>
           </summary>
-          <div className="-mt-1 pb-5 text-sm leading-7 text-muted-foreground">{it.a}</div>
+          <div className="max-w-[40rem] px-5 pb-5 text-body text-muted-foreground sm:px-6">{it.a}</div>
         </details>
       ))}
     </div>
@@ -180,10 +162,10 @@ export function FaqSection({ id, title = "أسئلة شائعة", lead, items, t
     <Section labelledBy={id} tone={tone}>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
         <div>
-          <h2 id={id} className="text-[1.75rem] font-bold leading-[1.2] tracking-tight text-foreground sm:text-[2.5rem]">
+          <h2 id={id} className="font-display text-h1 font-bold text-foreground">
             {title}
           </h2>
-          {lead ? <div className="mt-4 text-[0.9375rem] leading-7 text-muted-foreground">{lead}</div> : null}
+          {lead ? <div className="mt-4 text-body text-muted-foreground">{lead}</div> : null}
         </div>
         <FaqList items={items} />
       </div>
@@ -191,33 +173,31 @@ export function FaqSection({ id, title = "أسئلة شائعة", lead, items, t
   )
 }
 
-/** Centred page hero on cream (pricing, contact, legal …). */
-export function PageHero({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
+/** Page hero on canvas (pricing, contact …). */
+export function PageHero({ eyebrow, title, lead, children, center = false }: { eyebrow?: string; title: ReactNode; lead?: ReactNode; children?: ReactNode; center?: boolean }) {
   return (
-    <div className="relative isolate overflow-hidden border-b border-border bg-cream">
+    <div className="relative isolate overflow-hidden border-b bg-canvas">
       <HeroBackdrop />
-      <Container className="py-16 text-center sm:py-24">
-        <div className="animate-fade-up">
-          {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-          <h1 className="mx-auto mt-3 max-w-3xl text-4xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-6xl sm:leading-[1.1]">{title}</h1>
-          {lead ? <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">{lead}</p> : null}
-          {children ? <div className="mt-8 flex flex-wrap justify-center gap-2.5">{children}</div> : null}
-        </div>
+      <Container className={cn("py-14 md:py-20", center && "text-center")}>
+        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+        <h1 className={cn("mt-3 max-w-[44rem] font-display text-display font-bold text-foreground", center && "mx-auto")}>{title}</h1>
+        {lead ? <p className={cn("mt-5 max-w-[40rem] text-lead text-muted-foreground", center && "mx-auto")}>{lead}</p> : null}
+        {children ? <div className={cn("mt-8 flex flex-wrap gap-2.5", center && "justify-center")}>{children}</div> : null}
       </Container>
     </div>
   )
 }
 
-/** Split hero on cream: copy on the start side, a visual on the end side. */
+/** Split hero on canvas: copy on the start side, a visual on the end side. */
 export function SplitHero({ eyebrow, title, lead, actions, note, visual }: { eyebrow?: string; title: ReactNode; lead?: ReactNode; actions?: ReactNode; note?: ReactNode; visual: ReactNode }) {
   return (
-    <div className="relative isolate overflow-hidden border-b border-border bg-cream">
+    <div className="relative isolate overflow-hidden border-b bg-canvas">
       <HeroBackdrop />
-      <Container className="grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14">
-        <div className="animate-fade-up">
+      <Container className="grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">
+        <div>
           {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-          <h1 className="mt-3 text-4xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-[3.25rem] sm:leading-[1.1]">{title}</h1>
-          {lead ? <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">{lead}</p> : null}
+          <h1 className="mt-3 font-display text-display font-bold text-foreground">{title}</h1>
+          {lead ? <p className="mt-5 max-w-[36rem] text-lead text-muted-foreground">{lead}</p> : null}
           {actions ? <CtaRow note={note}>{actions}</CtaRow> : null}
         </div>
         <div className="min-w-0">{visual}</div>
@@ -233,34 +213,33 @@ export interface FlowStep {
   visual?: ReactNode
 }
 
-/** Tinted number tiles for step cards (same palette as HueDot). */
-const STEP_TILES = [
-  "bg-violet-500/15 text-violet-300 ring-violet-500/25",
-  "bg-blue-500/15 text-blue-300 ring-blue-500/25",
-  "bg-emerald-500/15 text-emerald-300 ring-emerald-500/25",
-  "bg-amber-500/15 text-amber-300 ring-amber-500/25",
-  "bg-orange-500/15 text-orange-300 ring-orange-500/25",
-  "bg-teal-500/15 text-teal-300 ring-teal-500/25",
-]
-
-/** Classes for a pastel numbered step badge (index-based colour). */
+/** Numbered marker for step cards (one style; the old rainbow tiles are gone). */
 export function stepTileClass(i: number) {
-  return cn("inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.5625rem] text-[0.8125rem] font-bold tabular-nums ring-1 ring-inset", STEP_TILES[i % STEP_TILES.length])
+  return cn(
+    "num inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold",
+    i === 0 ? "bg-primary text-primary-foreground" : "border-2 border-border-strong bg-card text-foreground",
+  )
 }
 
-/** Numbered step cards (Clay "how it works"): white cards, a small number tag, optional mini UI. */
+/** Numbered step cards: paper cards, a number marker, optional mini UI. */
 export function StepFlow({ steps, className }: { steps: FlowStep[]; tone?: "light" | "dark"; className?: string }) {
   const cols = steps.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : steps.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2"
   return (
-    <ol className={cn("grid gap-4", cols, className)}>
+    <ol className={cn("grid gap-5", cols, className)}>
       {steps.map((s, i) => (
-        <li key={i} className="card-sheen flex flex-col rounded-xl border border-white/[0.07] bg-card p-5 sm:p-6">
+        <li key={i} className="flex flex-col rounded-xl border bg-card p-5 shadow-card sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <span className={stepTileClass(i)}>{i + 1}</span>
-            {s.icon ? <span aria-hidden className="inline-flex">{s.icon}</span> : null}
+            <span aria-hidden className={stepTileClass(i)}>
+              {i + 1}
+            </span>
+            {s.icon ? (
+              <span aria-hidden className="inline-flex text-primary">
+                {s.icon}
+              </span>
+            ) : null}
           </div>
-          {s.title ? <h3 className="mt-4 text-[1.0625rem] font-semibold text-foreground">{s.title}</h3> : null}
-          <p className={cn("text-sm leading-7 text-muted-foreground", s.title ? "mt-1.5" : "mt-4")}>{s.body}</p>
+          {s.title ? <h3 className="mt-4 font-semibold text-foreground">{s.title}</h3> : null}
+          <p className={cn("text-body text-muted-foreground", s.title ? "mt-1.5" : "mt-4")}>{s.body}</p>
           {s.visual ? <div className="mt-5 flex-1">{s.visual}</div> : null}
         </li>
       ))}
@@ -270,54 +249,52 @@ export function StepFlow({ steps, className }: { steps: FlowStep[]; tone?: "ligh
 
 export interface Benefit {
   icon?: ReactNode
-  hue?: Hue
+  /** Kept for old callers; Direction B uses one accent tile. */
+  hue?: string
   title?: ReactNode
   body: ReactNode
 }
 
-const HUE_CYCLE: Hue[] = ["blue", "violet", "emerald", "amber", "coral", "teal", "magenta", "slate"]
-
-/** Grid of white feature cards, each with a pastel icon tile. */
+/** Grid of paper feature cards, each with a soft accent icon tile. */
 export function BenefitGrid({ items, cols = 2, className }: { items: Benefit[]; cols?: 2 | 3 | 4; className?: string }) {
   const colCls = cols === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : cols === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"
   return (
-    <ul className={cn("grid gap-4", colCls, className)}>
+    <ul className={cn("grid gap-5", colCls, className)}>
       {items.map((b, i) => (
-        <li key={i} className="card-sheen hover-gradient rounded-xl border border-white/[0.07] bg-card p-5 sm:p-6">
-          {b.icon ? <HueDot hue={b.hue ?? HUE_CYCLE[i % HUE_CYCLE.length]} icon={b.icon} /> : null}
-          {b.title ? <h3 className={cn("text-[0.9375rem] font-semibold text-foreground", b.icon && "mt-4")}>{b.title}</h3> : null}
-          <p className={cn("text-sm leading-7 text-muted-foreground", (b.title || b.icon) && "mt-1.5")}>{b.body}</p>
+        <li key={i} className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+          {b.icon ? <IconTile>{b.icon}</IconTile> : null}
+          {b.title ? <h3 className={cn("font-semibold text-foreground", b.icon && "mt-4")}>{b.title}</h3> : null}
+          <p className={cn("text-body text-muted-foreground", (b.title || b.icon) && "mt-1.5")}>{b.body}</p>
         </li>
       ))}
     </ul>
   )
 }
 
-/** Closing call-to-action band: ink surface with pastel glows + a faded dark grid. */
+/** Closing band — the page's one navy surface (`surface-ink`) with a white guilloche rosette. */
 export function CtaBand({ id, title, lead, children }: { id: string; title: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="bg-mk-navy px-4 py-20 sm:px-6 sm:py-28">
-      <div className="surface-ink relative isolate mx-auto max-w-6xl overflow-hidden rounded-2xl px-6 py-14 text-center shadow-mk-frame ring-1 ring-white/[0.08] sm:px-16 sm:py-20">
-        <div aria-hidden className="bg-grid-lines-dark mask-radial pointer-events-none absolute inset-0 -z-10" />
-        <h2 id={id} className="mx-auto max-w-2xl text-[1.75rem] font-bold leading-[1.2] tracking-tight text-white sm:text-[2.75rem]">
+    <section id="final" aria-labelledby={id} className="surface-ink relative isolate overflow-hidden">
+      <Guilloche variant="rosette" className="absolute start-1/2 top-1/2 -z-10 size-[44rem] -translate-y-1/2 translate-x-1/2 text-white/[0.07]" />
+      <div className="container-page py-20 text-center md:py-28">
+        <h2 id={id} className="mx-auto max-w-[40rem] font-display text-h1 font-bold text-white">
           {title}
         </h2>
-        {lead ? <p className="mx-auto mt-4 max-w-xl text-[0.9375rem] leading-7 text-white/65 sm:text-base">{lead}</p> : null}
+        {lead ? <p className="mx-auto mt-4 max-w-[36rem] text-lead text-ink-muted">{lead}</p> : null}
         <div className="mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">{children}</div>
       </div>
     </section>
   )
 }
 
-/** Light closing panel (kept for pages that want a quieter ending). */
+/** Light closing panel (pages that already have a navy band). */
 export function CtaPanel({ id, title, lead, children }: { id: string; title: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return (
-    <div className="relative isolate overflow-hidden rounded-xl border border-border bg-cream px-6 py-12 text-center sm:px-16">
-      <SectionTexture variant="dots" />
-      <h2 id={id} className="text-2xl font-bold tracking-tight text-foreground sm:text-[2rem] sm:leading-tight">
+    <div className="rounded-xl bg-accent px-6 py-12 text-center sm:px-16">
+      <h2 id={id} className="font-display text-h2 font-bold text-foreground">
         {title}
       </h2>
-      {lead ? <p className="mx-auto mt-3 max-w-xl text-[0.9375rem] leading-7 text-muted-foreground">{lead}</p> : null}
+      {lead ? <p className="mx-auto mt-3 max-w-[36rem] text-body text-muted-foreground">{lead}</p> : null}
       <div className="mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">{children}</div>
     </div>
   )
@@ -328,8 +305,8 @@ export function NoteBox({ title, children, tone = "info" }: { title?: string; ch
     <div
       role="note"
       className={cn(
-        "rounded-xl border px-4 py-3 text-sm leading-7",
-        tone === "warning" ? "border-amber-500/25 bg-amber-500/10 text-amber-100" : "border-white/[0.07] bg-card text-foreground/85",
+        "rounded-lg border-s-4 px-4 py-3 text-body",
+        tone === "warning" ? "border-warning bg-warning-soft text-warning-ink" : "border-primary bg-accent text-accent-foreground",
       )}
     >
       {title ? <p className="font-semibold">{title}</p> : null}
@@ -347,29 +324,56 @@ export const LEGAL_LINKS = [
   { href: "/about", label: "مين إحنا" },
 ]
 
-export function LegalPage({ title, updated, children, eyebrow = "قانوني" }: { title: string; updated: string; children: ReactNode; eyebrow?: string }) {
+/** Table of contents entries from the page's <LegalSection> children. */
+function tocOf(children: ReactNode): { id: string; title: string }[] {
+  return Children.toArray(children)
+    .filter((c): c is ReactElement<{ id: string; title: string }> => isValidElement(c) && c.type === LegalSection)
+    .map((c) => ({ id: c.props.id, title: c.props.title }))
+}
+
+/**
+ * Legal / editorial reading template: a quiet canvas header (title, last updated,
+ * sibling policies), then a 44rem reading column; from 1024px a sticky table of
+ * contents on the start side. No motion.
+ */
+export function LegalPage({ title, updated, children, eyebrow = "قانوني", lead }: { title: string; updated: string; children: ReactNode; eyebrow?: string; lead?: ReactNode }) {
+  const toc = tocOf(children)
   return (
     <PublicShell>
-      <div className="relative isolate overflow-hidden border-b border-border bg-cream">
-        <HeroBackdrop />
-        <Container className="py-14 sm:py-20">
-          <div className="animate-fade-up mx-auto max-w-[45rem]">
-            <Eyebrow>{eyebrow}</Eyebrow>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">{title}</h1>
-            <p className="mt-3 text-[0.8125rem] text-muted-foreground">آخر تحديث: {updated}</p>
-            <nav aria-label="صفحات قانونية" className="mt-6 flex flex-wrap gap-2">
-              {LEGAL_LINKS.map((l) => (
-                <Link key={l.href} href={l.href} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-full")}>
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
+      <div className="border-b bg-canvas">
+        <Container className="py-12 md:py-16">
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h1 className="mt-3 max-w-[44rem] font-display text-h1 font-bold text-foreground md:text-display">{title}</h1>
+          {lead ? <p className="mt-4 max-w-[40rem] text-lead text-muted-foreground">{lead}</p> : null}
+          <p className="mt-3 text-meta text-muted-foreground">آخر تحديث: {updated}</p>
+          <nav aria-label="صفحات قانونية" className="-mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap">
+            {LEGAL_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className={cn("inline-flex h-11 shrink-0 items-center rounded-full border bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[var(--dur-1)] hover:border-border-strong hover:bg-background md:h-9", focusRing)}>
+                {l.label}
+              </Link>
+            ))}
+          </nav>
         </Container>
       </div>
-      <Container className="py-12 sm:py-16">
-        <div className="mx-auto max-w-[45rem]">
-          <div className="space-y-10 text-[0.9375rem] leading-8 text-foreground/90">{children}</div>
+      <Container className="py-12 md:py-16">
+        <div className={cn("grid gap-12", toc.length > 2 && "lg:grid-cols-[14rem_minmax(0,44rem)] lg:gap-16")}>
+          {toc.length > 2 ? (
+            <nav aria-label="محتوى الصفحة" className="hidden lg:block">
+              <div className="sticky top-24">
+                <p className="text-meta font-semibold text-muted-foreground">في الصفحة دي</p>
+                <ol className="mt-3 space-y-1 border-s">
+                  {toc.map((t) => (
+                    <li key={t.id}>
+                      <a href={`#${t.id}`} className={cn("-ms-px block border-s-2 border-transparent py-1.5 ps-4 text-sm text-muted-foreground transition-colors duration-[var(--dur-1)] hover:border-primary hover:text-foreground", focusRing)}>
+                        {t.title}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </nav>
+          ) : null}
+          <div className="max-w-[44rem] space-y-10 text-body text-foreground">{children}</div>
         </div>
       </Container>
     </PublicShell>
@@ -378,11 +382,16 @@ export function LegalPage({ title, updated, children, eyebrow = "قانوني" }
 
 export function LegalSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="scroll-mt-20">
-      <h2 id={id} className="mb-3 text-xl font-bold tracking-tight text-foreground">
+    <section aria-labelledby={id} className="scroll-mt-24">
+      <h2 id={id} className="mb-3 font-display text-h3 font-bold text-foreground">
         {title}
       </h2>
-      <div className="space-y-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pr-5 [&_ul]:marker:text-link/70">{children}</div>
+      <div className="space-y-3 text-muted-foreground [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:ps-5 [&_ul]:marker:text-primary/60">{children}</div>
     </section>
   )
+}
+
+/** Forward arrow for marketing links (RTL: points left). */
+export function Forward({ className }: { className?: string }) {
+  return <ArrowLeft className={cn("size-4 transition-transform duration-[var(--dur-2)] group-hover:-translate-x-1 motion-reduce:transition-none", className)} aria-hidden />
 }

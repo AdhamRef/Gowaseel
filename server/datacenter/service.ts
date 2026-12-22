@@ -373,7 +373,7 @@ export async function takeLeads(userId: string, raw: unknown, clientKey: string)
     cpr = Math.max(1, (await getConfig("search")).creditsPerRecord)
     const w = await prisma.wallet.findUnique({ where: { userId }, select: { availableCredits: true } })
     cap = Math.floor((w?.availableCredits ?? 0) / cpr)
-    if (cap === 0) throw new AppError("INSUFFICIENT_CREDITS", "رصيد الشركات مش كفاية. اشحن رصيدك عشان تاخد شركات من المكتبة.")
+    if (cap === 0) throw new AppError("INSUFFICIENT_CREDITS", "رصيدك مش مكفّي. زوّد رصيدك عشان تاخد عملاء من المكتبة.")
   } else {
     cap = grantRemaining(grant)
     if (cap === 0) throw new AppError("FORBIDDEN", "خلصت حصتك من مركز البيانات. كلّمنا لو محتاج زيادة.")

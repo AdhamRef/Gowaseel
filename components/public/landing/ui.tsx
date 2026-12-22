@@ -1,58 +1,52 @@
 import type { ReactNode } from "react"
-import { FlaskConical } from "lucide-react"
 import { GLOSSARY } from "@/content/copy"
-import { cn } from "@/lib/utils"
+import { cn } from "@/components/public/cn"
 
-/** Mandatory label on every illustrative example (honest-claims checklist). */
+/**
+ * Marketing primitives — Direction B «بنكي» (.audit/reports/design-system-b.md).
+ * Full-bleed bands that alternate `bg-background` / `bg-canvas` (no inset rounded
+ * panels), `container-page` gutters, one primary action per view. Tokens only.
+ * Server-safe.
+ */
+
+/**
+ * The quiet «مثال توضيحي» caption under an illustrative mock (honest-claims checklist).
+ * Replaces the old amber pill: one caption per mock, never a badge stack.
+ */
+export function ExampleNote({ children, className }: { children?: ReactNode; className?: string }) {
+  return <p className={cn("text-meta text-subtle-foreground", className)}>{children ?? `${GLOSSARY.example.ar} — مش بيانات حقيقية`}</p>
+}
+
+/** Legacy name (funnel preview still imports it): a small neutral chip, no amber. */
 export function ExampleBadge({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-200 ring-1 ring-inset ring-amber-500/25", className)}>
-      <FlaskConical className="h-3 w-3" aria-hidden /> {children ?? GLOSSARY.example.ar}
+    <span className={cn("inline-flex h-7 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground ring-1 ring-inset ring-border", className)}>
+      {children ?? GLOSSARY.example.ar}
     </span>
   )
 }
 
-/**
- * Marketing V2 primitives (white canvas, deep plum, pink accents). Server-safe.
- * One primary (solid plum) action per view; everything else is secondary.
- */
+/** The ONE primary action (solid blue, lit top edge). Used as a class string on <Link>/<a>. */
 export const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-cta font-bold text-white shadow-[0_0_0_1px_rgba(143,176,255,0.18),0_10px_24px_-10px_rgba(59,103,214,0.7)] transition-colors hover:bg-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/60 focus-visible:ring-offset-2"
+  "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary font-semibold text-primary-foreground shadow-[var(--shadow-primary)] " +
+  "transition-[background-color,box-shadow,transform] duration-[var(--dur-1)] ease-[var(--ease-out)] hover:bg-primary-hover active:translate-y-px active:bg-primary-press " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+/** Secondary action (outline on paper). */
 export const BTN_SECONDARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] font-bold text-mk-ink transition-colors hover:border-mk-plum/40 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50"
+  "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border-strong bg-card font-semibold text-foreground shadow-xs " +
+  "transition-[background-color,border-color] duration-[var(--dur-1)] hover:border-input hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
-/**
- * Landing v5 (all dark): sections alternate between open navy sections and
- * inset rounded panels (page-coloured side gutters + one hairline, drawn on ::after so
- * photos and circles never cover it). Tint, gutters and layout separate the
- * sections; the shared heading, radii and shadows tie them together.
- */
-export type Surface = "white" | "sky" | "mist"
-export const PANEL =
-  "relative isolate mx-2.5 max-w-[96rem] overflow-hidden rounded-[1.75rem] sm:mx-4 sm:rounded-[2rem] lg:mx-6 lg:rounded-[2.5rem] min-[99rem]:mx-auto " +
-  "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-1 after:ring-inset"
-export const SURFACE: Record<Surface, string> = {
-  white: "bg-card after:ring-mk-line",
-  sky: "bg-mk-sky after:ring-mk-sky-line",
-  mist: "bg-mk-mist after:ring-mk-mist-line",
-}
+/** A paper card (hairline, layered ink shadow). */
+export const CARD = "rounded-xl border bg-card text-card-foreground shadow-card"
 
-/** Decorative background layer (grid or dots) with soft, masked edges. */
-export function Texture({ kind = "grid", mask = "top", className }: { kind?: "grid" | "dots"; mask?: "top" | "center" | "edges"; className?: string }) {
-  return <div aria-hidden className={cn("pointer-events-none absolute inset-0 -z-10", `mk-${kind}`, `mk-mask-${mask}`, className)} />
-}
-
-/** Icon in a soft tinted tile (section items, highlights, legends). */
-export function IconTile({ children, size = "md", tone = "brand", className }: { children: ReactNode; size?: "sm" | "md" | "lg"; tone?: "brand" | "accent" | "ink"; className?: string }) {
+/** Icon in a soft accent tile. */
+export function IconTile({ children, size = "md", className }: { children: ReactNode; size?: "sm" | "md" | "lg"; className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-xl ring-1 ring-inset",
-        size === "sm" ? "h-8 w-8 [&_svg]:h-4 [&_svg]:w-4" : size === "lg" ? "h-12 w-12 rounded-2xl [&_svg]:h-6 [&_svg]:w-6" : "h-10 w-10 [&_svg]:h-5 [&_svg]:w-5",
-        tone === "brand" && "bg-mk-plum/10 text-mk-plum ring-mk-plum/15",
-        tone === "accent" && "bg-mk-tint text-mk-pink-ink ring-mk-pink/20",
-        tone === "ink" && "bg-mk-ink/5 text-mk-ink ring-mk-ink/10",
+        "flex shrink-0 items-center justify-center rounded-lg bg-accent text-primary",
+        size === "sm" ? "size-8 [&_svg]:size-4" : size === "lg" ? "size-12 rounded-xl [&_svg]:size-6" : "size-10 [&_svg]:size-5",
         className,
       )}
     >
@@ -61,66 +55,84 @@ export function IconTile({ children, size = "md", tone = "brand", className }: {
   )
 }
 
+/**
+ * A full-bleed marketing band. `tone` alternates paper (`background`) and the
+ * blue-grey `canvas`. Standard rhythm 64/96px; `breathe` (pricing, final) 80/128px on top.
+ * Never `content-visibility` (anchor targets must measure right) and never reveal on
+ * pricing/FAQ/final (reveal.tsx NO_REVEAL_SCOPES).
+ */
 export function MkSection({
   id,
   labelledBy,
-  tone = "white",
-  texture,
-  framed = false,
-  surface = "sky",
+  tone = "background",
+  breathe = false,
   className,
+  innerClassName,
   children,
 }: {
   id?: string
   labelledBy: string
-  tone?: "white" | "canvas"
-  /** Optional background texture (masked at the edges). */
-  texture?: "grid" | "dots"
-  /** Inset rounded panel (landing v4) instead of a full-width band. */
-  framed?: boolean
-  surface?: Surface
+  tone?: "background" | "canvas"
+  breathe?: boolean
   className?: string
+  innerClassName?: string
   children: ReactNode
 }) {
-  if (framed)
-    return (
-      <section id={id} aria-labelledby={labelledBy} className={cn(PANEL, SURFACE[surface], "gw-cv scroll-mt-24 px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24", className)}>
-        {texture ? <Texture kind={texture} mask="edges" className="opacity-80" /> : null}
-        <div className="relative mx-auto max-w-6xl">{children}</div>
-      </section>
-    )
   return (
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={cn("gw-cv relative isolate scroll-mt-20 overflow-hidden px-4 py-16 sm:px-6 lg:px-8 lg:py-24", tone === "canvas" ? "bg-mk-mist" : "bg-mk-navy", className)}
+      className={cn(
+        "relative isolate scroll-mt-20",
+        tone === "canvas" ? "bg-canvas" : "bg-background",
+        breathe ? "pb-16 pt-20 md:pb-24 md:pt-32" : "py-16 md:py-24",
+        className,
+      )}
     >
-      {texture ? <Texture kind={texture} mask="edges" className="opacity-80" /> : null}
-      <div className="mx-auto max-w-6xl">{children}</div>
+      <div className={cn("container-page", innerClassName)}>{children}</div>
     </section>
   )
 }
 
-export function MkHeading({ id, eyebrow, title, lead, align = "center" }: { id: string; eyebrow?: string; title: ReactNode; lead?: ReactNode; align?: "center" | "start" }) {
+/** Section heading: optional eyebrow, H2 (`text-h1` display), optional lead. */
+export function MkHeading({
+  id,
+  eyebrow,
+  title,
+  lead,
+  align = "center",
+  reveal = true,
+  className,
+}: {
+  id: string
+  eyebrow?: string
+  title: ReactNode
+  lead?: ReactNode
+  align?: "center" | "start"
+  /** Off inside pricing/FAQ/final (they never animate in). */
+  reveal?: boolean
+  className?: string
+}) {
   return (
-    <div data-reveal className={align === "center" ? "mx-auto mb-10 max-w-3xl text-center sm:mb-14" : "mb-8 max-w-3xl"}>
+    <div data-reveal={reveal ? "" : undefined} className={cn(align === "center" ? "mx-auto max-w-[44rem] text-center" : "max-w-[44rem]", className)}>
       {eyebrow ? (
-        <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-mk-plum/15 bg-card px-3 py-1 text-xs font-bold text-mk-plum shadow-sm sm:text-sm">
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-mk-pink" /> {eyebrow}
+        <p className={cn("mb-3 flex items-center gap-2 text-meta font-semibold text-primary", align === "center" && "justify-center")}>
+          <span aria-hidden className="h-px w-6 bg-primary/40" />
+          {eyebrow}
         </p>
       ) : null}
-      <h2 id={id} className="text-balance text-[1.75rem] font-extrabold leading-[1.4] text-mk-ink sm:text-4xl sm:leading-[1.35] lg:text-[2.5rem]">
+      <h2 id={id} className="font-display text-h1 font-bold text-foreground">
         {title}
       </h2>
-      {lead ? <p className="mt-4 text-base leading-8 text-mk-body sm:text-lg sm:leading-9">{lead}</p> : null}
+      {lead ? <p className={cn("mt-4 text-lead text-muted-foreground", align === "center" && "mx-auto max-w-[40rem]")}>{lead}</p> : null}
     </div>
   )
 }
 
-/** Numbered marker shared by the step journey and the lead anatomy callouts. */
+/** Numbered marker (anatomy callouts). */
 export function StepNumber({ n, className }: { n: number; className?: string }) {
   return (
-    <span aria-hidden className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mk-plum text-sm font-bold text-white tabular-nums", className)}>
+    <span aria-hidden className={cn("num flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground", className)}>
       {n.toLocaleString("en-US")}
     </span>
   )

@@ -5,14 +5,17 @@ import Link from "next/link"
 import useSWR from "swr"
 import { signOut } from "next-auth/react"
 import { toast } from "sonner"
-import { Bell, Download, Settings, ShieldCheck, UserRound } from "lucide-react"
+import { AlertCircle, Bell, Download, MessageCircle, ShieldCheck, UserRound } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
-import { EmptyState, ErrorState, HueDot, LoadingRows, Page, PageHeader, Panel, SkeletonBlock, focusRing, type Hue } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, SkeletonBlock, focusRing } from "@/components/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
+import { FIELD_ERROR, FIELD_HELP, FIELD_OPTIONAL } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
+import { AUTH } from "@/content/copy/auth"
+import { maskEgyptMobile, normalizeEgyptMobile } from "@/lib/whatsapp"
 import { ConfirmDialog, errorMessage, useMe } from "@/components/dashboard-app/shared"
 
 interface NotificationItem {
@@ -25,6 +28,11 @@ interface NotificationItem {
   createdAt: string
 }
 
+interface WhatsappPref {
+  phone: string | null
+  optIn: boolean
+}
+
 /** Only allow same-site relative links from notifications. */
 function safeLink(l: string | null) {
   return l && l.startsWith("/") && !l.startsWith("//") ? l : null
@@ -32,28 +40,155 @@ function safeLink(l: string | null) {
 
 type SectionKey = "profile" | "notifications" | "privacy"
 
-const SECTIONS: { key: SectionKey; label: string; icon: ReactNode; hue: Hue }[] = [
-  { key: "profile", label: "الملف الشخصي", icon: <UserRound aria-hidden />, hue: "blue" },
-  { key: "notifications", label: "الإشعارات", icon: <Bell aria-hidden />, hue: "amber" },
-  { key: "privacy", label: "الخصوصية والبيانات", icon: <ShieldCheck aria-hidden />, hue: "emerald" },
+const SECTIONS: { key: SectionKey; label: string; icon: ReactNode }[] = [
+  { key: "profile", label: "حسابك", icon: <UserRound aria-hidden /> },
+  { key: "notifications", label: "الإشعارات", icon: <Bell aria-hidden /> },
+  { key: "privacy", label: "الخصوصية", icon: <ShieldCheck aria-hidden /> },
 ]
 
 /** One form row: label + hint on the start column, the control on the end (≥md). */
 function Row({ label, hint, children, htmlFor }: { label: ReactNode; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
-    <div className="grid gap-2 border-b border-border px-4 py-4 last:border-b-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6">
+    <div className="grid gap-2 border-b border-border px-5 py-5 last:border-b-0 sm:px-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-6">
       <div className="min-w-0">
         {htmlFor ? (
-          <Label htmlFor={htmlFor} className="text-[0.8125rem] font-medium text-foreground">
+          <label htmlFor={htmlFor} className="text-sm font-semibold text-foreground">
             {label}
-          </Label>
+          </label>
         ) : (
-          <p className="text-[0.8125rem] font-medium text-foreground">{label}</p>
+          <p className="text-sm font-semibold text-foreground">{label}</p>
         )}
-        {hint ? <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-meta text-muted-foreground">{hint}</p> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
+  )
+}
+
+/** Optional WhatsApp number (docs/PHASE1_API.md §3): payment + «حملتك جاهزة» messages only. */
+function WhatsappRow() {
+  const pref = useSWR<{ whatsapp?: WhatsappPref }>("/api/me", fetcher)
+  const current = pref.data?.whatsapp
+  const [phone, setPhone] = useState("")
+  const [optIn, setOptIn] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!current) return
+    setOptIn(current.optIn)
+    setEditing(!current.phone)
+  }, [current])
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    const raw = phone.trim()
+    // PATCH replaces both fields, so the number is always sent (removing it is its own button).
+    if (!raw) return setError(optIn ? AUTH.whatsappRequired : AUTH.whatsappInvalid)
+    if (!normalizeEgyptMobile(raw)) return setError(AUTH.whatsappInvalid)
+    setError(null)
+    setSaving(true)
+    try {
+      await api("/api/me", { method: "PATCH", body: { phone: raw, whatsappOptIn: optIn } })
+      await pref.mutate()
+      setPhone("")
+      setEditing(false)
+      toast.success(optIn ? "حفظنا رقمك. هنبعتلك بخصوص الدفع وجاهزية حملتك بس." : "حفظنا اختيارك.")
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function remove() {
+    setSaving(true)
+    try {
+      await api("/api/me", { method: "PATCH", body: { phone: null, whatsappOptIn: false } })
+      await pref.mutate()
+      toast.success("شلنا رقم الواتساب.")
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Row
+      label={
+        <>
+          {AUTH.whatsappLabel} <span className={FIELD_OPTIONAL}>(اختياري)</span>
+        </>
+      }
+      hint="رسايل الدفع و«حملتك جاهزة» بس. مش هنستخدمه في أي حاجة تانية."
+      htmlFor="wa-phone"
+    >
+      {!pref.data ? (
+        <SkeletonBlock className="h-12 max-w-sm" />
+      ) : current?.phone && !editing ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex h-11 items-center gap-2 rounded-lg bg-muted px-3 text-sm font-semibold text-foreground">
+            <MessageCircle className="size-4 text-success" aria-hidden />
+            <bdi dir="ltr" className="num">
+              {maskEgyptMobile(current.phone)}
+            </bdi>
+          </span>
+          <span className={cn("text-meta", current.optIn ? "text-success-ink" : "text-muted-foreground")}>{current.optIn ? "الرسايل شغالة" : "الرسايل مقفولة"}</span>
+          <span className="flex-1" />
+          <Button type="button" variant="outline" onClick={() => setEditing(true)}>
+            غيّر
+          </Button>
+          <Button type="button" variant="ghost" disabled={saving} onClick={() => void remove()}>
+            شيل الرقم
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={save} className="max-w-md space-y-3" noValidate>
+          <Input
+            id="wa-phone"
+            type="tel"
+            inputMode="tel"
+            dir="ltr"
+            autoComplete="tel"
+            fieldSize="lg"
+            placeholder="010 1234 5678"
+            className="num text-start"
+            value={phone}
+            aria-invalid={!!error}
+            aria-describedby="wa-help"
+            onChange={(e) => {
+              setPhone(e.target.value)
+              setError(null)
+            }}
+          />
+          {error ? (
+            <p role="alert" className={FIELD_ERROR}>
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
+            </p>
+          ) : (
+            <p id="wa-help" className={FIELD_HELP}>
+              موبايل مصري: 010 أو 011 أو 012 أو 015.
+            </p>
+          )}
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-foreground">
+            <Checkbox className="mt-1" checked={optIn} onCheckedChange={(v) => setOptIn(v === true)} />
+            <span>{AUTH.whatsappOptInLabel}</span>
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" loading={saving}>
+              احفظ
+            </Button>
+            {current?.phone ? (
+              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+                إلغاء
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      )}
+    </Row>
   )
 }
 
@@ -107,7 +242,7 @@ export default function SettingsPage() {
     setDeleting(true)
     try {
       await api("/api/account/delete", { body: { confirmEmail: confirmEmail.trim() } })
-      toast.success("حسابك اتمسح")
+      toast.success("حسابك اتمسح.")
       await signOut({ callbackUrl: "/" })
     } catch (e) {
       toast.error(errorMessage(e))
@@ -119,12 +254,12 @@ export default function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader icon={<Settings />} hue="slate" title="الإعدادات" description="بيانات حسابك، الإشعارات، وتحكمك في بياناتك." />
+      <PageHeader title="الإعدادات" description="بيانات حسابك، الإشعارات، وتحكّمك في بياناتك." />
 
-      <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+      <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
         {/* Sub-nav: vertical on ≥md, scrollable row on mobile */}
-        <nav aria-label="أقسام الإعدادات" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
-          <ul className="flex gap-1 md:sticky md:top-8 md:flex-col">
+        <nav aria-label="أقسام الإعدادات" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
+          <ul className="flex gap-1 md:sticky md:top-20 md:flex-col">
             {SECTIONS.map((s) => {
               const on = s.key === section
               return (
@@ -134,17 +269,17 @@ export default function SettingsPage() {
                     onClick={() => pick(s.key)}
                     aria-current={on ? "page" : undefined}
                     className={cn(
-                      "flex h-9 w-full items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-[0.8125rem] transition-colors",
+                      "relative flex h-11 w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-start text-sm transition-colors duration-[var(--dur-1)] [&_svg]:size-5",
                       focusRing,
                       on
-                        ? "bg-card font-medium text-foreground shadow-[0_0_0_1px_rgba(255,255,255,0.07),0_1px_2px_rgba(0,0,0,0.35)]"
-                        : "text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
+                        ? "bg-accent font-semibold text-accent-foreground md:before:absolute md:before:inset-y-2 md:before:start-0 md:before:w-[3px] md:before:rounded-full md:before:bg-primary"
+                        : "text-muted-foreground hover:bg-canvas hover:text-foreground",
                     )}
                   >
-                    <HueDot hue={s.hue} icon={s.icon} size="sm" />
+                    {s.icon}
                     <span className="flex-1">{s.label}</span>
                     {s.key === "notifications" && unread > 0 ? (
-                      <span className="rounded-full bg-cta px-1.5 text-[0.6875rem] font-medium leading-[1.125rem] text-white tabular-nums">{formatNumber(unread)}</span>
+                      <span className="num inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{formatNumber(unread)}</span>
                     ) : null}
                   </button>
                 </li>
@@ -155,41 +290,30 @@ export default function SettingsPage() {
 
         <div className="min-w-0 space-y-6">
           {section === "profile" ? (
-            <Panel id="profile" title="الملف الشخصي" description="الاسم والإيميل المرتبطين بحسابك." padded={false} className="card-sheen">
+            <Panel id="profile" title="حسابك" description="بياناتك ورقم الواتساب." padded={false}>
               {me.error ? (
-                <div className="p-4">
+                <div className="p-5">
                   <ErrorState message={errorMessage(me.error)} onRetry={() => me.mutate()} />
                 </div>
               ) : !me.data ? (
-                <div className="p-4">
+                <div className="p-5">
                   <SkeletonBlock className="h-16" />
                 </div>
               ) : (
                 <>
-                  <div className="relative isolate flex items-center gap-3 overflow-hidden border-b border-border px-4 py-5">
-                    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-                      <div className="glow-violet absolute inset-0" />
-                      <div className="bg-dots mask-radial absolute inset-0 opacity-60" />
-                    </div>
-                    <span
-                      aria-hidden
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cta/20 text-base font-semibold text-link-ink shadow-[0_0_0_4px_var(--card),0_0_0_5px_rgba(255,255,255,0.1)]"
-                    >
+                  <div className="flex items-center gap-3 border-b border-border px-5 py-5 sm:px-6">
+                    <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-base font-semibold text-primary">
                       {(me.data.user.name || me.data.user.email).trim().charAt(0).toUpperCase() || "؟"}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-foreground">{me.data.user.name ?? "حسابك"}</p>
-                      <p className="truncate text-xs text-muted-foreground">بيانات حسابك الأساسية</p>
+                      <p className="truncate text-base font-semibold text-foreground">{me.data.user.name ?? "حسابك"}</p>
+                      <p className="truncate text-meta text-muted-foreground">
+                        <bdi dir="ltr">{me.data.user.email}</bdi>
+                      </p>
+                      <p className="text-meta text-subtle-foreground">بتدخل بالإيميل ده وبتوصلك عليه التحديثات.</p>
                     </div>
                   </div>
-                  <Row label="الاسم">
-                    <p className="text-[0.8125rem] font-medium text-foreground">{me.data.user.name ?? "—"}</p>
-                  </Row>
-                  <Row label="الإيميل" hint="بتدخل بيه وبتوصلك عليه التحديثات.">
-                    <p dir="ltr" className="text-start text-[0.8125rem] font-medium text-foreground">
-                      {me.data.user.email}
-                    </p>
-                  </Row>
+                  <WhatsappRow />
                 </>
               )}
             </Panel>
@@ -198,46 +322,47 @@ export default function SettingsPage() {
           {section === "notifications" ? (
             <Panel
               id="notifications"
-              className="card-sheen"
               title="الإشعارات"
-              description="تحديثات عمليات البحث والدفع."
+              description="تحديثات حملاتك والدفع."
               padded={false}
               actions={
                 unread > 0 ? (
                   <Button variant="outline" size="sm" disabled={marking} onClick={() => markRead()}>
-                    علّم الكل كمقروء
+                    اعتبرها كلها اتقرت
                   </Button>
                 ) : null
               }
             >
               {notes.error ? (
-                <div className="p-4">
+                <div className="p-5">
                   <ErrorState message={errorMessage(notes.error)} onRetry={() => notes.mutate()} />
                 </div>
               ) : !notes.data ? (
-                <div className="p-4">
+                <div className="p-5">
                   <LoadingRows rows={3} />
                 </div>
               ) : notes.data.items.length === 0 ? (
-                <EmptyState title="مفيش إشعارات" description="تحديثات البحث والدفع هتظهر هنا أول بأول." icon={<Bell className="text-amber-300" />} />
+                <div className="p-5">
+                  <EmptyState title="مفيش إشعارات لسه" description="أول ما حملتك تبدأ أو التحويل يتأكد، هتلاقي التحديث هنا." icon={<Bell />} preview />
+                </div>
               ) : (
                 <ul className="divide-y divide-border">
                   {notes.data.items.map((n) => {
                     const href = safeLink(n.link)
                     return (
-                      <li key={n.id} className={cn("flex flex-wrap items-start justify-between gap-2 px-4 py-3", !n.readAt && "bg-cta/[0.06]")}>
+                      <li key={n.id} className={cn("flex flex-wrap items-start justify-between gap-2 px-5 py-4 sm:px-6", !n.readAt && "bg-accent/50")}>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[0.8125rem] font-medium text-foreground">
-                            {!n.readAt ? <span className="me-1.5 inline-block h-1.5 w-1.5 rounded-full bg-focus align-middle" aria-label="جديد" /> : null}
+                          <p className="text-sm font-semibold text-foreground">
+                            {!n.readAt ? <span className="me-2 inline-block size-2 rounded-full bg-primary align-middle" aria-label="جديد" /> : null}
                             {n.title}
                           </p>
-                          <p className="mt-0.5 whitespace-pre-line text-[0.8125rem] leading-6 text-muted-foreground">{n.body}</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
+                          <p className="mt-0.5 whitespace-pre-line text-sm text-muted-foreground">{n.body}</p>
+                          <p className="mt-1 text-meta text-subtle-foreground">
                             {formatDate(n.createdAt)}
                             {href ? (
                               <>
                                 {" · "}
-                                <Link href={href} className="font-medium text-foreground hover:underline">
+                                <Link href={href} className={cn("rounded-sm font-semibold text-primary hover:underline", focusRing)}>
                                   افتح
                                 </Link>
                               </>
@@ -246,7 +371,7 @@ export default function SettingsPage() {
                         </div>
                         {!n.readAt ? (
                           <Button variant="ghost" size="sm" disabled={marking} onClick={() => markRead([n.id])}>
-                            علّم كمقروء
+                            اتقرت
                           </Button>
                         ) : null}
                       </li>
@@ -259,12 +384,12 @@ export default function SettingsPage() {
 
           {section === "privacy" ? (
             <>
-              <Panel id="privacy" title="الخصوصية والبيانات" description="إزاي بنتعامل مع بياناتك، وتقدر تنزّل نسخة منها." padded={false} className="card-sheen">
+              <Panel id="privacy" title="الخصوصية وبياناتك" description="إزاي بنتعامل مع بياناتك، وتقدر تنزّل نسخة منها." padded={false}>
                 <Row label="بنحتفظ بإيه؟">
-                  <ul className="list-disc space-y-1 ps-5 text-[0.8125rem] leading-6 text-foreground marker:text-muted-foreground">
-                    <li>بنحتفظ ببيانات حسابك وعمليات البحث والقوائم وسجل الكريدت والدفع عشان نقدملك الخدمة.</li>
-                    <li>صور إثبات التحويل بيشوفها فريق المراجعة بس، ومش بتظهر لأي حد تاني.</li>
-                    <li>استخدم النتائج للتواصل المهني بس — مفيش سبام ولا رسايل جماعية مزعجة.</li>
+                  <ul className="list-disc space-y-1 ps-5 text-sm text-foreground marker:text-subtle-foreground">
+                    <li>بيانات حسابك وحملاتك وقوايمك وسجل رصيدك والدفع، عشان نقدّملك الخدمة.</li>
+                    <li>صور إثبات التحويل بيشوفها اللي بيراجع الدفع بس، ومش بتظهر لأي حد تاني.</li>
+                    <li>استخدم قايمة عملاءك للتواصل المهني بس: مفيش سبام ولا رسايل جماعية مزعجة.</li>
                   </ul>
                 </Row>
                 <Row label="نسخة من بياناتك">
@@ -281,16 +406,16 @@ export default function SettingsPage() {
                 </Row>
               </Panel>
 
-              <section aria-labelledby="danger-title" className="rounded-xl border border-rose-500/30 bg-card">
-                <div className="border-b border-rose-500/30 px-4 py-2.5">
-                  <h2 id="danger-title" className="text-sm font-semibold text-rose-300">
+              <section aria-labelledby="danger-title" className="rounded-xl border border-destructive/30 bg-card shadow-card">
+                <div className="border-b border-destructive/20 bg-destructive-soft px-5 py-3 sm:px-6">
+                  <h2 id="danger-title" className="text-base font-semibold text-destructive-ink">
                     مسح الحساب
                   </h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">منطقة خطر — الخطوة دي مينفعش ترجع فيها.</p>
+                  <p className="mt-0.5 text-meta text-destructive-ink">الخطوة دي مينفعش ترجع فيها.</p>
                 </div>
                 <Row label="اكتب إيميلك للتأكيد" htmlFor="confirm-email">
-                  <p className="text-[0.8125rem] leading-6 text-foreground">
-                    مسح الحساب نهائي. بياناتك الشخصية وقوائمك وإشعاراتك هتتمسح، والكريدت المتبقي والوصول للكورس هيضيعوا. سجلات الدفع والكريدت بتفضل محفوظة من غير بياناتك الشخصية لأغراض المحاسبة.
+                  <p className="text-sm text-foreground">
+                    مسح الحساب نهائي. بياناتك الشخصية وقوايمك وإشعاراتك هتتمسح، ورصيدك المتبقي والوصول للكورس هيضيعوا. سجلات الدفع والرصيد بتفضل محفوظة من غير بياناتك الشخصية لأغراض المحاسبة.
                   </p>
                   <form onSubmit={askDelete} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Input id="confirm-email" type="email" dir="ltr" autoComplete="off" value={confirmEmail} onChange={(e) => setConfirmEmail(e.target.value)} className="sm:max-w-xs" />

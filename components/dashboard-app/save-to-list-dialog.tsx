@@ -33,7 +33,7 @@ export function SaveToListDialog({
 
   async function save() {
     setErr(null)
-    if (target === NEW && !name.trim()) return setErr("اكتب اسم للقائمة")
+    if (target === NEW && !name.trim()) return setErr("اكتب اسم للقايمة")
     setBusy(true)
     try {
       let listId = target
@@ -42,7 +42,7 @@ export function SaveToListDialog({
         listId = res.list.id
       }
       const r = await api<{ added: number; ignored: number }>(`/api/lists/${listId}/items`, { body: { resultIds } })
-      toast.success(`اتضاف ${formatNumber(r.added)} للقائمة${r.added < resultIds.length ? " (الباقي موجود فيها قبل كده)" : ""}`)
+      toast.success(`اتضاف ${formatNumber(r.added)} للقايمة${r.added < resultIds.length ? " (الباقي موجود فيها قبل كده)" : ""}`)
       lists.mutate()
       setName("")
       onOpenChange(false)
@@ -58,18 +58,18 @@ export function SaveToListDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>حفظ في قائمة</DialogTitle>
-          <DialogDescription>هتحفظ {formatNumber(resultIds.length)} نتيجة.</DialogDescription>
+          <DialogTitle>احفظ في قايمة</DialogTitle>
+          <DialogDescription>هتحفظ {formatNumber(resultIds.length)} عميل في قايمة متابعة واحدة.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="list-target">القائمة</Label>
+            <Label htmlFor="list-target">القايمة</Label>
             <Select value={target} onValueChange={setTarget}>
               <SelectTrigger id="list-target" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NEW}>+ قائمة جديدة</SelectItem>
+                <SelectItem value={NEW}>+ قايمة جديدة</SelectItem>
                 {lists.data?.items.map((l) => (
                   <SelectItem key={l.id} value={l.id}>
                     {l.name} ({formatNumber(l.itemCount)})
@@ -77,16 +77,16 @@ export function SaveToListDialog({
                 ))}
               </SelectContent>
             </Select>
-            {lists.error ? <p className="text-xs text-destructive">مقدرناش نحمّل قوائمك: {errorMessage(lists.error)}</p> : null}
+            {lists.error ? <p className="text-xs text-destructive">مقدرناش نحمّل قوايمك: {errorMessage(lists.error)}</p> : null}
           </div>
           {target === NEW ? (
             <div className="space-y-1.5">
-              <Label htmlFor="list-name">اسم القائمة الجديدة</Label>
-              <Input id="list-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: شركات برمجة في المعادي" />
+              <Label htmlFor="list-name">اسم القايمة الجديدة</Label>
+              <Input id="list-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: مطاعم المعادي — متابعة" />
             </div>
           ) : null}
           {err ? (
-            <p role="alert" className="text-[0.8125rem] font-medium text-destructive">
+            <p role="alert" className="text-sm font-medium text-destructive">
               {err}
             </p>
           ) : null}

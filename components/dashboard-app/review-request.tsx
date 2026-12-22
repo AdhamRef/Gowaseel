@@ -97,8 +97,8 @@ function VoiceNote({ value, onChange }: { value: Blob | null; onChange: (b: Blob
           </Button>
         )
       ) : null}
-      <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-white/[0.06]">
-        <Upload className="h-4 w-4" aria-hidden /> ارفع ملف صوتي
+      <label className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent">
+        <Upload className="size-4" aria-hidden /> ارفع ملف صوتي
         <input
           type="file"
           accept="audio/*"
@@ -166,12 +166,12 @@ export function ReviewRequest() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-amber-500/10 px-4 py-2.5 text-[0.8125rem] lg:px-5">
-        <span className="flex items-center gap-2 text-amber-100">
-          <Heart className="h-4 w-4 text-amber-400" aria-hidden />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-card sm:px-5">
+        <span className="flex items-center gap-2 text-foreground">
+          <Heart className="size-4 shrink-0 text-primary" aria-hidden />
           <strong className="font-semibold">رأيك يفرق معانا.</strong> قولنا تجربتك مع جوميكسو في دقيقة.
         </span>
-        <Button size="sm" variant="outline" className="h-7" onClick={() => setOpen(true)}>
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
           اكتب رأيك
         </Button>
       </div>
@@ -195,9 +195,9 @@ export function ReviewRequest() {
                     aria-checked={rating === n}
                     aria-label={`${n} من 5`}
                     onClick={() => setRating(n)}
-                    className="rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
+                    className="flex size-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    <Star className={cn("h-7 w-7", n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")} aria-hidden />
+                    <Star className={cn("size-7", n <= rating ? "fill-warning text-warning" : "text-border-strong")} aria-hidden />
                   </button>
                 ))}
               </div>
@@ -246,8 +246,8 @@ export function ReviewRequest() {
               />
             </label>
 
-            <label className="flex items-start gap-2.5 rounded-lg bg-muted/60 p-3 text-sm leading-6">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-cta" />
+            <label className="flex items-start gap-2.5 rounded-lg bg-muted p-3 text-sm">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-primary" />
               <span>موافق إن جوميكسو ينشر رأيي وتقييمي على الموقع (الاسم والوظيفة واسم الشغل والكلام والصوت والصورة). من غير الموافقة دي، رأيك بيوصلنا إحنا بس.</span>
             </label>
           </div>

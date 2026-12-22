@@ -46,13 +46,13 @@ function lightSurfaces(selector: string) {
 }
 
 for (const path of PAGES) {
-  test(`${path}: all dark — dark surfaces, dark header, navy browser bar`, async ({ page }) => {
+  test(`${path}: light public theme — white browser bar, light header and hero`, async ({ page }) => {
     for (const width of [375, 1440]) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 812 })
       await page.goto(path)
-      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", /#070D1E/i)
-      await expect(page.locator("[data-header-dark]")).toHaveCount(0)
-      expect(await page.evaluate(lightSurfaces, "header, main section"), `light surfaces at ${width}px`).toEqual([])
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", /#FFFFFF/i)
+      await expect(page.locator(".theme-light").first()).toBeVisible()
+      expect(await page.evaluate(lightSurfaces, "header, section[aria-labelledby=hero-title]"), `light header + hero at ${width}px`).toHaveLength(2)
     }
   })
 }
@@ -99,8 +99,8 @@ test("one journey: every primary CTA opens the campaign builder, no second build
     if (p.startsWith("/api/")) api.push(p)
   })
   await page.goto("/")
-  // Primary actions only: the founder card opens a chat.
-  const hrefs = await page.locator("a[data-cta]:not([data-cta=founder])").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))
+  // Primary actions only: the founder card and the hero founder line open a chat.
+  const hrefs = await page.locator("a[data-cta]:not([data-cta=founder]):not([data-cta=hero-founder])").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))
   expect(hrefs.length).toBeGreaterThanOrEqual(4)
   for (const h of hrefs) expect(h, h).toMatch(/^\/start(\?|$)/)
   await expect(page.locator("#try")).toHaveCount(0)

@@ -60,7 +60,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
   description,
   children,
 }: {
-  configKey: "search" | "payments.vodafoneCash" | "ai" | "audience" | "payments.paymob"
+  configKey: "search" | "payments.vodafoneCash" | "ai" | "audience" | "payments.paymob" | "support"
   title: string
   description?: ReactNode
   /** Renders the form fields. The form must set `builder.current` to a function returning the full value, or null when invalid. */
@@ -125,10 +125,10 @@ export function ConfigEditor<T extends Record<string, unknown>>({
           <div key={formKey} className="divide-y divide-border">
             {children({ value: data.value, builder })}
           </div>
-          <div className="grid gap-4 border-t border-border bg-muted px-4 py-4 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
+          <div className="grid gap-4 border-t border-border bg-canvas px-5 py-5 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
             <div>
-              <h3 className="text-[0.8125rem] font-semibold text-foreground">حفظ نسخة جديدة</h3>
-              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">كل حفظ بيعمل نسخة جديدة مع سببه.</p>
+              <h3 className="text-sm font-semibold text-foreground">حفظ نسخة جديدة</h3>
+              <p className="mt-1 text-meta text-muted-foreground">كل حفظ بيعمل نسخة جديدة مع سببه.</p>
             </div>
             <div className="max-w-xl space-y-3">
               <Field label="سبب التغيير" required error={reasonError} hint="بيتسجّل في سجل الإصدارات وسجل التدقيق.">
@@ -136,24 +136,24 @@ export function ConfigEditor<T extends Record<string, unknown>>({
                   <Textarea id={id} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="bg-card" />
                 )}
               </Field>
-              <Button type="submit" disabled={busy}>
-                {busy ? "جاري الحفظ..." : "احفظ الإعدادات"}
+              <Button type="submit" loading={busy}>
+                احفظ الإعدادات
               </Button>
             </div>
           </div>
         </form>
       </Panel>
 
-      <Panel title="سجل الإصدارات" description="آخر 20 نسخة محفوظة. القيم القديمة محفوظة ومش بتتمسح." padded={data.versions.length === 0}>
+      <Panel title="سجل الإصدارات" description="آخر 20 نسخة محفوظة. القيم القديمة محفوظة ومش بتتمسح." padded={data.versions.length === 0} bodyClassName="overflow-hidden rounded-b-xl">
         {data.versions.length === 0 ? (
-          <p className="text-[0.8125rem] text-muted-foreground">لسه مفيش تعديلات — الإعدادات الافتراضية هي اللي شغالة.</p>
+          <p className="text-sm text-muted-foreground">لسه مفيش تعديلات. الإعدادات الافتراضية هي اللي شغالة.</p>
         ) : (
           <ul className="divide-y divide-border">
             {data.versions.map((v) => (
-              <li key={v.id} className="flex flex-col gap-1 px-4 py-2.5 text-[0.8125rem] sm:flex-row sm:items-start sm:justify-between">
+              <li key={v.id} className="flex flex-col gap-1 px-5 py-3 text-sm sm:px-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <span className="font-medium text-foreground">نسخة {v.version}</span>
-                  <span className="mx-2 text-xs text-muted-foreground">{formatDate(v.createdAt)}</span>
+                  <span className="font-medium text-foreground">نسخة <bdi className="num">{v.version}</bdi></span>
+                  <bdi className="ms-3 text-meta text-muted-foreground">{formatDate(v.createdAt)}</bdi>
                   <p className="text-muted-foreground">{v.reason ?? "—"}</p>
                 </div>
                 <JsonDetails value={v.value} summary="القيم" />
@@ -169,10 +169,10 @@ export function ConfigEditor<T extends Record<string, unknown>>({
 /** Settings section: label column (title + help) beside a form column. */
 export function FormSection({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <section className="grid gap-4 px-4 py-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
+    <section className="grid gap-4 px-5 py-6 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
       <div>
-        <h3 className="text-[0.8125rem] font-semibold text-foreground">{title}</h3>
-        {description ? <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p> : null}
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        {description ? <p className="mt-1 text-meta text-muted-foreground">{description}</p> : null}
       </div>
       <div className="min-w-0 max-w-2xl space-y-4">{children}</div>
     </section>
@@ -184,7 +184,7 @@ export function IntInput({ def, value, error, onChange, suffix }: { def: { label
   return (
     <Field label={def.label} required error={error} hint={def.hint ?? `من ${def.min} لـ ${def.max}${suffix ? ` ${suffix}` : ""}`}>
       {({ id, describedBy, invalid }) => (
-        <Input id={id} dir="ltr" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="tabular-nums" />
+        <Input id={id} dir="ltr" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="num" />
       )}
     </Field>
   )

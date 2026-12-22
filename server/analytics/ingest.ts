@@ -140,6 +140,13 @@ export async function onRegistered(userId: string, get: (name: string) => string
       props: { method }, utm: (stored.utm as EventUtm | null) ?? null, variants: (stored.variants as Partial<Variants>) ?? null,
     })
     await stitchIdentity(userId, ctx.anonymousId)
+    // Phase 1: Meta CompleteRegistration (CAPI) — marketing consent only; same event id as the browser Pixel.
+    const a = ctx.attribution as { consent?: { analytics?: boolean; marketing?: boolean }; fbp?: string; fbc?: string }
+    if (a.consent?.marketing) {
+      const { sendMetaCompleteRegistration } = await import("./meta")
+      const u = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } })
+      await sendMetaCompleteRegistration({ userId, email: u?.email ?? null, consent: { consent: a.consent, fbp: a.fbp ?? null, fbc: a.fbc ?? null } })
+    }
   } catch (err) {
     logger.warn({ err }, "registration analytics failed")
   }

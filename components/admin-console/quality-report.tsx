@@ -5,7 +5,8 @@ import useSWR from "swr"
 import { Gauge } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
-import { DataTable, ErrorState, LoadingRows, Panel, StatusPill } from "@/components/kit"
+import { ErrorState, LoadingRows, Panel, StatusPill } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
 import { ACTIVITY_LABEL, EXCLUSION_LABEL, QUALITY_I18N } from "@/content/copy/quality"
 import type { JobQualityReport } from "@/server/quality/report"
 import { EstimateTag, egp, errMsg } from "./shared"
@@ -39,11 +40,11 @@ const pct = (p: number | null) => (p === null ? "—" : `${formatNumber(p)}%`)
 
 function Rows({ items }: { items: [ReactNode, ReactNode][] }) {
   return (
-    <dl className="divide-y divide-border text-[0.8125rem]">
+    <dl className="divide-y divide-border text-sm">
       {items.map(([k, v], i) => (
         <div key={i} className="flex items-center justify-between gap-3 py-1.5">
           <dt className="text-muted-foreground">{k}</dt>
-          <dd className="font-medium tabular-nums text-foreground">{v}</dd>
+          <dd className="font-medium num text-foreground">{v}</dd>
         </div>
       ))}
     </dl>
@@ -122,7 +123,7 @@ export function JobQualityPanel({ jobId }: { jobId: string }) {
                 items={[
                   ["دفعات / طلبات", `${formatNumber(r.reviewEnrichment.batches)} / ${formatNumber(r.reviewEnrichment.requests)}`],
                   ["دفعات فشلت", formatNumber(r.reviewEnrichment.failedBatches)],
-                  ["شركات اتفحصت", formatNumber(r.reviewEnrichment.placesChecked)],
+                  ["أنشطة اتفحصت", formatNumber(r.reviewEnrichment.placesChecked)],
                   ["تقييمات محسوبة (تقدير)", formatNumber(r.reviewEnrichment.billedReviewsEstimate)],
                   ["التكلفة (تقدير بالمعادلة)", egp(r.reviewEnrichment.costEgp)],
                 ]}
@@ -146,42 +147,44 @@ export function JobQualityPanel({ jobId }: { jobId: string }) {
             </section>
           </div>
 
-          <section aria-label="التكلفة" className="rounded-lg border border-border bg-muted p-3 text-[0.8125rem]">
+          <section aria-label="التكلفة" className="rounded-lg border border-border bg-muted p-3 text-sm">
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">تكلفة المورد:</span> {egp(r.cost.totalEgp)}
               <StatusPill label={r.cost.basis === "vendor-reported" ? "مبلّغ من المورد" : r.cost.basis === "none" ? "مفيش تكلفة متسجلة" : "تقدير بالمعادلة"} tone={r.cost.basis === "vendor-reported" ? "success" : "neutral"} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              تكلفة الشركة المقبولة: {r.cost.perAcceptedLeadEgp !== null ? egp(r.cost.perAcceptedLeadEgp) : "مش بتتحسب — مفيش تكلفة فعلية من المورد (التقدير بس مش كفاية)."}
+              تكلفة العميل المقبول: {r.cost.perAcceptedLeadEgp !== null ? egp(r.cost.perAcceptedLeadEgp) : "مش بتتحسب: مفيش تكلفة فعلية من المورد (التقدير بس مش كفاية)."}
             </p>
           </section>
 
           {r.batches.length ? (
+            <div className="-mx-5 border-t border-border px-5 pt-5 sm:-mx-6 sm:px-6 sm:pt-6">
             <DataTable
-              className="-mx-0 -mt-0 [&_table]:min-w-[44rem]"
+              className="[&_table]:min-w-[44rem]"
               caption="الدفعات"
               head={["#", "النوع", "الوقت", "طلبات", "من المصدر", "اتسلّم", "مكرر", "اتشال", "اتفحص", "أخطاء", "التكلفة"]}
             >
               {r.batches.map((b) => (
                 <tr key={b.n}>
-                  <td className="tabular-nums">{b.n}</td>
+                  <td className="num">{b.n}</td>
                   <td>
                     {b.kind === "reviews" ? "تقييمات" : b.provider === "local_cache" ? "الكاش" : "بحث"}
                   </td>
                   <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(b.at)}</td>
-                  <td className="tabular-nums">{b.requests}</td>
-                  <td className="tabular-nums">{b.kind === "search" ? b.sourceRecords : "—"}</td>
-                  <td className="tabular-nums">{b.kind === "search" ? b.accepted : "—"}</td>
-                  <td className="tabular-nums">{b.kind === "search" ? b.duplicates : "—"}</td>
-                  <td className="tabular-nums">{b.kind === "search" ? b.rejected : "—"}</td>
-                  <td className="tabular-nums">{b.kind === "reviews" ? b.placesChecked : "—"}</td>
-                  <td className="tabular-nums">{b.errors}</td>
-                  <td className="tabular-nums text-xs">
+                  <td className="num">{b.requests}</td>
+                  <td className="num">{b.kind === "search" ? b.sourceRecords : "—"}</td>
+                  <td className="num">{b.kind === "search" ? b.accepted : "—"}</td>
+                  <td className="num">{b.kind === "search" ? b.duplicates : "—"}</td>
+                  <td className="num">{b.kind === "search" ? b.rejected : "—"}</td>
+                  <td className="num">{b.kind === "reviews" ? b.placesChecked : "—"}</td>
+                  <td className="num">{b.errors}</td>
+                  <td className="num text-xs">
                     {egp(b.costEgp)} {b.costBasis === "estimate" ? <span className="text-muted-foreground">(تقدير)</span> : null}
                   </td>
                 </tr>
               ))}
             </DataTable>
+            </div>
           ) : null}
         </div>
       )}

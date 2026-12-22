@@ -9,7 +9,8 @@ import { buildCampaignPreview } from "@/server/campaigns/preview-templates"
 import { recommendPackage } from "@/server/campaigns/recommend"
 import { DRAFT_COUNTS, continueUrl, isDraftComplete, loadDraft, saveDraft, type CampaignDraft } from "@/lib/client/campaign-draft"
 import { formatEgp } from "@/lib/client/format"
-import { ExampleBadge, PRIMARY_CTA, SECONDARY_CTA } from "@/components/public/home/ui"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { FunnelShell } from "./funnel-shell"
 import { track } from "@/lib/client/track"
@@ -27,7 +28,7 @@ const DEFAULT_COUNT = 50
 
 function Availability({ on }: { on: boolean }) {
   return on ? (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-emerald-300">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-success-ink">
       <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> {PREVIEW.available}
     </span>
   ) : (
@@ -104,7 +105,7 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
   if (!d || !preview) {
     return (
       <FunnelShell>
-        <div className="h-96 w-full max-w-5xl animate-pulse rounded-3xl bg-muted" aria-busy="true" aria-label="جاري التحميل" />
+        <div className="h-96 w-full max-w-5xl animate-pulse rounded-xl bg-muted" role="status" aria-busy="true" aria-label="جاري التحميل" />
       </FunnelShell>
     )
   }
@@ -124,18 +125,18 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
     <FunnelShell>
       <div className="w-full max-w-5xl">
         <header className="animate-fade-up text-center">
-          <ExampleBadge className="text-xs">{PREVIEW.exampleBadge}</ExampleBadge>
-          <h1 className="mt-4 text-[1.875rem] font-extrabold leading-tight text-mk-ink sm:text-[2.75rem]">{PREVIEW.headline}</h1>
+          <Badge tone="warning">{PREVIEW.exampleBadge}</Badge>
+          <h1 className="mt-4 font-display text-h1 font-bold text-foreground">{PREVIEW.headline}</h1>
           <p className="mx-auto mt-3 max-w-2xl text-base leading-8 text-muted-foreground">{PREVIEW.exampleNote}</p>
         </header>
 
         {/* Campaign summary */}
-        <section aria-labelledby="sum-title" className="mt-10 rounded-3xl border border-mk-plum/20 bg-gradient-to-l from-card to-mk-tint p-5 sm:p-7">
+        <section aria-labelledby="sum-title" className="mt-10 rounded-xl border bg-card shadow-card p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="sum-title" className="text-lg font-bold text-foreground">
               {PREVIEW.summaryTitle}
             </h2>
-            <button type="button" onClick={() => edit(4)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
+            <button type="button" onClick={() => edit(4)} className="inline-flex items-center gap-1 min-h-11 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
               <Pencil className="h-3.5 w-3.5" aria-hidden /> {ONBOARDING.steps.summary.edit}
             </button>
           </div>
@@ -146,11 +147,11 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
               { icon: MapPin, k: ONBOARDING.steps.area.eyebrow, v: preview.areaLabel },
               { icon: Lightbulb, k: "اللي بتبيعه", v: d.offer },
             ].map(({ icon: Icon, k, v }) => (
-              <li key={k} className="flex min-w-0 items-start gap-2.5 rounded-xl bg-card/80 p-3 ring-1 ring-white/[0.06]">
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-mk-pink-ink" aria-hidden />
+              <li key={k} className="flex min-w-0 items-start gap-2.5 rounded-lg bg-canvas p-3 ring-1 ring-inset ring-border">
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0">
                   <span className="block text-xs text-muted-foreground">{k}</span>
-                  <span className="block truncate text-[0.9375rem] font-semibold text-foreground">{v}</span>
+                  <span className="block truncate text-sm font-semibold text-foreground">{v}</span>
                 </div>
               </li>
             ))}
@@ -159,12 +160,12 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
 
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
           {/* Sample rows */}
-          <section aria-labelledby="rows-title" className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-card shadow-mk-card">
+          <section aria-labelledby="rows-title" className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-card">
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               <h2 id="rows-title" className="text-base font-bold text-foreground">
                 {PREVIEW.rowsTitle}
               </h2>
-              <ExampleBadge className="shrink-0 whitespace-nowrap" />
+              <Badge tone="warning" className="shrink-0 whitespace-nowrap">{PREVIEW.exampleBadge}</Badge>
             </div>
             <div className="relative overflow-x-auto">
               <table className="w-full min-w-[32rem] text-sm">
@@ -195,33 +196,33 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
           </section>
 
           {/* AI insight for one example */}
-          <section aria-labelledby="lead-title" className="min-w-0 rounded-2xl border border-white/[0.07] bg-card p-5 shadow-mk-card">
+          <section aria-labelledby="lead-title" className="min-w-0 rounded-xl border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between gap-3">
               <h2 id="lead-title" className="text-base font-bold text-foreground">
                 {lead.company}
               </h2>
-              <ExampleBadge className="shrink-0 whitespace-nowrap" />
+              <Badge tone="warning" className="shrink-0 whitespace-nowrap">{PREVIEW.exampleBadge}</Badge>
             </div>
-            <div className="mt-4 space-y-4 text-[0.9375rem] leading-7">
+            <div className="mt-4 space-y-4 text-sm leading-7">
               {[
                 { icon: Eye, k: PREVIEW.sections.relevance, v: lead.relevance },
                 { icon: Lightbulb, k: PREVIEW.sections.opportunity, v: lead.opportunity },
               ].map(({ icon: Icon, k, v }) => (
                 <div key={k}>
-                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-mk-plum">
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-primary">
                     <Icon className="h-4 w-4" aria-hidden /> {k}
                   </h3>
                   <p className="mt-1 text-foreground">{v}</p>
                 </div>
               ))}
               <div>
-                <h3 className="flex items-center gap-1.5 text-sm font-bold text-mk-plum">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-primary">
                   <MessageCircle className="h-4 w-4" aria-hidden /> {PREVIEW.sections.opener}
                 </h3>
-                <p className="mt-1 rounded-xl bg-mint-tint/70 p-3 text-foreground ring-1 ring-mint/20">{lead.opener}</p>
+                <p className="mt-1 rounded-xl bg-canvas p-3 text-foreground ring-1 ring-inset ring-border">{lead.opener}</p>
               </div>
               <div>
-                <h3 className="text-sm font-bold text-mk-plum">{PREVIEW.sections.evidence}</h3>
+                <h3 className="text-sm font-bold text-primary">{PREVIEW.sections.evidence}</h3>
                 <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
                   <li>• {PREVIEW.evidenceObserved}</li>
                   <li>• {PREVIEW.evidenceInferred}</li>
@@ -233,17 +234,17 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
 
         {/* Plain vs AI */}
         <section aria-labelledby="cmp-title" className="mt-8">
-          <h2 id="cmp-title" className="text-center text-xl font-bold text-foreground sm:text-2xl">
+          <h2 id="cmp-title" className="text-center font-display text-h2 font-bold text-foreground">
             {PREVIEW.compare.title}
           </h2>
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {[PREVIEW.compare.basic, PREVIEW.compare.ai].map((c, n) => (
-              <div key={c.title} className={cn("rounded-2xl border p-5", n ? "border-mk-plum/30 bg-mk-tint/60" : "border-border bg-card")}>
-                <h3 className={cn("text-base font-bold", n ? "text-mk-pink-ink" : "text-foreground")}>{c.title}</h3>
-                <ul className="mt-3 space-y-2 text-[0.9375rem] text-foreground">
+              <div key={c.title} className={cn("rounded-xl border p-5", n ? "border-primary/30 bg-accent" : "border-border bg-card")}>
+                <h3 className={cn("text-base font-bold", n ? "text-primary" : "text-foreground")}>{c.title}</h3>
+                <ul className="mt-3 space-y-2 text-sm text-foreground">
                   {c.items.map((it) => (
                     <li key={it} className="flex items-start gap-2">
-                      <Check className={cn("mt-1 h-4 w-4 shrink-0", n ? "text-mk-plum" : "text-muted-foreground")} strokeWidth={3} aria-hidden /> {it}
+                      <Check className={cn("mt-1 h-4 w-4 shrink-0", n ? "text-primary" : "text-muted-foreground")} strokeWidth={3} aria-hidden /> {it}
                     </li>
                   ))}
                 </ul>
@@ -253,7 +254,7 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
         </section>
 
         {/* Campaign size → what a package unlocks */}
-        <section aria-labelledby="size-title" className="mt-8 rounded-3xl border border-white/[0.07] bg-card p-5 shadow-mk-card sm:p-7">
+        <section aria-labelledby="size-title" className="mt-8 rounded-xl border bg-card p-5 shadow-card sm:p-7">
           <h2 id="size-title" className="text-lg font-bold text-foreground">
             {PREVIEW.sizeTitle}
           </h2>
@@ -269,8 +270,8 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
                   aria-checked={on}
                   onClick={() => setD({ ...d, count: n })}
                   className={cn(
-                    "h-11 min-w-[4.5rem] rounded-xl border px-4 text-base font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mk-pink/50",
-                    on ? "border-mk-plum bg-mk-tint text-mk-pink-ink" : "border-border bg-card text-foreground hover:border-mk-plum/40",
+                    "h-11 min-w-[4.5rem] num rounded-lg border px-4 text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                    on ? "border-primary bg-accent text-accent-foreground" : "border-border-strong bg-card text-foreground hover:border-input",
                   )}
                 >
                   {n}
@@ -278,8 +279,8 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
               )
             })}
           </div>
-          <p className="mt-4 text-[0.9375rem] leading-7 text-foreground">{packages && !sellsAi ? PREVIEW.unlocksData(count) : PREVIEW.unlocks(count)}</p>
-          <div className="mt-3 min-h-[3rem] rounded-xl bg-muted p-3 text-[0.9375rem] leading-7" aria-live="polite">
+          <p className="mt-4 text-sm leading-7 text-foreground">{packages && !sellsAi ? PREVIEW.unlocksData(count) : PREVIEW.unlocks(count)}</p>
+          <div className="mt-3 min-h-[3rem] rounded-xl bg-muted p-3 text-sm leading-7" aria-live="polite">
             {packages === null ? (
               <span className="inline-flex items-center gap-2 text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> بنجيب الباقات…
@@ -289,14 +290,14 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
             ) : fit ? (
               <p className="text-foreground">
                 <strong>{sellsAi ? PREVIEW.packageFit(fit.name, count) : PREVIEW.packageFitData(fit.name, count)}</strong> <span className="text-muted-foreground">({formatEgp(fit.priceMinor)})</span>{" "}
-                <Link href="/pricing" className="text-mk-pink-ink underline-offset-2 hover:underline">
+                <Link href="/pricing" className="text-primary underline-offset-2 hover:underline">
                   شوف كل الباقات
                 </Link>
               </p>
             ) : (
               <p className="text-foreground">
                 {PREVIEW.packageNone}{" "}
-                <Link href="/pricing" className="text-mk-pink-ink underline-offset-2 hover:underline">
+                <Link href="/pricing" className="text-primary underline-offset-2 hover:underline">
                   شوف كل الباقات
                 </Link>
               </p>
@@ -312,14 +313,13 @@ export function PreviewView({ signedIn }: { signedIn: boolean }) {
 
         {/* CTA */}
         <div className="mt-8 flex flex-col items-center gap-3">
-          <button type="button" onClick={proceed} disabled={busy} className={`${PRIMARY_CTA} px-8 py-4 text-lg disabled:opacity-70`}>
-            {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-            {signedIn ? PREVIEW.ctaLoggedIn : trial.available ? PREVIEW.ctaTrial : PREVIEW.cta} <ArrowLeft className="h-5 w-5" aria-hidden />
-          </button>
-          <p className="max-w-xl text-center text-sm leading-7 text-muted-foreground">{trial.available ? PREVIEW.trialOffer(trial.size) : PREVIEW.paidOffer}</p>
-          <button type="button" onClick={() => edit(4)} className={`${SECONDARY_CTA} px-5 py-2.5 text-sm`}>
+          <Button type="button" size="xl" onClick={proceed} loading={busy} data-cta="preview-cta" className="w-full sm:w-auto sm:px-10">
+            {signedIn ? PREVIEW.ctaLoggedIn : trial.available ? PREVIEW.ctaTrial : PREVIEW.cta} {busy ? null : <ArrowLeft aria-hidden />}
+          </Button>
+          <p className="max-w-xl text-center text-meta text-muted-foreground">{trial.available ? PREVIEW.trialOffer(trial.size) : PREVIEW.paidOffer}</p>
+          <Button type="button" variant="ghost" onClick={() => edit(4)}>
             {ONBOARDING.back}
-          </button>
+          </Button>
         </div>
       </div>
     </FunnelShell>

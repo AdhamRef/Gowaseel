@@ -87,7 +87,7 @@ describe("approval brings the customer back to the campaign", () => {
     const n = await prisma.notification.findFirstOrThrow({ where: { userId: u.id, type: "PAYMENT_APPROVED" } })
     expect(n.title).toBe("باقتك اتفعلت — كمّل حملة مطاعم في الجيزة")
     expect(n.link).toBe(target.path)
-    expect(n.body).toContain(`${catalogPackage("growth")!.credits} كريدت`)
+    expect(n.body).toContain(`${catalogPackage("growth")!.credits} عميل`)
     expect(n.body).not.toMatch(/ساعة|دقيقة|يوم/)
 
     // One click from the notification: the builder reopens at review with every answer.

@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/app/ui-states"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 
 type Topic = "GENERAL" | "SUPPORT" | "OPT_OUT" | "PRIVACY" | "PAYMENT_DISPUTE" | "LEAD_REPLACEMENT"
@@ -56,15 +57,15 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
 
   if (status === "sent") {
     return (
-      <div role="status" className="card-sheen self-start rounded-xl border border-white/[0.07] bg-card p-6 text-foreground sm:p-8">
-        <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-[0.625rem] bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/25">
-          <CheckCircle2 className="h-5 w-5" />
+      <div role="status" className="self-start rounded-xl border bg-card p-6 text-foreground shadow-card sm:p-8">
+        <span aria-hidden className="flex size-10 items-center justify-center rounded-lg bg-success-soft text-success">
+          <CheckCircle2 className="size-5" />
         </span>
-        <h2 className="mt-4 text-xl font-bold tracking-tight">رسالتك وصلت</h2>
+        <h2 className="mt-4 font-display text-h3 font-bold">رسالتك وصلت</h2>
         <p className="mt-2 text-sm leading-7 text-muted-foreground">
           {topic === "OPT_OUT"
             ? "هنراجع طلب الإزالة ونتأكد من بيانات النشاط، وممكن نتواصل معاك على الإيميل لو محتاجين نتأكد إنك صاحب النشاط أو مفوّض عنه. بعد التأكيد النشاط بيتضاف لقائمة الحظر علشان مايظهرش في نتائج جديدة."
-            : "هنرد عليك على الإيميل اللي كتبته في أقرب وقت. الرد بيتم يدويًا من فريقنا."}
+            : "هنرد عليك على الإيميل اللي كتبته في أقرب وقت. والرد بيكون من شخص حقيقي، مش رد آلي."}
         </p>
         <button
           type="button"
@@ -72,7 +73,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
             setStatus("idle")
             setMessage("")
           }}
-          className="mt-5 inline-flex h-9 items-center rounded-md border border-input bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
+          className="mt-5 inline-flex h-11 items-center rounded-lg border border-border-strong bg-card px-4 text-sm font-semibold shadow-xs hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           ابعت رسالة تانية
         </button>
@@ -86,7 +87,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="border-gradient self-start overflow-hidden rounded-xl bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_1px_2px_rgba(0,0,0,0.4),0_32px_64px_-28px_rgba(0,0,0,0.8),0_0_80px_-40px_rgba(59,103,214,0.45)]"
+      className="self-start overflow-hidden rounded-xl border bg-card shadow-raised"
       aria-labelledby="contact-form-title"
       aria-describedby={error ? "contact-error" : undefined}
     >
@@ -99,11 +100,12 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
       <div className="space-y-4 p-5 sm:p-6">
       <div className="space-y-2">
         <Label htmlFor="c-name">الاسم</Label>
-        <Input id="c-name" name="name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <Input fieldSize="lg" id="c-name" name="name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="c-email">الإيميل</Label>
         <Input
+          fieldSize="lg"
           id="c-email"
           name="email"
           type="email"
@@ -113,27 +115,26 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
           maxLength={160}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="text-left"
+          className="text-start"
         />
       </div>
       <div className="space-y-2">
         <Label htmlFor="c-topic">الموضوع</Label>
-        <select
-          id="c-topic"
-          name="topic"
-          value={topic}
-          onChange={(e) => setTopic(e.target.value as Topic)}
-          className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground hover:border-[#3A4E80] focus-visible:border-focus [&>option]:bg-popover [&>option]:text-foreground focus-visible:outline-none focus-visible:ring-[0.1875rem] focus-visible:ring-focus/20"
-        >
-          {TOPICS.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
+        <Select name="topic" value={topic} onValueChange={(v) => setTopic(v as Topic)}>
+          <SelectTrigger id="c-topic" size="lg" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TOPICS.map((t) => (
+              <SelectItem key={t.value} value={t.value}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {optOut ? (
-        <p id="optout-hint" className="rounded-md border border-border bg-cream px-3 py-2 text-[0.8125rem] leading-6 text-foreground/85">
+        <p id="optout-hint" className="rounded-md border-s-4 border-primary bg-accent px-3 py-2 text-meta text-accent-foreground">
           اكتب اسم النشاط بالظبط، والعنوان أو المنطقة، ورقم التليفون أو الموقع اللي ظاهر، وصفتك (صاحب النشاط أو مفوّض عنه). ده بيساعدنا
           نلاقي السجل ونشيله بسرعة.
         </p>
@@ -141,6 +142,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
       <div className="space-y-2">
         <Label htmlFor="c-message">الرسالة</Label>
         <Textarea
+          fieldSize="lg"
           id="c-message"
           name="message"
           required
@@ -158,8 +160,8 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
           <ErrorState message={error} />
         </div>
       ) : null}
-      <Button type="submit" size="xl" disabled={status === "sending"} className="w-full shadow-[0_10px_28px_-12px_rgba(59,103,214,0.85)] sm:w-auto">
-        {status === "sending" ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null}
+      <Button type="submit" size="xl" disabled={status === "sending"} className="w-full sm:w-auto">
+        {status === "sending" ? <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden /> : null}
         {status === "sending" ? "بنبعت..." : "ابعت الرسالة"}
       </Button>
       </div>

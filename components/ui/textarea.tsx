@@ -1,15 +1,14 @@
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { FIELD_AREA, FIELD_BASE, type FieldSize } from './field'
 
-function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
+/** Multi-line input in the shared field look (components/ui/field.ts). */
+function Textarea({ className, fieldSize = 'md', ...props }: React.ComponentProps<'textarea'> & { fieldSize?: FieldSize }) {
   return (
     <textarea
       data-slot="textarea"
-      className={cn(
-        'flex field-sizing-content min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm transition-[border-color,box-shadow] outline-none placeholder:text-muted-foreground hover:border-[#3A4E80] focus-visible:border-focus/60 focus-visible:ring-[0.1875rem] focus-visible:ring-focus/15 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60',
-        className,
-      )}
+      className={cn(FIELD_BASE, FIELD_AREA[fieldSize], 'flex field-sizing-content min-h-20', className)}
       {...props}
     />
   )

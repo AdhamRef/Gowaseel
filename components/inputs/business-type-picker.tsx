@@ -5,8 +5,8 @@ import { PencilLine, Plus, Sparkles, X } from "lucide-react"
 import { CATEGORIES, CATEGORY_GROUPS, getCategory, getCategoryGroup } from "@/server/taxonomy/categories"
 import { categoryIcon } from "@/lib/ui/category-icons"
 import { formatNumber } from "@/lib/client/format"
-import { cn } from "@/lib/utils"
 import { SearchSelect, type SearchGroup } from "./search-select"
+import type { FieldSize } from "@/components/ui/field"
 
 /**
  * Business-type picker: one searchable list of every type, grouped by field
@@ -52,6 +52,7 @@ export function BusinessTypePicker({
   suggested = [],
   invalid,
   triggerClassName,
+  size = "lg",
 }: {
   id?: string
   categoryKey: string | null
@@ -61,6 +62,7 @@ export function BusinessTypePicker({
   suggested?: string[]
   invalid?: boolean
   triggerClassName?: string
+  size?: FieldSize
 }) {
   const groups = useTypeGroups(suggested)
   const cat = getCategory(categoryKey)
@@ -72,17 +74,18 @@ export function BusinessTypePicker({
       value={cat?.key ?? null}
       onChange={(v) => onChange({ categoryKey: v, customText: "" })}
       groups={groups}
-      placeholder="دوّر على نوع النشاط… مثلًا: مطاعم، عيادات، مصانع"
+      placeholder="دوّر على نوع النشاط…"
       searchPlaceholder="اكتب نوع النشاط بالعربي أو بالإنجليزي"
       emptyText="مفيش نوع بالاسم ده — اكتبه بكلامك."
       invalid={invalid}
-      triggerClassName={cn("h-14", triggerClassName)}
+      size={size}
+        triggerClassName={triggerClassName}
       custom={{ label: customLabel, onSelect: (q) => onChange({ categoryKey: null, customText: q.slice(0, 120) }) }}
       renderValue={() =>
         cat ? (
           <>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta/15 text-link-ink">
-              <Icon className="h-4 w-4" aria-hidden />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+              <Icon className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold text-foreground">{cat.ar}</span>
@@ -93,8 +96,8 @@ export function BusinessTypePicker({
           </>
         ) : customText.trim() ? (
           <>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-muted-foreground">
-              <PencilLine className="h-4 w-4" aria-hidden />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+              <PencilLine className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold text-foreground">{customText}</span>
@@ -119,20 +122,24 @@ export function BusinessTypesPicker({
   suggested = [],
   max = 5,
   triggerClassName,
+  size = "lg",
+  invalid,
 }: {
   id?: string
+  invalid?: boolean
   categoryKeys: string[]
   customText: string
   onChange: (v: { categoryKeys: string[]; customText: string }) => void
   suggested?: string[]
   max?: number
   triggerClassName?: string
+  size?: FieldSize
 }) {
   const groups = useTypeGroups(suggested, categoryKeys)
   const own = customText.trim()
   const count = categoryKeys.length + (own ? 1 : 0)
   const full = count >= max
-  const hint = full ? `وصلت للحد (${formatNumber(max)} أنواع)` : count ? "ضيف نوع نشاط تاني…" : "دوّر على نوع النشاط… مثلًا: مطاعم، عيادات، مصانع"
+  const hint = full ? `وصلت للحد (${formatNumber(max)} أنواع)` : count ? "ضيف نوع نشاط تاني…" : "دوّر على نوع النشاط…"
   return (
     <div className="space-y-2.5">
       {count ? (
@@ -141,25 +148,25 @@ export function BusinessTypesPicker({
             const c = getCategory(k)
             const Icon = categoryIcon(k)
             return (
-              <li key={k} className="inline-flex h-10 items-center gap-2 rounded-xl border border-cta/30 bg-cta/[0.08] ps-2 pe-1 text-sm font-semibold text-foreground">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-card text-link-ink">
+              <li key={k} className="inline-flex h-11 items-center gap-2 rounded-lg border border-primary/25 bg-accent ps-2 pe-0.5 text-sm font-semibold text-foreground">
+                <span className="flex size-7 items-center justify-center rounded-md bg-card text-primary">
                   <Icon className="h-3.5 w-3.5" aria-hidden />
                 </span>
                 {c?.ar ?? k}
-                <button type="button" onClick={() => onChange({ categoryKeys: categoryKeys.filter((x) => x !== k), customText })} aria-label={`شيل ${c?.ar ?? k}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-card hover:text-foreground">
+                <button type="button" onClick={() => onChange({ categoryKeys: categoryKeys.filter((x) => x !== k), customText })} aria-label={`شيل ${c?.ar ?? k}`} className="flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground">
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </li>
             )
           })}
           {own ? (
-            <li className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card ps-2 pe-1 text-sm font-semibold text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.06] text-muted-foreground">
+            <li className="inline-flex h-11 items-center gap-2 rounded-lg border border-border-strong bg-card ps-2 pe-0.5 text-sm font-semibold text-foreground">
+              <span className="flex size-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
                 <PencilLine className="h-3.5 w-3.5" aria-hidden />
               </span>
               {own}
               <span className="text-xs font-normal text-muted-foreground">بكلامك</span>
-              <button type="button" onClick={() => onChange({ categoryKeys, customText: "" })} aria-label={`شيل ${own}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
+              <button type="button" onClick={() => onChange({ categoryKeys, customText: "" })} aria-label={`شيل ${own}`} className="flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                 <X className="h-3.5 w-3.5" aria-hidden />
               </button>
             </li>
@@ -172,14 +179,16 @@ export function BusinessTypesPicker({
         onChange={(v) => v && !categoryKeys.includes(v) && !full && onChange({ categoryKeys: [...categoryKeys, v], customText })}
         groups={groups}
         disabled={full}
+        invalid={invalid}
         placeholder={hint}
         searchPlaceholder="اكتب نوع النشاط بالعربي أو بالإنجليزي"
         emptyText="مفيش نوع بالاسم ده — اكتبه بكلامك."
-        triggerClassName={cn("h-14", triggerClassName)}
+        size={size}
+        triggerClassName={triggerClassName}
         custom={own ? undefined : { label: customLabel, onSelect: (q) => onChange({ categoryKeys, customText: q.slice(0, 120) }) }}
         renderValue={() => (
           <>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta/15 text-link-ink">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
               {count ? <Plus className="h-4 w-4" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
             </span>
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{hint}</span>
@@ -217,7 +226,7 @@ export function BusinessTypeMultiPicker({
               <li key={k} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card ps-3 pe-1 text-sm font-semibold text-foreground">
                 <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                 {c?.ar ?? k}
-                <button type="button" onClick={() => onChange(value.filter((x) => x !== k))} aria-label={`شيل ${c?.ar ?? k}`} className="rounded-full p-1 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
+                <button type="button" onClick={() => onChange(value.filter((x) => x !== k))} aria-label={`شيل ${c?.ar ?? k}`} className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </li>

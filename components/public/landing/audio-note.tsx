@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Pause, Play } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn } from "@/components/public/cn"
 
 const ONE_AT_A_TIME = "gw:audio-play"
 const BARS = 28
@@ -55,12 +55,12 @@ export function AudioNote({ id, src, label, pauseLabel }: { id: string; src: str
 
   const progress = d ? t / d : 0
   return (
-    <div data-playing={playing} className="flex items-center gap-3 rounded-2xl bg-mk-canvas px-3 py-2.5 ring-1 ring-mk-line">
+    <div data-playing={playing} className="flex items-center gap-3 rounded-xl border bg-canvas px-3 py-2.5">
       <button
         type="button"
         onClick={toggle}
         aria-label={playing ? pauseLabel : label}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cta text-white shadow-[0_8px_18px_-8px_rgba(59,103,214,0.7)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/60 focus-visible:ring-offset-2"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {playing ? <Pause className="h-5 w-5" aria-hidden /> : <Play className="h-5 w-5 translate-x-px fill-current" aria-hidden />}
       </button>
@@ -69,12 +69,12 @@ export function AudioNote({ id, src, label, pauseLabel }: { id: string; src: str
         {bars.map((h, i) => (
           <span
             key={i}
-            className={cn("gw-bar w-full max-w-[4px] origin-center rounded-full transition-colors", i / BARS < progress ? "bg-cta" : "bg-mk-line")}
+            className={cn("gw-bar w-full max-w-[4px] origin-center rounded-full transition-colors", i / BARS < progress ? "bg-primary" : "bg-border-strong")}
             style={{ height: `${h}%`, ["--bar-i" as string]: i }}
           />
         ))}
       </div>
-      <span className="w-10 shrink-0 text-end text-xs font-semibold tabular-nums text-mk-muted" dir="ltr">
+      <span className="num w-10 shrink-0 text-end text-xs font-semibold text-muted-foreground" dir="ltr">
         {fmt(playing || t ? t : d)}
       </span>
       <audio

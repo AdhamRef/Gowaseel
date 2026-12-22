@@ -6,8 +6,9 @@ import { toast } from "sonner"
 import { Ban, MessageSquare, ShieldCheck, ShieldOff } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate } from "@/lib/client/format"
-import { DataTable, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
-import { SegmentedTabs } from "@/components/kit/tabs"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { DataTable } from "@/components/admin-app/auto-table"
+import { AdminTabs } from "@/components/admin-app/admin-tabs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -84,7 +85,7 @@ export default function AdminPrivacyPage() {
           method: "POST",
           body: { kind, value: value.trim(), ...(reason.trim() ? { reason: reason.trim() } : {}), ...(linkedMsg ? { contactMessageId: linkedMsg.id } : {}) },
         })
-        toast.success("اتضافت للقائمة السوداء — النشاط ده مش هيتسلّم لأي حد تاني")
+        toast.success("اتضافت لقائمة الاستبعاد — النشاط ده مش هيتسلّم لأي حد تاني")
         setConfirmAdd(false)
         setValue("")
         setReason("")
@@ -112,7 +113,7 @@ export default function AdminPrivacyPage() {
 
   return (
     <Page>
-      <PageHeader title="الخصوصية والإزالة" icon={<ShieldCheck />} hue="teal" description="طلبات الإزالة لازم تتنفذ بسرعة. أي قيمة في القائمة دي بتمنع تسليم النشاط المطابق لأي مستخدم." />
+      <PageHeader title="الخصوصية والإزالة" description="طلبات الإزالة لازم تتنفذ بسرعة. أي قيمة في القائمة دي بتمنع تسليم النشاط المطابق لأي مستخدم." />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0 space-y-5">
@@ -120,7 +121,7 @@ export default function AdminPrivacyPage() {
             title="طلبات إزالة وخصوصية مفتوحة"
             actions={supp.data ? <StatusPill label={String(supp.data.optOutRequests.length)} tone={supp.data.optOutRequests.length ? "warning" : "neutral"} /> : null}
             padded={!supp.data || !!supp.error}
-            className={supp.data?.optOutRequests.length ? "border-gradient border-transparent" : undefined}
+            className={supp.data?.optOutRequests.length ? "" : undefined}
           >
             {supp.error ? (
               <ErrorState message={errorMessage(supp.error)} onRetry={() => supp.mutate()} />
@@ -131,8 +132,8 @@ export default function AdminPrivacyPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {supp.data.optOutRequests.map((m) => (
-                  <li key={m.id} className={cn("border-r-2 px-4 py-3", linkedMsg?.id === m.id ? "border-r-focus bg-cta/10" : "border-r-transparent")}>
-                    <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
+                  <li key={m.id} className={cn("border-s-2 px-5 py-3", linkedMsg?.id === m.id ? "border-s-primary bg-accent" : "border-s-transparent")}>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
                       <StatusPill label={CONTACT_TOPIC_LABELS[m.topic] ?? m.topic} tone="warning" />
                       <span className="font-medium text-foreground">{m.name}</span>
                       <span className="text-xs text-muted-foreground" dir="ltr">
@@ -140,7 +141,7 @@ export default function AdminPrivacyPage() {
                       </span>
                       <span className="text-xs text-muted-foreground">{formatDate(m.createdAt)}</span>
                     </div>
-                    <p className="mt-1.5 whitespace-pre-wrap text-[0.8125rem] leading-6 text-foreground">{m.message}</p>
+                    <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-foreground">{m.message}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <Button size="sm" onClick={() => prefill(m)} disabled={busy}>
                         <ShieldOff aria-hidden /> نفّذ الإزالة
@@ -158,7 +159,7 @@ export default function AdminPrivacyPage() {
           <Panel
             title="رسائل التواصل"
             actions={
-              <SegmentedTabs
+              <AdminTabs
                 label="حالة الرسائل"
                 value={contactStatus}
                 onChange={setContactStatus}
@@ -193,9 +194,9 @@ export default function AdminPrivacyPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {contacts.data.items.map((m) => (
-                  <li key={m.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+                  <li key={m.id} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
                         <StatusPill label={CONTACT_TOPIC_LABELS[m.topic] ?? m.topic} tone={m.topic === "OPT_OUT" || m.topic === "PRIVACY" ? "warning" : m.topic === "PAYMENT_DISPUTE" ? "danger" : "neutral"} />
                         <span className="font-medium text-foreground">{m.name}</span>
                         <span className="text-xs text-muted-foreground" dir="ltr">
@@ -203,7 +204,7 @@ export default function AdminPrivacyPage() {
                         </span>
                         <span className="text-xs text-muted-foreground">{formatDate(m.createdAt)}</span>
                       </div>
-                      <p className="mt-1 whitespace-pre-wrap text-[0.8125rem] leading-6 text-foreground">{m.message}</p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground">{m.message}</p>
                     </div>
                     <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => void setMessageStatus(m, m.status === "OPEN" ? "RESOLVED" : "OPEN")}>
                       {m.status === "OPEN" ? "علّمها اتحلّت" : "افتحها تاني"}
@@ -214,17 +215,17 @@ export default function AdminPrivacyPage() {
             )}
           </Panel>
 
-          <Panel title="القائمة السوداء الحالية" description="آخر 200 قيمة." padded={!supp.data || supp.data.entries.length > 0}>
+          <Panel title="قائمة الاستبعاد الحالية" description="آخر 200 قيمة." padded={!supp.data || supp.data.entries.length > 0}>
             {supp.error ? null : !supp.data ? (
               <LoadingRows rows={3} />
             ) : supp.data.entries.length === 0 ? (
-              <EmptyState icon={<Ban />} title="القائمة السوداء فاضية" description="ضيف قيمة من النموذج — أو نفّذ طلب إزالة مفتوح." />
+              <EmptyState icon={<Ban />} title="قائمة الاستبعاد فاضية" description="ضيف قيمة من النموذج أو نفّذ طلب إزالة مفتوح." />
             ) : (
-              <DataTable className="-mb-4" caption="القائمة السوداء الحالية" head={["النوع", "القيمة", "المصدر", "السبب", "التاريخ"]}>
+              <DataTable caption="قائمة الاستبعاد الحالية" head={["النوع", "القيمة", "المصدر", "السبب", "التاريخ"]}>
                 {supp.data.entries.map((e) => (
                   <tr key={e.id}>
                     <td className="text-foreground">{SUPPRESSION_KIND_LABELS[e.kind as SuppressionKind] ?? e.kind}</td>
-                    <td className="font-mono text-xs">
+                    <td className="num text-xs">
                       <span dir="ltr">{e.value}</span>
                     </td>
                     <td>
@@ -239,8 +240,8 @@ export default function AdminPrivacyPage() {
           </Panel>
         </div>
 
-        <div ref={formRef} className="lg:sticky lg:top-16">
-          <Panel className="card-sheen" title="إضافة للقائمة السوداء (Suppression)" description={linkedMsg ? `مرتبطة بطلب ${linkedMsg.name} — الطلب هيتقفل تلقائي بعد الإضافة.` : "إضافة يدوية من الإدارة."}>
+        <div ref={formRef} className="lg:sticky lg:top-6">
+          <Panel title="ضيف لقائمة الاستبعاد" description={linkedMsg ? `مرتبطة بطلب ${linkedMsg.name}، والطلب هيتقفل تلقائي بعد الإضافة.` : "إضافة يدوية من الإدارة."}>
             <form
               className="space-y-3.5"
               noValidate
@@ -269,7 +270,7 @@ export default function AdminPrivacyPage() {
               </Field>
               <Field label="القيمة" required error={valueError}>
                 {({ id, describedBy, invalid }) => (
-                  <Input ref={valueRef} id={id} dir="ltr" maxLength={200} value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="font-mono text-xs" />
+                  <Input ref={valueRef} id={id} dir="ltr" maxLength={200} value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="num text-xs" />
                 )}
               </Field>
               <Field label="السبب (اختياري)">
@@ -295,11 +296,11 @@ export default function AdminPrivacyPage() {
         onOpenChange={setConfirmAdd}
         busy={busy}
         destructive
-        title="تأكيد الإضافة للقائمة السوداء"
+        title="تأكيد الإضافة لقائمة الاستبعاد"
         description={
           <div className="space-y-1">
             <p>
-              هتضيف {SUPPRESSION_KIND_LABELS[kind]}: <span dir="ltr" className="font-mono">{value.trim()}</span>
+              هتضيف {SUPPRESSION_KIND_LABELS[kind]}: <span dir="ltr" className="num">{value.trim()}</span>
             </p>
             <p>كل الأنشطة المطابقة هتتعلّم «مستبعدة» ومش هتتسلّم لأي مستخدم تاني.</p>
           </div>

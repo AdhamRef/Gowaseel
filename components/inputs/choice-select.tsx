@@ -47,13 +47,13 @@ export function ChoiceSelect<T extends string>({
         id={id}
         aria-label={labelledBy ? undefined : label}
         aria-labelledby={labelledBy}
-        className={cn("h-11! w-full rounded-xl bg-card px-3 text-[0.875rem] shadow-xs sm:w-[22rem]", className)}
+        className={cn("h-11! w-full rounded-xl bg-card px-3 text-meta shadow-xs sm:w-[22rem]", className)}
       >
         <SelectValue>
           <span className="flex min-w-0 items-center gap-2.5">
             {CurIcon ? (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cta/15 text-link-ink">
-                <CurIcon className="h-3.5 w-3.5 text-link-ink" aria-hidden />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                <CurIcon className="h-3.5 w-3.5 text-accent-foreground" aria-hidden />
               </span>
             ) : null}
             <span className="truncate font-semibold text-foreground">{cur?.label}</span>
@@ -68,7 +68,7 @@ export function ChoiceSelect<T extends string>({
             <SelectItem key={o.v} value={o.v} className="items-start rounded-lg py-2.5 ps-2.5">
               <span className="flex items-start gap-2.5">
                 {Icon ? (
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06]">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted">
                     <Icon className="h-3.5 w-3.5 text-foreground/80" aria-hidden />
                   </span>
                 ) : null}
@@ -89,5 +89,5 @@ export function ChoiceSelect<T extends string>({
 }
 
 function Tag({ label, tone }: { label: string; tone: "hard" | "soft" }) {
-  return <span className={cn("rounded-full px-1.5 py-px text-[0.625rem] font-bold", tone === "hard" ? "bg-rose-500/15 text-rose-300" : "bg-cta/10 text-link-ink")}>{label}</span>
+  return <span className={cn("rounded-full px-1.5 py-px text-xs font-bold", tone === "hard" ? "bg-destructive-soft text-destructive-ink" : "bg-accent text-accent-foreground")}>{label}</span>
 }

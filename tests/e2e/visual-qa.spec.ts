@@ -120,11 +120,7 @@ for (const profile of PROFILES) {
         await page.screenshot({ path: path.join(dir, file.replace(".jpg", "-fold.jpg")), type: "jpeg", quality: 70 })
         shots.push(file.replace(".jpg", "-fold.jpg"))
       }
-      // below-the-fold sections use content-visibility:auto, which a full-page capture never paints
-      const cv = await page.addStyleTag({ content: ".gw-cv{content-visibility:visible!important}" })
-      await page.waitForTimeout(300)
       await page.screenshot({ path: path.join(dir, file), fullPage: true, type: "jpeg", quality: 60 })
-      await cv.evaluate((el) => (el as Element).remove())
       shots.push(file)
     }
 

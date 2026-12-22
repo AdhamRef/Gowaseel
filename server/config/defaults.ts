@@ -104,7 +104,7 @@ export const DEFAULT_VODAFONE_CASH_CONFIG: VodafoneCashConfig = {
     "2. اختار «تحويل أموال» وحوّل المبلغ المطلوب بالظبط للرقم الظاهر.\n" +
     "3. خد سكرين شوت لرسالة أو شاشة التأكيد.\n" +
     "4. ارجع لصفحة الطلب وارفع الصورة واكتب رقم العملية لو موجود.\n" +
-    "التفعيل بيتم بعد مراجعة يدوية من فريقنا، مش أوتوماتيك.",
+    "التفعيل بيتم بعد مراجعة يدوية، مش أوتوماتيك.",
   supportTextAr: "لو عندك مشكلة في الدفع، ابعتلنا من صفحة «تواصل معانا» واكتب رقم الطلب.",
   orderExpiryHours: 72,
   maxScreenshotBytes: 5_000_000,
@@ -219,12 +219,41 @@ export const DEFAULT_PAYMOB_CONFIG: PaymobConfig = {
   apiBaseUrl: "https://accept.paymob.com",
 }
 
+/**
+ * Phase 1 — buyer support and admin alerts. Every value is owner-provided and
+ * starts EMPTY: an empty value hides the feature that needs it (no WhatsApp
+ * button without a number, no review-time promise without a window). Never
+ * fill these with guesses.
+ */
+export const supportConfigSchema = z.object({
+  /** Business WhatsApp in international form (e.g. "+20 10 …"). Empty = no WhatsApp buttons. */
+  businessWhatsapp: z.string().trim().max(32).refine((v) => v === "" || /^\+?[\d\s-]{8,20}$/.test(v), "رقم واتساب غير صحيح"),
+  /** Support hours shown to buyers («من الأحد للخميس، 10–6»). Empty = not shown. */
+  supportHoursAr: z.string().trim().max(160),
+  /** Committed payment review window in minutes. null = no time promise is shown. */
+  reviewWindowMinutes: z.number().int().min(5).max(7 * 24 * 60).nullable(),
+  /** Extra alert emails for new payment proofs (merged with the ADMIN_EMAILS env var). */
+  alertEmails: z.array(z.string().trim().toLowerCase().email().max(160)).max(10),
+  /** Owner WhatsApp for alerts (shown to admins as a wa.me link; nothing is sent automatically). */
+  alertWhatsapp: z.string().trim().max(32),
+})
+export type SupportConfig = z.infer<typeof supportConfigSchema>
+
+export const DEFAULT_SUPPORT_CONFIG: SupportConfig = {
+  businessWhatsapp: "",
+  supportHoursAr: "",
+  reviewWindowMinutes: null,
+  alertEmails: [],
+  alertWhatsapp: "",
+}
+
 export const CONFIG_KEYS = {
   search: "search",
   vodafoneCash: "payments.vodafoneCash",
   ai: "ai",
   audience: "audience",
   paymob: "payments.paymob",
+  support: "support",
 } as const
 
 export const CONFIG_REGISTRY = {
@@ -233,6 +262,7 @@ export const CONFIG_REGISTRY = {
   [CONFIG_KEYS.ai]: { schema: aiConfigSchema, defaults: DEFAULT_AI_CONFIG },
   [CONFIG_KEYS.audience]: { schema: audienceConfigSchema, defaults: DEFAULT_AUDIENCE_CONFIG },
   [CONFIG_KEYS.paymob]: { schema: paymobConfigSchema, defaults: DEFAULT_PAYMOB_CONFIG },
+  [CONFIG_KEYS.support]: { schema: supportConfigSchema, defaults: DEFAULT_SUPPORT_CONFIG },
 } as const
 
 export type ConfigKey = keyof typeof CONFIG_REGISTRY

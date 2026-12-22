@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client"
 import { prisma, withTransaction } from "../db"
 import { AppError } from "../errors"
 import { writeAudit } from "../audit"
-import { CONFIG_REGISTRY, type AiConfig, type AudienceConfig, type ConfigKey, type PaymobConfig, type SearchConfig, type VodafoneCashConfig } from "./defaults"
+import { CONFIG_REGISTRY, type AiConfig, type AudienceConfig, type ConfigKey, type PaymobConfig, type SearchConfig, type SupportConfig, type VodafoneCashConfig } from "./defaults"
 
 type ConfigValue<K extends ConfigKey> = K extends "search"
   ? SearchConfig
@@ -14,7 +14,9 @@ type ConfigValue<K extends ConfigKey> = K extends "search"
         ? AudienceConfig
         : K extends "payments.paymob"
           ? PaymobConfig
-          : never
+          : K extends "support"
+            ? SupportConfig
+            : never
 
 /** Read a config value merged over defaults (missing keys fall back). */
 export async function getConfig<K extends ConfigKey>(key: K): Promise<ConfigValue<K>> {

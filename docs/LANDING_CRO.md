@@ -179,3 +179,71 @@ Owner request: "make the full website in dark mode … not some light and some d
 - Hard-coded light classes were converted by a one-off codemod (bg-white → bg-card, pastel tints → `X-500/10–25`, dark text → light, light hex → navy tints), then each area was hand-checked.
 - **Hero figure:** a dot-matrix map of Egypt (`components/public/landing/egypt-map.ts`, hand-traced, decorative) on the blue glow. The chosen area pulses, clients light up around it, and the campaign panel shows a count-up, the brief and three neutral rows. Labelled «مثال توضيحي»; no industry, seller or real names.
 - **Samples:** until real entries exist, sample reviews (roles, no personal names, no «اشترى باقة» badge, no audio), partner slots and the founder card show to every visitor with a «نموذج» tag and a note under the reviews heading. Real entries replace them automatically. Sample CONTACT details (fake phone/email) render only in preview mode (`?proof=preview`), because a visitor could try to use them.
+
+## Landing v6 — Graphite Workbench (Dec 21 2026)
+
+Brief: `MESSAGING.md` (audience = every Egyptian B2B seller to small businesses; no real proof yet; no traffic yet; primary conversion = the free plan at `/start`). Baseline from the conversion-critic: **54/100**, trust 3/10 (sample proof tagged «نموذج», anonymous founder, manual payment).
+
+Owner decisions (Dec 21):
+- **Art direction 3, "Graphite Workbench".** One warm-graphite dark theme for the whole product (tokens in `app/globals.css` `:root` and the `mk-*` palette; theme-color `#0C0D10`). Blue stays the only action colour; mint means success. Fonts: IBM Plex Sans Arabic (text, app-wide) + Alexandria (`font-display`, marketing headlines).
+- **Hero A/B `heroV4`, arms A and C** (headline and its CTA tested together; `ctaV3` retired, `heroV3` data not comparable):
+  - A «عملاء جداد لشغلك، / من غير ما تدوّر بنفسك.» → «لاقيلي عملائي»
+  - C «بطّل تدوّر على عملاء بالساعات. / خلّيهم يوصلولك في قايمة واحدة.» → «جهّز قايمة عملائي»
+  - CTAs promise getting clients, never buying; «ببلاش» is always about the plan (unit-tested).
+- **Proof section redesigned** with richer sample data (case study with result + campaign stats, results-led review cards, voice note, partner rail, founder + contact). New optional fields on `Testimonial`: `segment`, `city`, `result`, `campaign`, `featured` — real entries use the same fields.
+  - **Samples render in preview mode only** (dev, Vercel preview, `?proof=preview`), tagged «نموذج» under a banner. Live visitors never see invented customers, results or logos (Consumer Protection Law 181/2018); they see the honest "early" version — founder + three true promises — or nothing until the founder is filled in. Unit-tested in `tests/unit/social-proof.test.ts`.
+- The owner agreed to show their identity (name, photo, WhatsApp) — fill `BUSINESS.ownerName`, `whatsapp`, `FOUNDER.enabled` + photo.
+- Number-replacement on all plans: owner said ask first — **not changed** (still Growth/Scale only).
+
+Structure: hero (brief bar: optional type + governorate, carried to `/start?category=&gov=`; the campaign window mirrors the pick) → numbers → partners → the shift (3 before/after cards) → how it works → **what arrives + what you pay** (bento: record anatomy, receipt, statuses, no expiry, refund) → proof → pricing (+ per-client price on each card) → FAQ (adds «البيانات جاية منين؟» and «أقدر أجرب؟» — with a no-preview answer while `caps.trial` is off) → final CTA over a dot map of Egypt.
+
+Removed: the Egypt-map hero with the «128 … بيوصلوا دلوقتي» counter (fake live activity), blurred names, all stock photos (shift, FAQ aside, Cairo final), the old Trust section (`trust.tsx`).
+
+Analytics: the hero CTA reports `data-cta="hero-picker"` when a type or area was picked, `hero` otherwise. Judge `heroV4` on `payment_approved` only, from the v6 deploy date.
+
+Other fixes from the critique: `/pricing` H1 «ادفع مرة واحدة، واستخدم رصيدك براحتك.»; the library strip drops «وتصدّرها Excel» while export is off.
+
+### v6 critic pass (Dec 21): 54 → 62/100
+
+Fixed after the critic's review of the v6 build:
+- **Hero demo:** the rows show business kinds, not «اسم العميل». The defaults are كافيه / جيم / مكتب محاسبة / عيادة أسنان; once the visitor picks a type, every row shows that type in the singular (from `providerTerms.ar`). Avatars follow the shown kind.
+- **Hero stats strip:** the «30 يوم استرجاع» stat is replaced by «0 جنيه على العميل المكرر أو اللي مالوش بيانات تواصل».
+  - Why: a paid plan launches on approval (`server/payments/review.ts`), so "full refund if unused" rarely applies on the main path.
+  - Every refund line now states the exact condition: «لو ما اتسلّمتش أي عميل من رصيدك».
+- **Live trust block:** the proof section always renders. With no reviews or founder, it shows «اللي بنلتزم بيه» plus a "your money and data are safe" card (`TRUST.points`, `BUSINESS.hours`, links to the policy pages).
+- **FAQ:** added «ده زي شيتات الأرقام اللي بتتباع في الجروبات؟» and «ده قانوني؟».
+- **Smaller fixes:**
+  - The step-1 mock in «إزاي بيشتغل» links to /start.
+  - /pricing lead no longer mentions the "living library".
+  - «في دقيقة» → «في شاشتين».
+
+Open, owner decisions:
+- Refund policy (pro-rata refund of the undelivered balance?).
+- Growth costs the same per client as Basic during the offer.
+- "Library" wording on the plan cards (shared pool vs private campaign).
+- Replacement guarantee on all plans.
+- Founder identity: name, photo, WhatsApp.
+
+Open, funnel work: /start should confirm the hero pick at the top, ask the target question first, make the offer text optional, add the missing seller segments, and keep the plan chosen on /pricing (`?package=`).
+
+## Landing v7: light public theme, simpler hero, middle-plan pricing (Dec 21 2026)
+
+The owner said the dark site felt "very dark and pale" and asked for the best conversion rate.
+
+- **Theme.** Everything a visitor sees before paying wraps in `.theme-light` (`app/globals.css`): the landing, /pricing, /for, /start, auth and the policy pages. It uses white surfaces, navy ink `#0B1220` and a blue action colour `#2453D6`. The dashboard and admin stay dark. Hairlines use `mk-edge/x` (white in dark scopes, ink in light ones), never `white/x`. The closing band is bright blue with a white button. The footer is light.
+- **Hero.** The second headline line is blue, and the subhead names the buyer («بتبيع لأصحاب البيزنس؟»). Below it come two icon selects and one CTA, three true checks, and the founder's face, which links to WhatsApp (`data-cta="hero-founder"`). The workbench is light and shows the contact icons on phones.
+- **Pricing.** The offer gives Basic 300 clients, Growth 1,000 and Scale 2,000, at 399, 799 and 1,499 EGP. The Growth card shows its computed saving per client against Basic (40%), and only its number is blue. Plan CTAs name the clients («هات {n} عميل»). The library is no longer sold, and website reading is Growth and Scale only.
+- **Refund.** Within 30 days, the unused balance is refunded pro rata at the package's per-client price (nothing used means a full refund). Delivered clients are not refunded.
+- **Critic.** It scored 66/100 (up from 62) before this fix pass. Still open:
+  - A real campaign screenshot or recording (needs the owner).
+  - /start: the free-text offer is still required by `server/plans/schema.ts`, and hero picks should skip ahead.
+  - The page length on mobile (consider cutting «الفرق»).
+  - Arm C wording («بطّل…»), which the owner chose and so was kept.
+
+
+## Dec 21 2026 (later): inputs + /start
+
+- Removed the live "early" proof block («جوميكسو جديد…»): with no real reviews the proof section renders nothing. Founder + WhatsApp stay under the hero CTA and on /start.
+- Hero pickers are the searchable SearchSelect (Arabic-aware, grouped by field), with leading icons.
+- One field look: FIELD_BASE/FIELD_SIZE in components/ui/field.ts used by Input, Textarea, Select, SearchSelect and the admin native selects. Popovers portal to <body>, so body:has(.theme-light) carries the light tokens to them.
+- /start reordered: clients + area first (prefilled from the hero), then the business. Industry as icon cards, example offers per industry fill the box in one tap, priority collapsed behind «غيّر», missing-field hint beside a disabled CTA, live «خطتك» summary + free-plan contents + founder link on desktop.

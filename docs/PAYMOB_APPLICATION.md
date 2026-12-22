@@ -10,7 +10,7 @@ Paymob does not publish an official go-live checklist. Its developer docs say li
 |---|---|---|
 | Terms and conditions | `/terms` | Who provides the service (individual), eligibility (18+), packages and balance, payment by gateway or Vodafone Cash, a refund summary, liability, governing law (Egypt) |
 | Privacy policy | `/privacy` | Data controller, Law 151/2020, payment data (card details are never seen or stored), service providers, cookies, rights, contact |
-| Refund and cancellation | `/refund-policy` | Full refund of an unused package within N days, errors always refunded, how to request, review and payout times, cancellation, chargebacks |
+| Refund and cancellation | `/refund-policy` | Refund of the unused balance (pro rata at the package per-client price; full if nothing used) within N days, errors always refunded, how to request, review and payout times, cancellation, chargebacks |
 | Service delivery | `/delivery-policy` | Digital service with no shipping, when balance is added (gateway vs Vodafone Cash), how results are delivered, what to do if something is missing |
 | Acceptable use | `/acceptable-use` | Unchanged, with "draft" removed from the title |
 | About | `/about` | What the service does, who runs it (individual), prices in EGP, links to all policies |
@@ -35,8 +35,8 @@ All identity details come from one file, `content/business.ts`. Empty fields are
 
 | Decision | Current default | Where to change it |
 |---|---|---|
-| Refund window for an unused package | 14 days, full refund | `REFUND_TERMS.unusedRefundDays` |
-| Partially used package | No refund for the rest; the balance stays with no expiry | Text in `/refund-policy`, section 3 |
+| Refund window for the unused balance | 30 days, pro rata at the package per-client price (nothing used = full refund) | `REFUND_TERMS.unusedRefundDays` |
+| Partially used package | The unused part is refundable within the window; after it the balance stays with no expiry | Text in `/refund-policy`, section 3 |
 | Time to review a refund request | 3 business days | `REFUND_TERMS.reviewBusinessDays` |
 | Time for the money to arrive | 7–14 business days | `REFUND_TERMS.payoutBusinessDays` |
 

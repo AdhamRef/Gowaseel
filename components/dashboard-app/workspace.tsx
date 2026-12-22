@@ -16,10 +16,10 @@ export interface Crumb {
 
 export function WorkspaceHeader({ crumbs, actions, icon, hue = "slate", className }: { crumbs: Crumb[]; actions?: ReactNode; icon?: ReactNode; hue?: Hue; className?: string }) {
   return (
-    <div className={cn("sticky top-12 z-20 flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-card/95 px-4 py-2 backdrop-blur lg:top-0 lg:px-5", className)}>
-      <nav aria-label="المسار" className="flex min-w-0 items-center gap-1 text-[0.8125rem]">
+    <div className={cn("sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-card/95 px-4 py-2 backdrop-blur lg:px-6", className)}>
+      <nav aria-label="المسار" className="flex min-w-0 items-center gap-1 text-sm">
         {icon ? (
-          <span className="ml-1.5">
+          <span className="me-1.5">
             <HueDot hue={hue} icon={icon} size="sm" />
           </span>
         ) : null}
@@ -36,7 +36,7 @@ export function WorkspaceHeader({ crumbs, actions, icon, hue = "slate", classNam
                   {c.label}
                 </span>
               )}
-              {!last ? <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
+              {!last ? <ChevronLeft className="size-4 shrink-0 text-subtle-foreground" aria-hidden /> : null}
             </span>
           )
         })}
@@ -47,7 +47,7 @@ export function WorkspaceHeader({ crumbs, actions, icon, hue = "slate", classNam
 }
 
 export function WorkspaceToolbar({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex min-h-11 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-1.5 lg:px-4", className)}>{children}</div>
+  return <div className={cn("flex min-h-14 flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2 lg:px-5", className)}>{children}</div>
 }
 
 /* ------------------------------------------------------------------ */
@@ -70,7 +70,7 @@ export const RESULT_COLUMNS: ColumnDef[] = [
   { key: "name", label: "الاسم", icon: Building2, hue: "slate", width: 240 },
   { key: "category", label: "نوع النشاط", icon: Tag, hue: "violet", width: 150 },
   { key: "area", label: "المنطقة", icon: MapPin, hue: "coral", width: 170 },
-  { key: "phone", label: "التليفون", icon: Phone, hue: "emerald", width: 160 },
+  { key: "phone", label: "التليفون", icon: Phone, hue: "emerald", width: 210 },
   { key: "website", label: "الموقع", icon: Globe, hue: "blue", width: 180 },
   { key: "email", label: "الإيميل", icon: Mail, hue: "amber", width: 200 },
   { key: "quality", label: "النشاط", icon: Activity, hue: "emerald", width: 200 },

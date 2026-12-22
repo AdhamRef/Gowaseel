@@ -35,22 +35,23 @@ test("two short steps → one plan request → reveal with pricing; reopening ne
   const api = trackApi(page)
   await page.goto("/start")
 
-  // 1 — business
-  await expect(page.getByRole("heading", { name: "خلّينا نفهم شغلك الأول" })).toBeVisible()
+  // 1 — clients + area
+  await expect(page.getByRole("heading", { name: "مين العملاء اللي عايز توصلهم؟" })).toBeVisible()
   expect(await progress(page)).toBe("1")
-  await page.getByRole("radio", { name: "وكالة تسويق" }).click()
-  await page.locator("#offer").fill("إدارة سوشيال ميديا وإعلانات ممولة للمطاعم")
   await page.getByRole("button", { name: /مطاعم/ }).first().click()
-  // Typing never calls the server; refresh keeps the answers.
+  await pickGovernorate(page, "الجيزة")
+  // Picking never calls the server; refresh keeps the answers.
   expect(api.filter((c) => c.includes("/api/plans"))).toEqual([])
   await page.reload()
-  await expect(page.locator("#offer")).toHaveValue("إدارة سوشيال ميديا وإعلانات ممولة للمطاعم")
+  await expect(page.getByRole("button", { name: "شيل مطاعم" })).toBeVisible()
   await next(page)
 
-  // 2 — area + priority
-  await expect(page.getByRole("heading", { name: "عايز توصل لعملاء فين؟" })).toBeVisible()
+  // 2 — the business + priority
+  await expect(page.getByRole("heading", { name: "عرّفنا على شغلك في سطرين" })).toBeVisible()
   expect(await progress(page)).toBe("2")
-  await pickGovernorate(page, "الجيزة")
+  await page.getByRole("radio", { name: "وكالة تسويق" }).click()
+  await page.locator("#offer").fill("إدارة سوشيال ميديا وإعلانات ممولة للمطاعم")
+  await page.getByRole("button", { name: "غيّر" }).click()
   await page.getByRole("radio", { name: /تحسين ظهورهم الرقمي/ }).click()
   await page.getByRole("button", { name: /جهّز خطتي/ }).click()
 
@@ -79,7 +80,10 @@ test("two short steps → one plan request → reveal with pricing; reopening ne
 
 test("industry pages and ?q= prefill the answers", async ({ page }) => {
   await page.goto("/start?q=" + encodeURIComponent("تركيب كاميرات مراقبة"))
-  await expect(page.getByRole("heading", { name: "خلّينا نفهم شغلك الأول" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "مين العملاء اللي عايز توصلهم؟" })).toBeVisible()
+  await page.getByRole("button", { name: /مطاعم/ }).first().click()
+  await pickGovernorate(page, "الجيزة")
+  await next(page)
   await expect(page.locator("#offer")).toHaveValue("تركيب كاميرات مراقبة")
 })
 
@@ -94,7 +98,7 @@ test("no horizontal scroll on /start at 320 and 375", async ({ page }) => {
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 812 })
     await page.goto("/start")
-    await expect(page.getByRole("heading", { name: "خلّينا نفهم شغلك الأول" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "مين العملاء اللي عايز توصلهم؟" })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   }
 })

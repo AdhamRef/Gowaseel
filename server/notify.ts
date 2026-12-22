@@ -9,22 +9,61 @@ export async function notifyUser(args: { userId: string; type: string; title: st
   const n = await prisma.notification.create({
     data: { userId: args.userId, type: args.type, title: args.title, body: args.body, link: args.link },
   })
-  if (args.email && process.env.NODE_ENV !== "test" && process.env.EMAIL_SERVER_USER && process.env.EMAIL_SERVER_PASSWORD) {
+  if (args.email && process.env.NODE_ENV !== "test" && mailConfigured()) {
     try {
       const user = await prisma.user.findUnique({ where: { id: args.userId }, select: { email: true } })
-      if (user?.email) {
-        const { sendEmail, brandedEmail } = await import("@/lib/email")
-        const appUrl = (process.env.APP_URL || process.env.NEXTAUTH_URL || "").replace(/\/$/, "")
-        await sendEmail({
-          to: user.email,
-          subject: args.title,
-          html: brandedEmail({ title: args.title, body: args.body, ctaUrl: args.link ? `${appUrl}${args.link}` : undefined }),
-          text: `${args.title}\n\n${args.body}`,
-        })
-      }
+      if (user?.email) await sendBrandedMail({ to: user.email, title: args.title, body: args.body, link: args.link, kind: args.type })
     } catch (e) {
       logger.warn({ err: e, type: args.type }, "notification email failed")
     }
   }
   return n
+}
+
+// ------------------------------ Mail (fail-soft) ------------------------------
+
+export interface MailMessage {
+  to: string
+  subject: string
+  html: string
+  text: string
+}
+export type Mailer = (m: MailMessage) => Promise<boolean>
+
+let testMailer: Mailer | null = null
+
+/** Tests only: capture outgoing mail instead of using SMTP (null restores the real transport). */
+export function setMailerForTests(m: Mailer | null) {
+  testMailer = m
+}
+
+/** SMTP credentials present (or a test mailer installed). */
+export function mailConfigured() {
+  return !!testMailer || !!(process.env.EMAIL_SERVER_USER && process.env.EMAIL_SERVER_PASSWORD)
+}
+
+/**
+ * Branded RTL email. Returns whether it was handed to the transport; never
+ * throws (a broken SMTP setup is logged, the calling action continues).
+ * `link` is an app path ("/admin/payments/…") or an absolute URL.
+ */
+export async function sendBrandedMail(m: { to: string; title: string; body: string; link?: string | null; ctaLabel?: string; kind: string }): Promise<boolean> {
+  if (!mailConfigured()) return false
+  try {
+    const { sendEmail, brandedEmail } = await import("@/lib/email")
+    const appUrl = (process.env.APP_URL || process.env.NEXTAUTH_URL || "").replace(/\/$/, "")
+    const ctaUrl = m.link ? (/^https?:\/\//.test(m.link) ? m.link : `${appUrl}${m.link}`) : undefined
+    const msg: MailMessage = {
+      to: m.to,
+      subject: m.title,
+      html: brandedEmail({ title: m.title, body: m.body, ctaUrl, ctaLabel: m.ctaLabel }),
+      text: `${m.title}\n\n${m.body}${ctaUrl ? `\n\n${ctaUrl}` : ""}`,
+    }
+    const ok = testMailer ? await testMailer(msg) : await sendEmail(msg)
+    if (!ok) logger.warn({ kind: m.kind }, "email not sent (SMTP rejected or not configured)")
+    return ok
+  } catch (e) {
+    logger.warn({ err: e instanceof Error ? e.message : e, kind: m.kind }, "email failed")
+    return false
+  }
 }

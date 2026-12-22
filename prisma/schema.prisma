@@ -43,7 +43,11 @@ model User {
   emailVerified DateTime?
   image         String?
   passwordHash  String?
+  /// Optional WhatsApp/mobile number: an Egyptian mobile normalized to E.164 (+20…).
   phone         String?
+  /// Phase 1: explicit opt-in to WhatsApp messages about payment reminders and "campaign ready" ONLY.
+  whatsappOptIn   Boolean   @default(false)
+  whatsappOptInAt DateTime?
 
   // Set once the user has picked a journey (individual / business).
   hasCompletedOnboarding Boolean        @default(false)
@@ -706,6 +710,10 @@ model PaymentOrder {
   infoRequest               String?
   verifiedAmountMinor       Int?
   verifiedExternalReference String?
+  /// Phase 1: when the order last entered PENDING_REVIEW (latest proof upload) — the admin queue's "waiting since".
+  waitingSince              DateTime?
+  /// Phase 1: unpaid-order reminder stages already emailed to the buyer ("2h", "24h").
+  remindersSent             String[]
   createdAt                 DateTime           @default(now())
   updatedAt                 DateTime           @updatedAt
 
@@ -1292,6 +1300,8 @@ model AudiencePlan {
   orderId           String?            @db.ObjectId
   searchJobId       String?            @db.ObjectId
   launchError       String?
+  /// Phase 1: the package the customer picked for this plan (catalog key) — the one checkout recommends.
+  packageKey        String?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
