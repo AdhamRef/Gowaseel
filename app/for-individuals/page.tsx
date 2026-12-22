@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
-import { Lightbulb, Target, BookOpenCheck, MessageSquareText, Building2, Phone, Clock, Info } from "lucide-react"
-import { PublicShell, SplitHero, Section, SectionHeading, CtaLink, CtaBand, FaqSection, NoteBox, BenefitGrid, StepFlow, Forward, textLink } from "@/components/public/sections"
-import { StatementCard, StatementLine } from "@/components/kit/statement"
+import { BookOpenCheck, Building2, Clock, Info, Lightbulb, MapPin, MessageCircle, MessageSquareText, Phone, Target } from "lucide-react"
+import { PublicShell, SplitHero, Section, SectionHeading, CtaLink, CtaBand, FaqSection, BenefitGrid, Stage, StepFlow, Forward, textLink } from "@/components/public/sections"
 import { ExampleNote } from "@/components/public/landing/ui"
+import { cn } from "@/components/public/cn"
 import { getPublicCapabilities } from "@/server/public/capabilities"
-import { maskRef } from "@/lib/mask"
 
 // The free-preview line depends on live capabilities.
 export const dynamic = "force-dynamic"
@@ -19,31 +18,17 @@ export const metadata: Metadata = {
 }
 
 const PATH = [
-  {
-    title: "ابدأ من مهارتك",
-    body: "حدّد إنت بتعرف تعمل إيه بالظبط، ولمين المهارة دي مفيدة. «مصمم» كلمة عامة؛ «بصمم منيوهات وسوشيال للمطاعم» نقطة بداية أوضح.",
-  },
-  {
-    title: "اختار الجهات المستهدفة",
-    body: "استخدم جوميكسو تدوّر على أنشطة في تصنيف ومنطقة مناسبين ليك — مثلًا عيادات في المعادي أو مكاتب هندسية في التجمع.",
-  },
-  {
-    title: "ابحث عن كل جهة باحترافية",
-    body: "قبل ما تتواصل: شوف موقعهم وصفحاتهم، افهم بيعملوا إيه، وفكّر ممكن تفيدهم في إيه. السجل في جوميكسو نقطة بداية، مش نهاية البحث.",
-  },
-  {
-    title: "اتواصل بشكل محترم ومحدد",
-    body: "رسالة واحدة مخصصة أحسن من مية رسالة منسوخة. عرّف نفسك، قول ليه اخترتهم، واسأل سؤال واضح. ولو حد قال لأ أو طلب ماتتواصلش تاني — احترم ده.",
-  },
+  { title: "ابدأ من مهارتك", body: "إيه اللي بتعرف تعمله، ولمين مفيد؟ كل ما تحدد أكتر، تلاقي جهات أنسب.", icon: <Lightbulb /> },
+  { title: "اختار النوع والمنطقة", body: "جوميكسو يجمعلك الجهات اللي بتطابق اختيارك.", icon: <Target /> },
+  { title: "اعرف عن كل جهة", body: "شوف موقعهم وصفحاتهم، وفكّر تفيدهم في إيه.", icon: <BookOpenCheck /> },
+  { title: "ابعت رسالة ليهم هم", body: "عرّف نفسك، قول ليه اخترتهم، واسأل سؤال واضح. ولو حد قال لأ، احترم ده.", icon: <MessageSquareText /> },
 ]
 
-const PATH_ICONS = [<Lightbulb key="a" />, <Target key="b" />, <BookOpenCheck key="c" />, <MessageSquareText key="d" />]
-
 const RESULT_FIELDS = [
-  { icon: <Building2 />, title: "النشاط", body: "اسم النشاط وتصنيفه ومنطقته." },
-  { icon: <Phone />, title: "وسيلة تواصل", body: "وسيلة تواصل عامة للنشاط لو متاحة (زي تليفون النشاط أو موقعه)." },
-  { icon: <Clock />, title: "المصدر وتاريخ الجمع", body: "مصدر البيانات والتاريخ اللي جمعناها فيه." },
-  { icon: <Info />, title: "الناقص بوضوح", body: "توضيح للحقول الناقصة بدل ما نخمّنها." },
+  { icon: <Building2 />, title: "مين هم", body: "اسم النشاط ونوعه ومنطقته." },
+  { icon: <Phone />, title: "إزاي توصلهم", body: "وسيلة تواصل عامة لو متاحة، زي التليفون أو الموقع." },
+  { icon: <Clock />, title: "البيانات منين", body: "المصدر، والتاريخ اللي جمعناها فيه." },
+  { icon: <Info />, title: "إيه الناقص", body: "بنقولك الناقص بوضوح، من غير تخمين." },
 ]
 
 const FAQ_ITEMS = [
@@ -61,85 +46,101 @@ const FAQ_ITEMS = [
   },
 ]
 
-/** Illustrative lines (generic kinds, masked): what a result looks like. «مثال توضيحي». */
-const SAMPLE = [
-  { name: "عيادة أسنان د. ه••••", sub: "عيادات · المعادي، القاهرة", phone: "015 •••• ••27", channels: ["phone", "website", "maps"] as const },
-  { name: "مكتب هندسي م••••", sub: "مكاتب هندسية · التجمع، القاهرة", phone: "010 •••• ••63", channels: ["phone", "maps"] as const },
-  { name: "مطعم الن••••", sub: "مطاعم · الدقي، الجيزة", phone: "012 •••• ••19", channels: ["phone", "whatsapp", "maps"] as const },
-]
+const SIGNUP = "/auth/signup?callbackUrl=%2Fonboarding"
+const PHONES = ["010 •••• ••63", "012 •••• ••19", "015 •••• ••27"]
 
-/** For individuals (students, graduates, freelancers): discovery, not a job board. Direction B, one navy band. */
+/** Skill in, matching places out. Neutral on purpose: no trade is named before the visitor picks one. */
+function SkillVisual() {
+  return (
+    <figure>
+      <Stage className="px-4 py-10 sm:px-10 sm:py-12">
+        <div aria-hidden className="mx-auto max-w-[24rem]">
+          <div className="scene-rise mx-auto flex w-fit items-center gap-2.5 rounded-full bg-white py-2 pe-5 ps-2 font-display font-bold text-foreground shadow-xl">
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground">
+              <Lightbulb className="size-5" />
+            </span>
+            مهارتك
+          </div>
+          <span className="mx-auto block h-8 w-px bg-white/50" />
+          <div className="scene-rise divide-y overflow-hidden rounded-2xl bg-card text-foreground shadow-xl">
+            {PHONES.map((n, i) => (
+              <span key={n} className="flex h-[4.25rem] items-center gap-3 px-4">
+                <span className="grid size-10 place-items-center rounded-lg bg-accent text-primary">
+                  <Building2 className="size-5" strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold leading-6">جهة {i + 1}</span>
+                  <bdi dir="ltr" className="num block whitespace-nowrap text-xs text-muted-foreground rtl:text-right">
+                    {n}
+                  </bdi>
+                </span>
+                <span className="flex gap-1.5 text-primary">
+                  {[Phone, MessageCircle, MapPin].map((I, k) => (
+                    <span key={k} className={cn("grid size-8 place-items-center rounded-lg bg-accent", k === 2 && "max-sm:hidden")}>
+                      <I className="size-4" />
+                    </span>
+                  ))}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </Stage>
+      <ExampleNote className="mt-3 text-center" />
+    </figure>
+  )
+}
+
+/** For individuals (students, graduates, freelancers): discovery, not a job board. */
 export default async function ForIndividualsPage() {
   const caps = await getPublicCapabilities()
   return (
     <PublicShell>
       <SplitHero
-        eyebrow="للطلبة والخريجين والفريلانسرز — بدوّر على فرص"
+        eyebrow="للطلبة والخريجين والفريلانسرز"
         title={
           <>
-            من مهارتك لجهات تقدر تتواصل معاها <span className="text-primary">باحترافية</span>
+            عندك مهارة؟ <span className="text-primary">اعرف تكلّم مين.</span>
           </>
         }
-        lead="جوميكسو بيساعدك تكتشف شركات وجهات في مصر ممكن تكون مناسبة لمهارتك — علشان تبحث عنها وتتواصل معاها بخصوص تدريب أو شغل أو مشروع، بشكل محترم ومدروس."
+        lead="جوميكسو يجمعلك جهات في مصر ممكن تناسب مهارتك، عشان تكلّمهم عن تدريب أو شغل أو مشروع."
         actions={
-          <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding" dataCta="individuals-hero">
+          <CtaLink href={SIGNUP} dataCta="individuals-hero">
             اعمل حسابك ببلاش <Forward className="size-5" />
           </CtaLink>
         }
-        note="مش موقع وظايف — أداة اكتشاف وبحث"
-        visual={
-          <figure className="mx-auto w-full max-w-[30rem]">
-            <StatementCard title="جهات · حسب مهارتك ومنطقتك" meta="كل سطر = جهة واحدة بمصدرها وتاريخ جلبها" reference={maskRef("2610")} className="shadow-lg">
-              {SAMPLE.map((s) => (
-                <StatementLine key={s.name} name={s.name} sub={s.sub} source="بيانات أعمال عامة" date="اتجاب النهارده" channels={[...s.channels]} phone={s.phone} />
-              ))}
-            </StatementCard>
-            <ExampleNote className="mt-3 text-center" />
-          </figure>
-        }
+        note="مش موقع وظايف. أداة بتكتشف بيها الجهات."
+        visual={<SkillVisual />}
       />
 
-      <Section labelledBy="warn-title" className="py-10 md:py-12">
-        <div className="rounded-lg border-s-4 border-warning bg-warning-soft px-5 py-4 text-warning-ink">
+      <Section labelledBy="path-title">
+        <SectionHeading id="path-title" eyebrow="إزاي بيشتغل" title="من مهارتك لأول رسالة" lead="جوميكسو بيوصلك للجهات. وطريقة كلامك هي اللي بتفرّق." center />
+        <StepFlow steps={PATH} />
+      </Section>
+
+      <Section labelledBy="data-title" tone="cream">
+        <SectionHeading id="data-title" eyebrow="في كل نتيجة" title="هتعرف إيه عن كل جهة؟" center />
+        <BenefitGrid items={RESULT_FIELDS} cols={4} />
+        <p className="mx-auto mt-8 max-w-[44rem] text-center text-body text-muted-foreground">
+          مش كل نشاط ليه موقع أو إيميل، والتغطية بتختلف من منطقة لمنطقة.{" "}
+          {caps.trial ? `الحساب الجديد فيه معاينة ببلاش لأول ${caps.trialSize} نتيجة ببيانات مخفية جزئيًا، وبعدها ` : ""}
+          مش بيتخصم من رصيدك غير كل نتيجة توصلك.{" "}
+          <Link href="/pricing" className={textLink}>
+            تفاصيل الأسعار
+          </Link>
+        </p>
+        <div role="note" className="mx-auto mt-8 flex max-w-[44rem] items-start gap-4 rounded-3xl bg-warning-soft p-6 text-warning-ink">
+          <Info aria-hidden className="mt-1 size-6 shrink-0" />
           <div>
-            <h2 id="warn-title" className="font-semibold">
-              اكتشاف الشركة مش معناه إن عندها وظيفة فاضية
-            </h2>
-            <p className="mt-1 text-body">
-              جوميكسو مش موقع وظايف ومش بيعرض إعلانات توظيف. النتائج قائمة بأنشطة تجارية موجودة في منطقة وتصنيف معين — وأي فرصة
-              بتيجي من بحثك وتواصلك المهني إنت.
-            </p>
+            <h3 className="font-display text-lg font-bold">لقيت شركة؟ ده مش معناه إن عندها وظيفة فاضية</h3>
+            <p className="mt-1 text-body">جوميكسو مش بيعرض إعلانات توظيف. الفرصة بتيجي من بحثك وتواصلك إنت.</p>
           </div>
         </div>
       </Section>
 
-      <Section labelledBy="data-title" className="pt-4 md:pt-6">
-        <SectionHeading id="data-title" eyebrow="في كل نتيجة" title="هتلاقي إيه في النتايج؟" />
-        <BenefitGrid items={RESULT_FIELDS} cols={4} />
-        <div className="mt-6">
-          <NoteBox>
-            مش كل نشاط ليه موقع أو إيميل، والتغطية بتختلف من منطقة لمنطقة.{" "}
-            {caps.trial ? `الحساب الجديد فيه معاينة ببلاش لأول ${caps.trialSize} نتيجة ببيانات مخفية جزئيًا، وبعدها ` : ""}
-            مش بيتخصم من رصيدك غير كل نتيجة توصلك.{" "}
-            <Link href="/pricing" className={textLink}>
-              تفاصيل الأسعار
-            </Link>
-          </NoteBox>
-        </div>
-      </Section>
-
-      <Section labelledBy="path-title" tone="cream">
-        <SectionHeading id="path-title" eyebrow="إزاي بيشتغل" title="الطريق خطوة بخطوة" lead="المنصة بتساعدك في خطوة الاكتشاف. الباقي محتاج تفكير وشغل منك — وده اللي بيفرّق." />
-        <StepFlow
-          steps={PATH.map((p, i) => ({
-            ...p,
-            icon: PATH_ICONS[i],
-          }))}
-        />
-      </Section>
-
       <FaqSection
         id="faq-title"
+        tone="white"
         items={FAQ_ITEMS}
         lead={
           <>
@@ -153,7 +154,7 @@ export default async function ForIndividualsPage() {
       />
 
       <CtaBand id="ind-cta" title="ابدأ من مهارتك النهارده" lead={caps.trial ? "اعمل حسابك ببلاش وجرّب المعاينة، وشوف الجهات اللي ممكن تناسبك." : "اعمل حسابك ببلاش، وشوف الجهات اللي ممكن تناسبك."}>
-        <CtaLink href="/auth/signup?callbackUrl=%2Fonboarding" dataCta="individuals-final" className="w-full sm:w-auto">
+        <CtaLink href={SIGNUP} dataCta="individuals-final" className="w-full sm:w-auto">
           اعمل حسابك ببلاش <Forward className="size-5" />
         </CtaLink>
       </CtaBand>

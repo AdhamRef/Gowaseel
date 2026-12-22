@@ -22,7 +22,7 @@ export async function Pricing({ ctaHref = "/start" }: { ctaHref?: string }) {
   return (
     <MkSection id="pricing" labelledBy="pricing-title" breathe>
       <MkHeading id="pricing-title" eyebrow={p.eyebrow} title={p.headline} lead={`${p.from(num(first.priceEgp), num(first.count))} ${p.balance}`} reveal={false} />
-      <PricingSection compact hideGuarantee />
+      <PricingSection placement="home" />
       <div className="mx-auto mt-8 flex max-w-[44rem] flex-col items-center gap-4 rounded-xl bg-accent px-5 py-5 text-center sm:flex-row sm:justify-between sm:px-6 sm:text-start">
         <div>
           <p className="font-semibold text-accent-foreground">{p.unsure.title}</p>

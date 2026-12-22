@@ -1,6 +1,6 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowLeft, Plus } from "lucide-react"
+import { ArrowLeft, Check, Plus } from "lucide-react"
 import { cn } from "@/components/public/cn"
 import { buttonVariants } from "@/components/ui/button"
 import { Guilloche } from "@/components/brand/guilloche"
@@ -93,7 +93,11 @@ export function SectionHeading({
   return (
     <div className={cn("mb-10 md:mb-12", center ? "mx-auto max-w-[44rem] text-center" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between")}>
       <div className={cn(!center && "max-w-[44rem]")}>
-        {eyebrow ? <Eyebrow className="mb-3">{eyebrow}</Eyebrow> : null}
+        {eyebrow ? (
+          <Eyebrow className={cn("mb-3 flex items-center gap-2", center && "justify-center")}>
+            <span aria-hidden className="h-px w-6 bg-primary/40" /> {eyebrow}
+          </Eyebrow>
+        ) : null}
         <h2 id={id} className="font-display text-h1 font-bold text-foreground">
           {title}
         </h2>
@@ -140,7 +144,7 @@ export function CtaRow({ children, note, center = false, className }: { children
 /** Static FAQ (no JS): native <details>, 56px rows, «+» that turns to «×». */
 export function FaqList({ items }: { items: { q: string; a: ReactNode }[] }) {
   return (
-    <div className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
+    <div className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
       {items.map((it) => (
         <details key={it.q} className="group">
           <summary className={cn("flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-foreground transition-colors duration-[var(--dur-1)] hover:bg-canvas sm:px-6 [&::-webkit-details-marker]:hidden", focusRing)}>
@@ -170,6 +174,16 @@ export function FaqSection({ id, title = "أسئلة شائعة", lead, items, t
         <FaqList items={items} />
       </div>
     </Section>
+  )
+}
+
+/** The deep-blue panel from the homepage hero: holds one visual or one message per page. */
+export function Stage({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("hero-stage relative isolate overflow-hidden rounded-3xl text-white shadow-xl", className)}>
+      <div aria-hidden className="hero-dots absolute inset-0 -z-10" />
+      {children}
+    </div>
   )
 }
 
@@ -213,34 +227,37 @@ export interface FlowStep {
   visual?: ReactNode
 }
 
-/** Numbered marker for step cards (one style; the old rainbow tiles are gone). */
-export function stepTileClass(i: number) {
-  return cn(
-    "num inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold",
-    i === 0 ? "bg-primary text-primary-foreground" : "border-2 border-border-strong bg-card text-foreground",
-  )
+/** Step stages deepen from pale to brand blue, first to last (same as the homepage steps). */
+function stageClass(i: number, n: number) {
+  if (i === n - 1) return "hero-stage"
+  return ["bg-accent", "bg-[linear-gradient(200deg,#dbe5fd,#b9cdfb)]", "bg-[linear-gradient(200deg,#c3d4fb,#8fb0f8)]"][Math.min(i, 2)]
 }
 
-/** Numbered step cards: paper cards, a number marker, optional mini UI. */
+/** Numbered step cards: a shaded stage (mini UI or icon), then the number, title and one line. */
 export function StepFlow({ steps, className }: { steps: FlowStep[]; tone?: "light" | "dark"; className?: string }) {
   const cols = steps.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : steps.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2"
   return (
-    <ol className={cn("grid gap-5", cols, className)}>
+    <ol className={cn("grid gap-3 sm:gap-5", cols, className)}>
       {steps.map((s, i) => (
-        <li key={i} className="flex flex-col rounded-xl border bg-card p-5 shadow-card sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <span aria-hidden className={stepTileClass(i)}>
+        <li key={i} className="flex flex-col overflow-hidden rounded-3xl border bg-card shadow-card">
+          {s.visual || s.icon ? (
+            <div aria-hidden className={cn("flex items-center justify-center px-5", "max-sm:hidden", s.visual ? "h-48" : "h-28", stageClass(i, steps.length))}>
+              {s.visual ? (
+                <div className="w-full max-w-[15rem]">{s.visual}</div>
+              ) : (
+                <span className="grid size-14 place-items-center rounded-2xl bg-card text-primary shadow-lg [&_svg]:size-7">{s.icon}</span>
+              )}
+            </div>
+          ) : null}
+          <div className="flex flex-1 items-start gap-3.5 p-5 sm:p-6">
+            <span aria-hidden className="num grid size-9 shrink-0 place-items-center rounded-full bg-primary font-bold text-primary-foreground">
               {i + 1}
             </span>
-            {s.icon ? (
-              <span aria-hidden className="inline-flex text-primary">
-                {s.icon}
-              </span>
-            ) : null}
+            <div className="min-w-0">
+              {s.title ? <h3 className="pt-0.5 font-display text-lg font-bold leading-8 text-foreground">{s.title}</h3> : null}
+              <p className={cn("text-body text-muted-foreground", s.title && "mt-1")}>{s.body}</p>
+            </div>
           </div>
-          {s.title ? <h3 className="mt-4 font-semibold text-foreground">{s.title}</h3> : null}
-          <p className={cn("text-body text-muted-foreground", s.title ? "mt-1.5" : "mt-4")}>{s.body}</p>
-          {s.visual ? <div className="mt-5 flex-1">{s.visual}</div> : null}
         </li>
       ))}
     </ol>
@@ -259,12 +276,14 @@ export interface Benefit {
 export function BenefitGrid({ items, cols = 2, className }: { items: Benefit[]; cols?: 2 | 3 | 4; className?: string }) {
   const colCls = cols === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : cols === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"
   return (
-    <ul className={cn("grid gap-5", colCls, className)}>
+    <ul className={cn("grid gap-3 sm:gap-5", colCls, className)}>
       {items.map((b, i) => (
-        <li key={i} className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
-          {b.icon ? <IconTile>{b.icon}</IconTile> : null}
-          {b.title ? <h3 className={cn("font-semibold text-foreground", b.icon && "mt-4")}>{b.title}</h3> : null}
-          <p className={cn("text-body text-muted-foreground", (b.title || b.icon) && "mt-1.5")}>{b.body}</p>
+        <li key={i} className="flex items-center gap-4 rounded-3xl border bg-card p-5 shadow-card sm:block sm:p-6">
+          {b.icon ? <IconTile size="lg">{b.icon}</IconTile> : null}
+          <div className="min-w-0">
+            {b.title ? <h3 className={cn("font-display text-lg font-bold text-foreground", b.icon && "sm:mt-5")}>{b.title}</h3> : null}
+            <p className={cn("text-body text-muted-foreground", b.title && "mt-1")}>{b.body}</p>
+          </div>
         </li>
       ))}
     </ul>
@@ -274,10 +293,10 @@ export function BenefitGrid({ items, cols = 2, className }: { items: Benefit[]; 
 /** Closing band — the page's one navy surface (`surface-ink`) with a white guilloche rosette. */
 export function CtaBand({ id, title, lead, children }: { id: string; title: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return (
-    <section id="final" aria-labelledby={id} className="surface-ink relative isolate overflow-hidden">
+    <section id="final" aria-labelledby={id} className="surface-ink final-stage relative isolate overflow-hidden">
       <Guilloche variant="rosette" className="absolute start-1/2 top-1/2 -z-10 size-[44rem] -translate-y-1/2 translate-x-1/2 text-white/[0.07]" />
       <div className="container-page py-20 text-center md:py-28">
-        <h2 id={id} className="mx-auto max-w-[40rem] font-display text-h1 font-bold text-white">
+        <h2 id={id} className="mx-auto max-w-[44rem] font-display text-h1 font-bold text-white md:text-display">
           {title}
         </h2>
         {lead ? <p className="mx-auto mt-4 max-w-[36rem] text-lead text-ink-muted">{lead}</p> : null}
@@ -336,7 +355,7 @@ function tocOf(children: ReactNode): { id: string; title: string }[] {
  * sibling policies), then a 44rem reading column; from 1024px a sticky table of
  * contents on the start side. No motion.
  */
-export function LegalPage({ title, updated, children, eyebrow = "قانوني", lead }: { title: string; updated: string; children: ReactNode; eyebrow?: string; lead?: ReactNode }) {
+export function LegalPage({ title, updated, children, eyebrow = "قانوني", lead, summary }: { title: string; updated: string; children: ReactNode; eyebrow?: string; lead?: ReactNode; /** The policy in a few plain lines, before the full text. */ summary?: ReactNode[] }) {
   const toc = tocOf(children)
   return (
     <PublicShell>
@@ -373,7 +392,24 @@ export function LegalPage({ title, updated, children, eyebrow = "قانوني", 
               </div>
             </nav>
           ) : null}
-          <div className="max-w-[44rem] space-y-10 text-body text-foreground">{children}</div>
+          <div className="max-w-[44rem] space-y-10 text-body text-foreground">
+            {summary?.length ? (
+              <section aria-label="الخلاصة" className="rounded-3xl bg-accent p-6 sm:p-7">
+                <h2 className="font-display text-h3 font-bold text-foreground">الخلاصة في سطور</h2>
+                <ul className="mt-4 space-y-3">
+                  {summary.map((t, i) => (
+                    <li key={i} className="flex items-start gap-3 font-medium">
+                      <span aria-hidden className="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="size-3" strokeWidth={3.5} />
+                      </span>
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {children}
+          </div>
         </div>
       </Container>
     </PublicShell>

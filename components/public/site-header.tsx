@@ -22,6 +22,8 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
  */
 export function SiteHeader() {
   const pathname = usePathname()
+  // /for-individuals starts with an account, so the plan button would compete with it.
+  const showCta = pathname !== "/for-individuals"
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -73,15 +75,19 @@ export function SiteHeader() {
           <Link href="/auth/signin" className={buttonVariants({ variant: "ghost", size: "lg" })}>
             {HOME.nav.signin}
           </Link>
-          <Link href={HOME.nav.ctaHref} data-cta="header" className={buttonVariants({ size: "lg" })}>
-            {HOME.nav.cta}
-          </Link>
+          {showCta ? (
+            <Link href={HOME.nav.ctaHref} data-cta="header" className={buttonVariants({ size: "lg" })}>
+              {HOME.nav.cta}
+            </Link>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-1 md:hidden">
-          <Link href={HOME.nav.ctaHref} data-cta="header-mobile" className={cn(buttonVariants({ size: "default" }), "px-3.5 text-sm")}>
-            {HOME.nav.cta}
-          </Link>
+          {showCta ? (
+            <Link href={HOME.nav.ctaHref} data-cta="header-mobile" className={cn(buttonVariants({ size: "default" }), "px-3.5 text-sm")}>
+              {HOME.nav.cta}
+            </Link>
+          ) : null}
           <button
             type="button"
             className={cn("inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted", focusRing)}

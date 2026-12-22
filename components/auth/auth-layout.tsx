@@ -35,13 +35,27 @@ export function AuthLayout({ children, trust = true, trial = false, callbackUrl 
       </header>
 
       <main id="main" className="flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
-        <div className="mx-auto grid w-full max-w-[64rem] grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="mx-auto grid w-full max-w-[64rem] grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,1fr)_27rem]">
           <div className="mx-auto w-full min-w-0 max-w-[30rem]">
             {children}
-            {trust ? <TrustStrip trial={trial} /> : null}
+            {trust ? <TrustStrip trial={trial} className="lg:hidden" /> : null}
           </div>
           <aside className="hidden lg:sticky lg:top-10 lg:block" aria-label={AUTH.panel.title}>
-            <SavedPlanPanel callbackUrl={callbackUrl} />
+            {/* The homepage's blue stage: what is saved for you, then the three facts. */}
+            <div className="hero-stage relative isolate overflow-hidden rounded-3xl p-7 shadow-xl">
+              <div aria-hidden className="hero-dots absolute inset-0 -z-10" />
+              <SavedPlanPanel callbackUrl={callbackUrl} />
+              {trust ? (
+                <ul className="mt-7 space-y-4">
+                  {trustPoints(trial).map((t) => (
+                    <li key={t.text} className="flex items-center gap-3 text-sm font-semibold text-white">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15 [&>svg]:size-5">{t.icon}</span>
+                      {t.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           </aside>
         </div>
       </main>
@@ -57,9 +71,9 @@ export function AuthLayout({ children, trust = true, trial = false, callbackUrl 
 }
 
 /** Key-facts strip (bank «key facts» box): one bordered strip, hairlines between facts. */
-function TrustStrip({ trial }: { trial: boolean }) {
+function TrustStrip({ trial, className }: { trial: boolean; className?: string }) {
   return (
-    <ul aria-label="ليه جوميكسو" className="mt-6 divide-y rounded-xl border bg-card">
+    <ul aria-label="ليه جوميكسو" className={cn("mt-6 divide-y rounded-2xl border bg-card", className)}>
       {trustPoints(trial).map((t) => (
         <li key={t.text} className="flex items-center gap-3 px-4 py-3 text-sm text-foreground">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-primary [&>svg]:size-4">{t.icon}</span>
@@ -72,7 +86,7 @@ function TrustStrip({ trial }: { trial: boolean }) {
 
 /** The card that holds an auth form. */
 export function AuthCard({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("rounded-xl border bg-card p-5 text-card-foreground shadow-card sm:p-7", className)}>{children}</div>
+  return <div className={cn("rounded-3xl border bg-card p-5 text-card-foreground shadow-card sm:p-8", className)}>{children}</div>
 }
 
 /** Heading at the top of each auth card (start-aligned, like a bank form). */

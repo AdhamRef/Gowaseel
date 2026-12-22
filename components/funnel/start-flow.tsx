@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FIELD_ERROR, areaClass, fieldClass } from "@/components/ui/field"
 import { ActionBar } from "@/components/kit/action-bar"
-import { Guilloche } from "@/components/brand/guilloche"
 import { FunnelShell } from "./funnel-shell"
 import { FounderLink } from "./founder-link"
 import { track } from "@/lib/client/track"
@@ -201,17 +200,17 @@ function PlanCard({ rows }: { rows: { label: string; value: string }[] }) {
   const filled = rows.filter((r) => r.value.trim()).length
   return (
     <aside aria-label={S.title} className="sticky top-6 space-y-4">
-      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
-        <header className="relative isolate overflow-hidden border-b bg-canvas px-5 py-4">
-          <Guilloche variant="wave" className="absolute inset-0 -z-10 size-full text-primary/[0.09]" />
+      <section className="overflow-hidden rounded-3xl border bg-card shadow-card">
+        <header className="hero-stage relative isolate overflow-hidden px-5 py-5 text-white">
+          <div aria-hidden className="hero-dots absolute inset-0 -z-10" />
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-display text-base font-bold text-foreground">
-                {S.title} <span className="font-sans text-meta font-medium text-muted-foreground">· {S.draft}</span>
+              <h2 className="font-display text-lg font-bold">
+                {S.title} <span className="font-sans text-meta font-medium text-white/85">· {S.draft}</span>
               </h2>
-              <p className="mt-0.5 text-meta text-muted-foreground">{S.fills}</p>
+              <p className="mt-0.5 text-meta text-white/85">{S.fills}</p>
             </div>
-            <bdi dir="ltr" className="num shrink-0 pt-0.5 text-xs font-semibold text-subtle-foreground">
+            <bdi dir="ltr" className="num shrink-0 rounded-full bg-white/15 px-2.5 text-xs font-bold leading-7">
               {filled}/{rows.length}
             </bdi>
           </div>
@@ -229,7 +228,7 @@ function PlanCard({ rows }: { rows: { label: string; value: string }[] }) {
           ))}
         </footer>
       </section>
-      <section className="rounded-xl border bg-card p-5">
+      <section className="rounded-3xl border bg-card p-5">
         <h3 className="text-sm font-semibold text-foreground">{S.nextTitle}</h3>
         <ul className="mt-3 space-y-2.5">
           {S.next.map((t) => (
@@ -306,10 +305,12 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
   if (!d) {
     return (
       <FunnelShell>
-        <div className="grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]" role="status" aria-busy="true" aria-label="جاري التحميل">
-          <div className="space-y-4">
-            <Skeleton delayed className="h-9 w-56 rounded-full" />
-            <Skeleton delayed className="h-10 w-3/4" />
+        <div className="grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10" aria-busy="true">
+          <div>
+            {/* The question itself is in the HTML; only the fields wait for the saved draft. */}
+            <StepPills step={0} onGo={() => {}} />
+            <h1 className="mt-6 font-display text-h1 font-bold text-foreground">{F.audience.title}</h1>
+            <p className="mb-5 mt-2 max-w-[34rem] text-body text-muted-foreground">{F.audience.lead}</p>
             <Skeleton delayed className="h-96 w-full rounded-xl" />
           </div>
           <Skeleton delayed className="hidden h-80 rounded-xl lg:block" />

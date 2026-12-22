@@ -13,8 +13,8 @@ export function BusinessIdentity({ className, compact = false }: { className?: s
   const rows: { icon: ReactNode; label: string; value: ReactNode }[] = []
   if (BUSINESS.ownerName) rows.push({ icon: <User />, label: "صاحب النشاط", value: `${BUSINESS.ownerName}${BUSINESS.ownerNameEn ? ` (${BUSINESS.ownerNameEn})` : ""} — ${BUSINESS.legalForm}` })
   if (BUSINESS.email) rows.push({ icon: <Mail />, label: "الإيميل", value: <a href={`mailto:${BUSINESS.email}`} className={link}><bdi dir="ltr">{BUSINESS.email}</bdi></a> })
-  if (BUSINESS.phone) rows.push({ icon: <Phone />, label: "التليفون", value: <a href={`tel:+${digitsOnly(BUSINESS.phone)}`} className={link}><bdi dir="ltr" className="num">{BUSINESS.phone}</bdi></a> })
-  if (BUSINESS.whatsapp) rows.push({ icon: <MessageCircle />, label: "واتساب", value: <a href={`https://wa.me/${digitsOnly(BUSINESS.whatsapp)}`} target="_blank" rel="noopener noreferrer" className={link}><bdi dir="ltr" className="num">{BUSINESS.whatsapp}</bdi></a> })
+  if (BUSINESS.phone) rows.push({ icon: <Phone />, label: "التليفون", value: <a href={`tel:+${digitsOnly(BUSINESS.phone)}`} className={link}><bdi dir="ltr" className="num whitespace-nowrap">{BUSINESS.phone}</bdi></a> })
+  if (BUSINESS.whatsapp) rows.push({ icon: <MessageCircle />, label: "واتساب", value: <a href={`https://wa.me/${digitsOnly(BUSINESS.whatsapp)}`} target="_blank" rel="noopener noreferrer" className={link}><bdi dir="ltr" className="num whitespace-nowrap">{BUSINESS.whatsapp}</bdi></a> })
   if (BUSINESS.address) rows.push({ icon: <MapPin />, label: "العنوان", value: BUSINESS.address })
   if (!compact && BUSINESS.hours) rows.push({ icon: <Clock />, label: "مواعيد الدعم", value: BUSINESS.hours })
   if (!compact && BUSINESS.website) rows.push({ icon: <Globe />, label: "الموقع", value: <span dir="ltr">{BUSINESS.website}</span> })
@@ -27,7 +27,7 @@ export function BusinessIdentity({ className, compact = false }: { className?: s
           <span className="mt-0.5 text-muted-foreground [&_svg]:size-4" aria-hidden>
             {r.icon}
           </span>
-          <dt className="w-28 shrink-0 text-muted-foreground">{r.label}</dt>
+          <dt className="w-24 shrink-0 sm:w-28 text-muted-foreground">{r.label}</dt>
           <dd className="min-w-0 font-medium text-foreground">{r.value}</dd>
         </div>
       ))}

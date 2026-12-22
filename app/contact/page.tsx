@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { Clock, CreditCard, LifeBuoy, MessageCircle, ShieldCheck } from "lucide-react"
-import { PublicShell, Container, Eyebrow, HeroBackdrop, stepTileClass, textLink } from "@/components/public/sections"
-import { IconTile } from "@/components/public/landing/ui"
+import { Clock, CreditCard, LifeBuoy, MessageCircle, Send, ShieldCheck, UserCheck } from "lucide-react"
+import { PublicShell, Container, HeroBackdrop, Section, SectionHeading, Stage, StepFlow, textLink } from "@/components/public/sections"
 import { buttonVariants } from "@/components/ui/button"
 import { BUSINESS, digitsOnly } from "@/content/business"
 import { FOUNDER } from "@/content/social-proof"
@@ -12,11 +11,11 @@ import { ContactForm } from "./contact-form"
 import { BusinessIdentity } from "@/components/public/business-identity"
 
 const OPT_OUT_STEPS = [
-  "اختار موضوع «طلب إزالة بيانات نشاط تجاري (Opt-out)» واكتب تفاصيل النشاط.",
-  "بنراجع الطلب، وممكن نتواصل معاك للتأكد إنك صاحب النشاط أو مفوّض عنه.",
-  "بعد التأكيد، النشاط بيتضاف لقائمة الحظر علشان مايظهرش في نتائج بحث جديدة، وبنشيل بياناته من التخزين في حدود القانون.",
-  "النسخ اللي اتصدّرت قبل كده عند مستخدمين مش تحت تحكمنا المباشر، بس سياستنا بتلزمهم يحترموا طلبات عدم التواصل.",
+  { title: "ابعت الطلب", body: "اختار موضوع «طلب إزالة بيانات نشاط تجاري (Opt-out)» واكتب تفاصيل النشاط.", icon: <Send /> },
+  { title: "بنتأكد منك", body: "بنراجع الطلب، وممكن نتواصل معاك للتأكد إنك صاحب النشاط أو مفوّض عنه.", icon: <UserCheck /> },
+  { title: "بنشيل البيانات", body: "النشاط بيتضاف لقائمة الحظر علشان مايظهرش في نتائج بحث جديدة، وبنشيل بياناته من التخزين في حدود القانون.", icon: <ShieldCheck /> },
 ]
+const OPT_OUT_NOTE = "النسخ اللي اتصدّرت قبل كده عند مستخدمين مش تحت تحكمنا المباشر، بس سياستنا بتلزمهم يحترموا طلبات عدم التواصل."
 
 const REASONS: { icon: ReactNode; title: string; body: string }[] = [
   { icon: <LifeBuoy />, title: "دعم فني", body: "مشكلة في حسابك أو في حملة أو تصدير." },
@@ -42,84 +41,74 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
 
   return (
     <PublicShell>
-      <div className="relative isolate overflow-hidden border-b bg-canvas">
+      <div className="relative isolate overflow-hidden bg-canvas">
         <HeroBackdrop />
-        <Container className="grid gap-10 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
-          <div>
-            <Eyebrow>تواصل</Eyebrow>
-            <h1 className="mt-3 font-display text-display font-bold text-foreground">تواصل معانا</h1>
-            <p className="mt-5 max-w-[36rem] text-lead text-muted-foreground">
-              عندك سؤال قبل ما تبدأ، مشكلة في حسابك أو في تحويل، أو عايز تشيل بيانات نشاطك؟ أسرع طريقة واتساب، أو ابعت الفورم ونرد عليك على
-              الإيميل.
-            </p>
-
-            {wa ? (
-              <div className="mt-8 flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card sm:flex-row sm:items-center">
-                {FOUNDER.enabled && FOUNDER.photo ? (
-                  <img src={FOUNDER.photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-full object-cover ring-4 ring-accent" />
-                ) : null}
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-foreground">{BUSINESS.ownerName ? `${BUSINESS.ownerName} بيرد بنفسه` : "واتساب"}</p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-meta text-muted-foreground">
-                    <Clock className="size-4 shrink-0" aria-hidden /> {BUSINESS.hours}
-                  </p>
-                </div>
-                <a href={wa} target="_blank" rel="noopener noreferrer" data-cta="contact-whatsapp" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "shrink-0")}>
-                  <MessageCircle className="size-5" aria-hidden /> كلّمنا واتساب
-                </a>
-              </div>
-            ) : null}
-
-            <ul className="mt-8 space-y-4">
-              {REASONS.map((r) => (
-                <li key={r.title} className="flex items-start gap-3">
-                  <IconTile>{r.icon}</IconTile>
-                  <div>
-                    <p className="font-semibold text-foreground">{r.title}</p>
-                    <p className="text-meta text-muted-foreground">{r.body}</p>
+        <Container className="py-12 md:py-16">
+          <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
+            <Stage className="p-6 sm:p-10 lg:h-full">
+              <h1 className="font-display text-display font-bold text-white">عندك سؤال؟ اسأل.</h1>
+              <p className="mt-4 max-w-[30rem] text-lead text-white/85">{wa ? "واتساب أسرع طريقة. ولو تحب تكتب، ابعت الفورم والرد هيوصلك على الإيميل." : "ابعت الفورم والرد هيوصلك على الإيميل."}</p>
+              {wa ? (
+                <div className="mt-8 rounded-2xl bg-card p-5 text-foreground shadow-xl sm:p-6">
+                  <div className="flex items-center gap-4">
+                    {FOUNDER.enabled && FOUNDER.photo ? <img src={FOUNDER.photo} alt="" width={72} height={72} className="size-[4.5rem] shrink-0 rounded-full object-cover ring-4 ring-accent" /> : null}
+                    <div className="min-w-0">
+                      <p className="font-display text-lg font-bold">{BUSINESS.ownerName ? `${BUSINESS.ownerName} بيرد بنفسه` : "واتساب"}</p>
+                      <p className="mt-0.5 flex items-start gap-1.5 text-meta text-muted-foreground">
+                        <Clock className="mt-0.5 size-4 shrink-0" aria-hidden /> {BUSINESS.hours}
+                      </p>
+                    </div>
                   </div>
-                </li>
-              ))}
-            </ul>
-            <BusinessIdentity className="mt-8" />
+                  <a href={wa} target="_blank" rel="noopener noreferrer" data-cta="contact-whatsapp" className={cn(buttonVariants({ size: "xl", block: true }), "mt-5")}>
+                    <MessageCircle className="size-5" aria-hidden /> كلّمنا واتساب
+                  </a>
+                </div>
+              ) : null}
+              <ul className="mt-8 space-y-4">
+                {REASONS.map((r) => (
+                  <li key={r.title} className="flex items-start gap-3.5">
+                    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15 text-white [&_svg]:size-5">
+                      {r.icon}
+                    </span>
+                    <div>
+                      <p className="font-semibold text-white">{r.title}</p>
+                      <p className="text-meta text-white/85">{r.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Stage>
+            <div className="grid gap-5">
+              <ContactForm initialTopic={topic} />
+              <BusinessIdentity className="rounded-3xl p-6" />
+            </div>
           </div>
-          <ContactForm initialTopic={topic} />
         </Container>
       </div>
 
-      <section aria-labelledby="optout-title" className="bg-background py-16 md:py-24">
-        <Container>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
-            <div>
-              <Eyebrow>إزالة البيانات</Eyebrow>
-              <h2 id="optout-title" className="mt-3 font-display text-h1 font-bold text-foreground">
-                طلبات إزالة بيانات الأنشطة التجارية
-              </h2>
-              <p className="mt-4 text-body text-muted-foreground">
-                اعرف أكتر في{" "}
-                <Link href="/privacy" className={textLink}>
-                  سياسة الخصوصية
-                </Link>{" "}
-                و
-                <Link href="/acceptable-use" className={textLink}>
-                  سياسة الاستخدام المقبول
-                </Link>
-                .
-              </p>
-            </div>
-            <ol className="grid gap-4 sm:grid-cols-2">
-              {OPT_OUT_STEPS.map((t, i) => (
-                <li key={i} className="rounded-xl border bg-card p-5 shadow-card">
-                  <span aria-hidden className={stepTileClass(i)}>
-                    {i + 1}
-                  </span>
-                  <p className="mt-3 text-body text-muted-foreground">{t}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </Container>
-      </section>
+      <Section labelledBy="optout-title">
+        <SectionHeading
+          id="optout-title"
+          eyebrow="إزالة البيانات"
+          title="عايز تشيل بيانات نشاطك؟"
+          lead={
+            <>
+              اعرف أكتر في{" "}
+              <Link href="/privacy" className={textLink}>
+                سياسة الخصوصية
+              </Link>{" "}
+              و
+              <Link href="/acceptable-use" className={textLink}>
+                سياسة الاستخدام المقبول
+              </Link>
+              .
+            </>
+          }
+          center
+        />
+        <StepFlow steps={OPT_OUT_STEPS} />
+        <p className="mx-auto mt-6 max-w-[44rem] text-center text-meta text-muted-foreground">{OPT_OUT_NOTE}</p>
+      </Section>
     </PublicShell>
   )
 }

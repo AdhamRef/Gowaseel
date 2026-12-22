@@ -12,7 +12,7 @@ const V = HOME.value
 const F = HOME.hero.figure
 
 /** One client, opened: the thing the buyer pays for, big enough to read at a glance. */
-function OpenClient() {
+export function OpenClient() {
   const s = V.record.sample
   return (
     <div className="scene-rise mx-auto w-full max-w-[24rem] rounded-2xl bg-card p-5 text-card-foreground shadow-xl sm:p-6">

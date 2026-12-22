@@ -4,7 +4,7 @@ import { FAQ, HOME, type FaqItem } from "@/content/copy"
 import { PayMarks } from "@/components/brand/pay-marks"
 import { BUSINESS, digitsOnly } from "@/content/business"
 import { cn } from "@/components/public/cn"
-import { FaqAccordion } from "./faq-accordion"
+import { FaqList } from "@/components/public/landing/faq-list"
 import { SECONDARY_CTA } from "./ui"
 
 /**
@@ -36,7 +36,7 @@ export function FaqSection({ items = FAQ, title = HOME.faqHeadline }: { items?: 
           </div>
         </div>
         <div className="lg:col-span-7">
-          <FaqAccordion items={items.map((f) => ({ q: f.q, a: f.a }))} />
+          <FaqList items={items.map((f) => ({ id: f.id, q: f.q, a: f.a }))} initial={5} placement="pricing" />
         </div>
       </div>
     </section>

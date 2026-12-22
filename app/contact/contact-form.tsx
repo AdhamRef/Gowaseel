@@ -57,7 +57,7 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
 
   if (status === "sent") {
     return (
-      <div role="status" className="self-start rounded-xl border bg-card p-6 text-foreground shadow-card sm:p-8">
+      <div role="status" className="self-start rounded-3xl border bg-card p-6 text-foreground shadow-card sm:p-8">
         <span aria-hidden className="flex size-10 items-center justify-center rounded-lg bg-success-soft text-success">
           <CheckCircle2 className="size-5" />
         </span>
@@ -87,12 +87,12 @@ export function ContactForm({ initialTopic }: { initialTopic?: string }) {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="self-start overflow-hidden rounded-xl border bg-card shadow-raised"
+      className="self-start overflow-hidden rounded-3xl border bg-card shadow-raised"
       aria-labelledby="contact-form-title"
       aria-describedby={error ? "contact-error" : undefined}
     >
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
-        <h2 id="contact-form-title" className="text-base font-semibold text-foreground">
+        <h2 id="contact-form-title" className="font-display text-h3 font-bold text-foreground">
           ابعتلنا رسالة
         </h2>
         <span className="text-xs text-muted-foreground">كل الحقول مطلوبة</span>

@@ -28,7 +28,16 @@ export default function RefundPolicyPage() {
   const ex = example()
   const replacementPlans = PLANS.filter((p) => p.replacementGuarantee).map((p) => p.name)
   return (
-    <LegalPage title="سياسة الاسترجاع والإلغاء" updated="ديسمبر 2026">
+    <LegalPage
+      title="سياسة الاسترجاع والإلغاء"
+      updated="ديسمبر 2026"
+      summary={[
+        `خلال ${days} يوم من تفعيل الباقة، تقدر تسترد تمن الرصيد اللي ما استخدمتوش.`,
+        "المكرر واللي من غير بيانات تواصل مش بيتحسبوا من رصيدك.",
+        "العميل اللي وصلك ببيانات تواصله مش بيترد تمنه.",
+        `ابعت طلبك برقم الطلب، وبنرد خلال ${review} أيام عمل. ولو اتوافق عليه، الفلوس بترجع لنفس وسيلة الدفع خلال ${REFUND_TERMS.payoutBusinessDays}.`,
+      ]}
+    >
       <LegalSection id="what" title="1. إنت بتشتري إيه؟">
         <p>
           {BUSINESS.tradeName} خدمة رقمية. الباقات بتضيف <strong>رصيد عملاء مدفوع مقدمًا</strong> لحسابك (ومعاه تحليلات بالذكاء الاصطناعي حسب

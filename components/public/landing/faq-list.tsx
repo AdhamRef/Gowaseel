@@ -20,7 +20,7 @@ export interface FaqListItem {
  * «+» that turns to «×». Records which purchase question was opened
  * (`faq_opened`, id only, once per question). Never animated in.
  */
-export function FaqList({ items, topics, initial }: { items: FaqListItem[]; topics?: Record<string, string>; /** Show this many first, the rest behind one button. */ initial?: number }) {
+export function FaqList({ items, topics, initial, placement = "home" }: { items: FaqListItem[]; topics?: Record<string, string>; /** Show this many first, the rest behind one button. */ initial?: number; placement?: string }) {
   const [topic, setTopic] = useState<string>("all")
   const present = topics ? Object.keys(topics).filter((k) => k === "all" || items.some((i) => i.topic === k)) : []
   const [all, setAll] = useState(false)
@@ -52,9 +52,9 @@ export function FaqList({ items, topics, initial }: { items: FaqListItem[]; topi
         collapsible
         defaultValue={initial ? items[0]?.id : undefined}
         onValueChange={(id) => {
-          if (id) track("faq_opened", { label: id, placement: "home" }, { once: `faq_opened:${id}` })
+          if (id) track("faq_opened", { label: id, placement }, { once: `faq_opened:${id}` })
         }}
-        className="divide-y overflow-hidden rounded-xl border bg-card shadow-card"
+        className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card"
       >
         {shown.map((f) => (
           <AccordionPrimitive.Item key={f.id} value={f.id}>
