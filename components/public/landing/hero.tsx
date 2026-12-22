@@ -17,6 +17,7 @@ let cached: PickerOptions | null = null
 export function pickerOptions(): PickerOptions {
   if (cached) return cached
   const groups = CATEGORY_GROUPS.map((g) => ({
+    key: g.key,
     label: g.ar,
     options: CATEGORIES.filter((c) => c.group === g.key && !c.parent).map((c) => ({ key: c.key, ar: c.ar, one: c.providerTerms.ar, kw: [c.en, ...c.synonyms] })),
   })).filter((g) => g.options.length)
@@ -35,12 +36,10 @@ function quickPickOptions(keys: readonly string[] | undefined) {
 }
 
 /**
- * Hero — Direction B signature «Live statement card» (design-system-b §1.3).
- * Start column: the arm's two-line headline (second line in the action blue,
- * never gradient), one sentence, the brief bar with the ONE primary action,
- * three true reasons and the founder chip. End column: a white «كشف عملاء» card
- * on a fading guilloche rosette that re-titles itself with the visitor's pick.
- * H1, sub and CTA have no entrance animation (LCP).
+ * Hero. Start column: the two-line headline (second line in the action blue),
+ * one sentence, the brief bar with the ONE primary action and one reassurance
+ * line. End column: the showpiece (hero-figure.tsx), the visitor's list built in
+ * three scenes on a deep-blue stage. H1, sub and CTA have no entrance animation (LCP).
  */
 export function Hero({
   lead,
@@ -51,6 +50,7 @@ export function Hero({
   trial,
   quickPicks,
   eyebrow,
+  canExport = false,
 }: {
   lead: string
   /** Second line of the headline (action blue). */
@@ -63,6 +63,8 @@ export function Hero({
   /** Industry pages: client types this seller usually targets. */
   quickPicks?: readonly string[]
   eyebrow?: ReactNode
+  /** Show the Excel button in the figure (only while export is really available). */
+  canExport?: boolean
 }) {
   // Long headlines (arm C, industry pages) step down one size so they stay at 3 lines.
   const long = lead.length + (accent?.length ?? 0) > 52
@@ -74,7 +76,7 @@ export function Hero({
   const intro = (
     <>
       {eyebrow ? <p className="mb-4 text-meta font-semibold text-primary">{eyebrow}</p> : null}
-      <h1 id="hero-title" className={cn("font-display font-bold text-foreground", long ? "text-h1 lg:text-[2.75rem]" : "text-display lg:text-[3.25rem]")}>
+      <h1 id="hero-title" className={cn("font-display font-bold text-foreground", long ? "text-h1 lg:text-[2.75rem]" : "text-display lg:text-[3.125rem]")}>
         <span className="block">{lead}</span>
         {accent ? <span className="block text-primary">{accent}</span> : null}
       </h1>
@@ -83,7 +85,7 @@ export function Hero({
   )
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[linear-gradient(to_bottom,var(--canvas),var(--background))]">
-      <HeroInteractive intro={intro} options={pickerOptions()} quickPicks={quickPickOptions(quickPicks)} ctaLabel={ctaLabel} ctaHref={ctaHref} trial={trial} founder={founder} />
+      <HeroInteractive intro={intro} options={pickerOptions()} quickPicks={quickPickOptions(quickPicks)} ctaLabel={ctaLabel} ctaHref={ctaHref} trial={trial} founder={founder} canExport={canExport} />
     </section>
   )
 }

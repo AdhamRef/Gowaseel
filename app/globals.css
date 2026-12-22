@@ -509,3 +509,52 @@ html[data-sticky-cta] [data-cta="header-mobile"] {
 html:has(#final) [data-cta="footer"] {
   display: none;
 }
+
+/* ---- Hero showpiece (components/public/landing/hero-figure.tsx) ---- */
+.hero-stage {
+  background:
+    radial-gradient(60% 55% at 12% 0%, color-mix(in srgb, var(--teal) 75%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 95% 8%, #3f74f5, transparent 65%),
+    radial-gradient(90% 70% at 50% 110%, var(--ink), transparent 75%),
+    var(--primary);
+}
+.hero-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.28) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(80% 70% at 50% 100%, #000, transparent);
+}
+.hero-tilt { transform-origin: 50% 0; }
+@media (min-width: 1024px) {
+  .hero-tilt { transform: rotateX(5deg) rotateY(9deg) rotateZ(-1deg); transition: transform 0.9s var(--ease-out); }
+  .hero-stage[data-scene="1"] .hero-tilt { transform: rotateX(2deg) rotateY(4deg); }
+  .hero-stage[data-scene="2"] .hero-tilt { transform: rotateX(5deg) rotateY(-8deg) rotateZ(1deg) scale(0.97); }
+}
+.hero-skel { background: var(--secondary); }
+.hero-fill { width: 100%; }
+.hero-dup { max-height: 0; }
+@keyframes hero-pop { from { opacity: 0; transform: translateY(28px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes hero-row { from { opacity: 0; transform: translateY(10px); background-color: var(--accent); } }
+@keyframes hero-in { from { opacity: 0; } }
+@keyframes hero-out { 0%, 90% { opacity: 1; } }
+@keyframes hero-tick { from { transform: scale(0); } to { transform: none; } }
+@keyframes hero-fill { from { width: 6%; } to { width: 100%; } }
+@keyframes hero-skel { 50% { opacity: 0.45; } }
+@keyframes hero-timer { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes hero-dup {
+  0% { max-height: 0; opacity: 0; }
+  12%, 70% { max-height: 4rem; opacity: 1; }
+  100% { max-height: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pop { animation: hero-pop 0.55s var(--ease-out) 0.25s both; }
+  .hero-row { animation: hero-row var(--dur-5) var(--ease-out) calc(0.2s + var(--row-i) * 90ms) backwards; }
+  .hero-in { animation: hero-in 0.2s linear 1.6s backwards; }
+  .hero-out { animation: hero-out 1.6s linear; }
+  .hero-late { animation-delay: 2.3s; }
+  .hero-pick { animation: hero-pop 0.45s var(--ease-out) calc(0.6s + var(--row-i) * 0.55s) both; }
+  .hero-tick { animation: hero-tick 0.35s var(--ease-out) calc(1s + var(--row-i) * 0.55s) both; }
+  .hero-fill { animation: hero-fill 1.5s var(--ease-in-out) both; }
+  .hero-skel { animation: hero-skel 1.2s ease-in-out infinite; }
+  .hero-dup { animation: hero-dup 1.7s var(--ease-in-out) 0.8s both; }
+  .hero-timer { transform-origin: right; animation: hero-timer var(--ms) linear both; }
+}

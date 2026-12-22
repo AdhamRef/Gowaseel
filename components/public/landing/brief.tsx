@@ -12,7 +12,7 @@ const P = HOME.hero.picker
 
 /** Options for the brief bar, built on the server from the taxonomy (hero.tsx). */
 export interface PickerOptions {
-  groups: { label: string; options: { key: string; ar: string; one: string; kw: string[] }[] }[]
+  groups: { key?: string; label: string; options: { key: string; ar: string; one: string; kw: string[] }[] }[]
   govs: { key: string; ar: string; places: string[]; kw: string[] }[]
 }
 

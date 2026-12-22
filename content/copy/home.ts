@@ -24,8 +24,8 @@ const clients = (n: number) => `${n.toLocaleString("en-US")} ${n >= 3 && n <= 10
 
 /** Hero subheadline: shared by both headline arms. /for pages use their own `heroSub` (industries.ts). */
 export const HERO_SUB = {
-  data: "بتبيع لأصحاب المحلات والشركات الصغيرة؟ حدد بتبيع لمين وفين، وجوميكسو يجمعلك قايمة عملاء ببيانات التواصل المتاحة.",
-  ai: "بتبيع لأصحاب المحلات والشركات الصغيرة؟ حدد بتبيع لمين وفين، وجوميكسو يجمعلك قايمة عملاء ببيانات تواصلهم، ومع كل عميل رسالة أولى تعدّلها وتبعتها.",
+  data: "أيًا كان النشاط اللي بتبيعله، حدد النوع والمنطقة، وجوميكسو يجمعلك قايمة عملاء ببيانات التواصل المتاحة.",
+  ai: "أيًا كان النشاط اللي بتبيعله، حدد النوع والمنطقة، وجوميكسو يجمعلك قايمة عملاء ببيانات تواصلهم، ومع كل عميل رسالة أولى تعدّلها وتبعتها.",
 } as const
 
 /**
@@ -47,6 +47,17 @@ export const HERO_VARIANTS = {
     accent: "خلّيهم يوصلولك في قايمة واحدة.",
     cta: "جهّز قايمة عملائي",
   },
+} as const
+
+/**
+ * Homepage hero (Dec 22 2026, owner's pick: «client list»): says it's a LIST, by type and area.
+ * heroV4 is paused on the homepage while this runs; test it later under a new key.
+ */
+export const HERO_LIST = {
+  headline: "قايمة عملاء لشغلك، بالنوع والمنطقة اللي تختارها.",
+  lead: "قايمة عملاء لشغلك،",
+  accent: "بالنوع والمنطقة اللي تختارها.",
+  cta: "جهّز قايمة عملائي",
 } as const
 
 export type HeroArm = keyof typeof HERO_VARIANTS
@@ -73,8 +84,6 @@ export const HOME = {
     badge: { types: "نوع نشاط", governorates: "محافظة" },
     /** Under the CTA. True to /start: two screens, no signup; the PLAN is free. */
     micro: "خطتك ببلاش · من غير تسجيل ولا دفع",
-    /** Three short reasons right under the CTA (true for every visitor). */
-    checks: ["خطتك ببلاش في شاشتين", "من غير تسجيل ولا دفع", "المكرر مش بيتحسب عليك"],
     /** Founder line under the CTA (only once FOUNDER is enabled with a name). */
     founder: { role: "صاحب جوميكسو", note: "عندك سؤال قبل ما تبدأ؟ كلّمني واتساب، وهرد بنفسي.", cta: "كلّمني واتساب", waText: "أهلًا أدهم، عندي سؤال عن جوميكسو" },
     trial: (n: number) => `معاينة ببلاش لأول ${clients(n)} بعد التسجيل`,
@@ -86,27 +95,34 @@ export const HOME = {
       gov: "المحافظة",
       govAny: "أي محافظة",
       hint: "اختياري، وتقدر تغيّره بعدين",
-      searchType: "دوّر على النشاط… مثلًا: مطاعم، عيادات",
+      searchType: "دوّر على نوع عملائك…",
       searchGov: "دوّر على المحافظة…",
       emptyType: "مفيش نشاط بالاسم ده. تقدر تكتبه في الخطوة الجاية.",
       emptyGov: "مفيش محافظة بالاسم ده.",
       quick: "عملاء بيشتغل معاهم ناس زيك:",
     },
+    /** One reassurance line under the button (true to /start: the PLAN is free, no signup, no payment). */
+    calm: { lead: "هتشوف خطتك ببلاش الأول،", rest: "من غير تسجيل ولا دفع." },
     /**
-     * The live statement beside the copy. Neutral until the visitor picks a type/area,
-     * then it re-titles and every line shows their choice. Illustrative: generic kinds,
-     * masked numbers, one caption «مثال توضيحي — مش بيانات حقيقية».
+     * The showpiece beside the copy (hero-figure.tsx): the visitor's list built in
+     * three scenes. Illustrative: «kind · place» rows, masked numbers, one caption.
      */
-    statement: {
-      label: "مثال توضيحي لكشف عملاء على جوميكسو: كل عميل سطر بنوعه ومنطقته ومصدره وتاريخ جلبه، وببيانات التواصل المتاحة",
-      title: (type: string, area: string) => `كشف عملاء · ${type} · ${area}`,
-      typeDefault: "نوع عملائك",
-      govDefault: "القاهرة",
-      meta: "كل سطر = عميل واحد من رصيدك",
-      source: "بيانات أعمال عامة",
-      date: "اتجاب النهارده",
-      footerCount: "كل عميل بمصدره وتاريخ جلبه",
-      footerFree: "المكرر: مش بيتحسب",
+    figure: {
+      label: "مثال توضيحي: بتختار نوع العملاء والمحافظة، قايمتك بتتجمّع والمكرر بيتشال، وبعدها بتفتح العميل وتكلّمه وتعلّم حالته",
+      /** Until the visitor picks, NO client type or area is named: a named one reads as «not for me» (owner, Dec 22 2026). */
+      neutral: { title: "قايمة عملائك", one: "عميل", type: "أي نوع نشاط", gov: "أي محافظة", area: "منطقتك" },
+      steps: ["بتختار", "بتتجمّع", "بتكلّمهم"],
+      state: ["مستنيين اختيارك", "قايمتك جاهزة", "بتتابع عملاءك"],
+      gathering: "بنجمّع قايمتك…",
+      ask: "بتبيع لمين وفين؟",
+      duplicate: "مكرر",
+      dropped: "المكرر اتشال، ومش بيتحسب عليك",
+      source: "بيانات أعمال عامة، بتاريخ جمعها",
+      call: "اتصل",
+      whatsapp: "واتساب",
+      map: "خريطة",
+      pause: "وقّف العرض",
+      play: "شغّل العرض",
       caption: "مثال توضيحي — مش بيانات حقيقية",
     },
   },
@@ -144,12 +160,12 @@ export const HOME = {
       plan: {
         title: "قولنا بتبيع لمين وفين",
         body: "شاشتين، من غير تسجيل ولا دفع.",
-        mock: { who: "مطاعم", where: "الجيزة", cta: "جهّز خطتي" },
+        mock: { who: "نوع عملائك", where: "محافظتك", cta: "جهّز خطتي" },
       },
       reveal: {
         title: "شوف خطتك، واختار عدد العملاء",
         body: "خطتك ببلاش. لو عجبتك، اختار رصيد عملاء وادفع مرة واحدة.",
-        mock: { title: "خطتك", lines: [{ k: "النوع", v: "مطاعم" }, { k: "المنطقة", v: "الجيزة" }, { k: "الدفع", v: "مرة واحدة" }] },
+        mock: { title: "خطتك", lines: [{ k: "النوع", v: "اللي تختاره" }, { k: "المنطقة", v: "اللي تختارها" }, { k: "الدفع", v: "مرة واحدة" }] },
       },
       deliver: {
         title: "استلم عملاءك وابدأ تكلّمهم",
@@ -162,9 +178,9 @@ export const HOME = {
 
   /** One labelled client line (step 3 of how it works). */
   record: {
-    name: "مطعم · الدقي",
+    name: "عميل من اختيارك",
     srName: "عميل محتمل – مثال توضيحي",
-    area: "الدقي، الجيزة",
+    area: "منطقتك",
     phone: "01012345541",
     status: "جديد",
   },
@@ -179,7 +195,7 @@ export const HOME = {
     record: {
       title: "كل عميل بأرقامه ومكانه ومصدره",
       body: "سطر واحد لكل عميل: نوعه ومنطقته، بيانات التواصل المتاحة، ومصدره وتاريخ جلبه. وإنت بتعلّم حالته وإنت بتكلمه.",
-      sample: { name: "كافيه الن•••• للمشروبات", sub: "كافيهات · مدينة نصر، القاهرة", phone: "010 •••• ••41", source: "بيانات أعمال عامة", date: "اتجاب النهارده" },
+      sample: { name: "اسم العميل", sub: "نوع نشاطه · منطقته", phone: "010 •••• ••41", source: "بيانات أعمال عامة", date: "اتجاب النهارده" },
       notes: [
         { n: 1, title: "نوعه ومنطقته", body: "بندوّر حسب اختيارك، ونوع النشاط زي ما هو مسجّل في المصدر." },
         { n: 2, title: "بيانات التواصل المتاحة", body: "تليفون، موقع، خريطة، حسب المنشور." },

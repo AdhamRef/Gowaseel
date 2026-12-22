@@ -4,7 +4,7 @@
  * Vocabulary: ./glossary (one term per concept). Facts: POLICY.
  */
 export { BRAND, GLOSSARY, POLICY, type Term } from "./glossary"
-export { HOME, HERO_SUB, HERO_VARIANTS, type HeroArm } from "./home"
+export { HOME, HERO_LIST, HERO_SUB, HERO_VARIANTS, type HeroArm } from "./home"
 export { INDUSTRIES, LANDING_INDUSTRIES, getIndustry, type Industry, type IndustryExample } from "./industries"
 export { ONBOARDING } from "./onboarding"
 export { PREVIEW } from "./preview"

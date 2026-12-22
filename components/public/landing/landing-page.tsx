@@ -48,7 +48,7 @@ export async function LandingPage({
   return (
     <PublicShell>
       {proof.preview && anyMock ? <PreviewBanner /> : null}
-      <Hero {...hero} ctaLabel={ctaLabel} ctaHref={ctaHref} trial={caps.trial ? HOME.hero.trial(caps.trialSize) : null} />
+      <Hero {...hero} ctaLabel={ctaLabel} ctaHref={ctaHref} trial={caps.trial ? HOME.hero.trial(caps.trialSize) : null} canExport={caps.export} />
       {/* Marks the hero's bottom edge: the phone action bar appears past it. */}
       <div id="hero-sentinel" aria-hidden />
       <section aria-label={HOME.facts.label} className="bg-background pb-12 pt-2 md:pb-16">
