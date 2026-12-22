@@ -42,6 +42,8 @@ export interface StartSeed {
   governorateKey: string | null
   cityKey: string | null
   planId?: string | null
+  /** The package clicked on a pricing card: pre-selected on the plan reveal. */
+  packageKey?: string | null
 }
 
 type Draft = CampaignDraft
@@ -394,7 +396,7 @@ export function StartFlow({ seed }: { seed: StartSeed; signedIn: boolean }) {
       if (!id) id = (await api<{ plan: { id: string } }>("/api/plans", { body })).plan.id
       saveDraft({ ...d, planId: id, step: 1, updatedAt: new Date().toISOString() })
       track("campaign_configured", { category: d.categoryKey ?? undefined, governorate: d.governorateKey ?? undefined, placement: "start" })
-      router.push(`/start/plan/${id}`)
+      router.push(`/start/plan/${id}${seed.packageKey ? `?package=${encodeURIComponent(seed.packageKey)}` : ""}`)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : PLAN.loading.failed)
       setBusy(false)

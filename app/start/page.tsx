@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { BRAND, ONBOARDING, getIndustry } from "@/content/copy"
+import { PLANS } from "@/content/plans"
 import { getCategory } from "@/server/taxonomy/categories"
 import { getCity, getGovernorate } from "@/server/taxonomy/geo"
 import { StartFlow, type StartSeed } from "@/components/funnel/start-flow"
@@ -30,7 +31,8 @@ function parseSeed(sp: SP): StartSeed {
   const city = one(sp.city, 64)
   const cityKey = governorateKey && city && getCity(governorateKey, city) ? city : null
   const plan = one(sp.plan, 24)
-  return { industry, offer: offer && offer.length >= 3 ? offer : null, categoryKey, keywords: keywords && keywords.length >= 2 ? keywords : null, governorateKey, cityKey, planId: plan && /^[a-f0-9]{24}$/.test(plan) ? plan : null }
+  const pkg = one(sp.package, 40)
+  return { industry, offer: offer && offer.length >= 3 ? offer : null, categoryKey, keywords: keywords && keywords.length >= 2 ? keywords : null, governorateKey, cityKey, planId: plan && /^[a-f0-9]{24}$/.test(plan) ? plan : null, packageKey: PLANS.some((p) => p.key === pkg) ? pkg : null }
 }
 
 export default async function StartPage({ searchParams }: { searchParams: Promise<SP> }) {

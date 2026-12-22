@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowLeft, Check, FileText, Info, Layers, ShieldCheck, Smartphone, Users } from "lucide-react"
+import { ArrowLeft, Check, Clock, FileText, Info, Layers, RotateCcw, ShieldCheck, Smartphone, UserCheck, Users } from "lucide-react"
 import { BILLING_NOTE, CTA_NOTE, GUARANTEE, OFFER, TRUST, type Plan } from "@/content/plans"
-import { PRICING } from "@/content/copy"
+import { HOME, PRICING } from "@/content/copy"
 import { PayMarks } from "@/components/brand/pay-marks"
 import { Receipt, ReceiptRow, ReceiptTotal } from "@/components/kit/receipt"
 import { buttonVariants } from "@/components/ui/button"
@@ -35,6 +35,79 @@ function shownCompanies(plan: Plan, offerOn: boolean, doubled: boolean) {
   return offerOn && plan.offerCompanies != null && doubled ? plan.offerCompanies : plan.regularCompanies
 }
 
+function planHref(plan: Plan, signedIn: boolean, planId?: string | null) {
+  // With a saved audience plan, checkout carries it so the paid campaign runs exactly that plan.
+  if (planId) {
+    return signedIn
+      ? `/dashboard/credits?package=${encodeURIComponent(plan.key)}&plan=${planId}#buy`
+      : `/auth/signup?callbackUrl=${encodeURIComponent(`/start/continue?plan=${planId}&package=${plan.key}`)}`
+  }
+  return signedIn ? `/dashboard/credits?package=${encodeURIComponent(plan.key)}#buy` : `/start?package=${encodeURIComponent(plan.key)}`
+}
+
+const planLabel = (plan: Plan, offerOn: boolean, companies: number) =>
+  (offerOn && plan.offerCompanies != null ? plan.cta.label : (plan.cta.afterOffer ?? plan.cta.label)).replace("{n}", num(companies))
+
+/**
+ * Homepage card: how many clients, how much, one button, what's extra. The full
+ * receipt (validity, quantities after the offer…) is on /pricing and in checkout.
+ */
+function SimplePlan({ plan, offerOn, aiAvailable, exportOn, signedIn, planId, baseUnit }: { plan: Plan; offerOn: boolean; aiAvailable: boolean; exportOn: boolean; signedIn: boolean; planId?: string | null; baseUnit: number | null }) {
+  const P = HOME.pricing
+  const hot = plan.highlighted
+  const companies = shownCompanies(plan, offerOn, true)
+  const unit = plan.priceEgp / companies
+  const saving = hot && baseUnit ? Math.round((1 - unit / baseUnit) * 100) : 0
+  const bonus = offerOn && plan.offerCompanies != null ? plan.offerCompanies - plan.regularCompanies : 0
+  const soft = hot ? "text-white/85" : "text-muted-foreground"
+  const features = [
+    ...(plan.includes ? [plan.includes.replace(/، وكمان:$/, "")] : []),
+    ...(aiAvailable && plan.aiPerCompany && !plan.includes ? [`رسالة أولى جاهزة لكل عميل`] : []),
+    ...(aiAvailable && plan.deepResearchShare > 0 ? [`قراية الموقع الرسمي لـ${num(Math.floor(companies * plan.deepResearchShare))} عميل`] : []),
+    ...plan.features.filter((f) => typeof f === "string" || exportOn).map((f) => (typeof f === "string" ? f : f.text)),
+  ]
+  return (
+    <article className={cn("relative flex h-full flex-col rounded-3xl p-6 sm:p-8", hot ? "plan-stage shadow-xl lg:py-12" : "border bg-card shadow-card")}>
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <h3 className="font-display text-h3 font-bold">{plan.name}</h3>
+        {hot && plan.badge ? <span className="rounded-full bg-white px-3 text-xs font-bold leading-7 text-primary">{plan.badge}</span> : null}
+      </div>
+      <p className={cn("mt-1 text-meta", soft)}>{PRICING.goals[plan.key] ?? plan.tagline}</p>
+      <p className="mt-6 flex items-baseline gap-2">
+        <span className="num text-[2.75rem] font-bold leading-none sm:text-5xl">{num(companies)}</span>
+        <span className="text-lg font-semibold">{P.clients}</span>
+      </p>
+      {bonus > 0 ? <p className={cn("mt-3 rounded-lg px-3 py-1.5 text-xs font-semibold leading-5", hot ? "bg-white/15 text-white" : "bg-success-soft text-success-ink")}>{OFFER.bonusLine(num(bonus))}. {P.after(num(plan.regularCompanies))}</p> : null}
+      <p className={cn("mt-5 flex items-baseline gap-2 border-t pt-5", hot && "border-white/20")}>
+        <span className="num text-3xl font-bold leading-none">{num(plan.priceEgp)}</span>
+        <span className="font-semibold">{R.currency}</span>
+        <span className={cn("text-meta", soft)}>{R.once}</span>
+      </p>
+      <p className={cn("mt-2 text-meta", soft)}>
+        {P.unit(unit.toFixed(2))}
+        {saving >= 10 ? <strong className="block font-semibold text-white">{P.save(String(saving))}</strong> : null}
+      </p>
+      <Link
+        href={planHref(plan, signedIn, planId)}
+        onClick={() => track("package_selected", { packageKey: plan.key, placement: "pricing", recommended: "none" })}
+        className={cn(buttonVariants({ size: "xl", block: true, variant: "outline" }), "group mt-6", hot && "border-transparent bg-white text-primary shadow-xl hover:bg-accent focus-visible:outline-white")}
+      >
+        {planLabel(plan, offerOn, companies)}
+        <ArrowLeft className="size-5 transition-transform duration-[var(--dur-2)] group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
+      </Link>
+      {signedIn ? null : <p className={cn("mt-2.5 text-center text-meta", soft)}>{P.planFirst}</p>}
+      <ul className="mt-6 space-y-2.5">
+        {features.map((f) => (
+          <li key={f} className="flex items-start gap-2.5 text-sm">
+            <Check className={cn("mt-1 size-4 shrink-0", hot ? "text-white" : "text-success")} strokeWidth={2.75} aria-hidden />
+            {f}
+          </li>
+        ))}
+      </ul>
+    </article>
+  )
+}
+
 /**
  * One plan as a receipt (Direction B motif 4): the client balance as the headline
  * number, then label ····· value lines (clients, price per client, validity, no
@@ -47,15 +120,8 @@ function PlanCard({ plan, doubled, offerOn, aiAvailable, exportOn, signedIn, pla
   // The recommended card states its real saving per client against the entry plan (computed, never typed in).
   const saving = plan.highlighted && baseUnit ? Math.round((1 - unit / baseUnit) * 100) : 0
   const goal = PRICING.goals[plan.key] ?? plan.tagline
-  // With a saved audience plan, checkout carries it so the paid campaign runs exactly that plan.
-  const href = planId
-    ? signedIn
-      ? `/dashboard/credits?package=${encodeURIComponent(plan.key)}&plan=${planId}#buy`
-      : `/auth/signup?callbackUrl=${encodeURIComponent(`/start/continue?plan=${planId}&package=${plan.key}`)}`
-    : signedIn
-      ? `/dashboard/credits?package=${encodeURIComponent(plan.key)}#buy`
-      : "/start"
-  const label = (hasOffer ? plan.cta.label : (plan.cta.afterOffer ?? plan.cta.label)).replace("{n}", num(companies))
+  const href = planHref(plan, signedIn, planId)
+  const label = planLabel(plan, offerOn, companies)
 
   return (
     <Receipt
@@ -181,7 +247,7 @@ export function PricingTable({
   refundDays: number
   /** The audience plan this pricing is shown for (reveal page). */
   planId?: string | null
-  /** Landing page: cards, billing note and payment strip only (no trust bar). */
+  /** Landing page: simple cards and one line about the balance and payment. */
   compact?: boolean
   /** The page already shows the refund seal elsewhere. */
   hideGuarantee?: boolean
@@ -214,6 +280,37 @@ export function PricingTable({
   const db = stats.databaseCompanies != null && stats.databaseCompanies >= TRUST.minDatabaseShown ? num(stats.databaseCompanies) : null
   const customers = stats.customers != null && stats.customers >= TRUST.minCustomersShown ? num(stats.customers) : null
 
+  if (compact) {
+    const P = HOME.pricing
+    return (
+      <div ref={ref} dir="rtl" className="relative">
+        <ul className="mx-auto mt-10 grid max-w-[70rem] grid-cols-1 gap-5 md:mt-14 lg:grid-cols-3 lg:gap-6">
+          {plans.map((p) => (
+            <li key={p.key} className={cn("min-w-0", p.highlighted && "order-first lg:order-none lg:-my-5")}>
+              <SimplePlan plan={p} offerOn={offerOn} aiAvailable={aiAvailable} exportOn={exportOn} signedIn={signedIn} planId={planId} baseUnit={baseUnit} />
+            </li>
+          ))}
+        </ul>
+        {/* What the number means and how payment works: visible, never only in an FAQ. */}
+        <div className="mx-auto mt-8 flex max-w-[50rem] flex-col items-center gap-6 text-center lg:mt-14 text-meta text-muted-foreground">
+          <ul className="grid w-full gap-3 text-start sm:grid-cols-3 sm:gap-5">
+            {[{ I: UserCheck, t: P.safe.owner }, { I: Clock, t: P.safe.review }, { I: RotateCcw, t: P.safe.refund(num(refundDays)) }].map(({ I, t }) => (
+              <li key={t} className="flex items-center gap-3 text-foreground sm:flex-col sm:text-center">
+                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-primary">
+                  <I className="size-5" strokeWidth={1.75} />
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {P.pay} <PayMarks size="sm" />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div ref={ref} dir="rtl" className="relative">
       <ul className="mx-auto mt-10 grid max-w-[68rem] grid-cols-1 items-stretch gap-6 lg:grid-cols-3 lg:items-end">
@@ -240,7 +337,6 @@ export function PricingTable({
 
       <PaymentStrip refundDays={refundDays} seal={!hideGuarantee} />
 
-      {compact ? null : (
         <section aria-label="ليه تثق في جوميكسو" className="mx-auto mt-12 max-w-[60rem] border-y py-6">
           {customers || db ? (
             <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center font-semibold text-foreground">
@@ -273,7 +369,6 @@ export function PricingTable({
             ))}
           </ul>
         </section>
-      )}
     </div>
   )
 }

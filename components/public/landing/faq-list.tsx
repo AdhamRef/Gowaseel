@@ -1,10 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { Plus } from "lucide-react"
+import { ChevronDown, Plus } from "lucide-react"
 import * as AccordionPrimitive from "@radix-ui/react-accordion"
 import { track } from "@/lib/client/track"
+import { HOME } from "@/content/copy"
 import { cn } from "@/components/public/cn"
+import { BTN_SECONDARY } from "./ui"
 
 export interface FaqListItem {
   id: string
@@ -14,14 +16,17 @@ export interface FaqListItem {
 }
 
 /**
- * Landing FAQ (help-centre style): topic chips filter the list; 56px rows with a
+ * Landing FAQ: the five questions that decide a purchase, the rest behind one button; optional topic chips; 56px rows with a
  * «+» that turns to «×». Records which purchase question was opened
  * (`faq_opened`, id only, once per question). Never animated in.
  */
-export function FaqList({ items, topics }: { items: FaqListItem[]; topics?: Record<string, string> }) {
+export function FaqList({ items, topics, initial }: { items: FaqListItem[]; topics?: Record<string, string>; /** Show this many first, the rest behind one button. */ initial?: number }) {
   const [topic, setTopic] = useState<string>("all")
   const present = topics ? Object.keys(topics).filter((k) => k === "all" || items.some((i) => i.topic === k)) : []
-  const shown = topic === "all" ? items : items.filter((i) => i.topic === topic)
+  const [all, setAll] = useState(false)
+  const matching = topic === "all" ? items : items.filter((i) => i.topic === topic)
+  const shown = initial && !all ? matching.slice(0, initial) : matching
+  const hidden = matching.length - shown.length
   return (
     <div>
       {topics && present.length > 2 ? (
@@ -45,6 +50,7 @@ export function FaqList({ items, topics }: { items: FaqListItem[]; topics?: Reco
       <AccordionPrimitive.Root
         type="single"
         collapsible
+        defaultValue={initial ? items[0]?.id : undefined}
         onValueChange={(id) => {
           if (id) track("faq_opened", { label: id, placement: "home" }, { once: `faq_opened:${id}` })
         }}
@@ -66,6 +72,11 @@ export function FaqList({ items, topics }: { items: FaqListItem[]; topics?: Reco
           </AccordionPrimitive.Item>
         ))}
       </AccordionPrimitive.Root>
+      {hidden > 0 ? (
+        <button type="button" onClick={() => setAll(true)} className={cn(BTN_SECONDARY, "mt-4 h-12 w-full px-5 text-sm")}>
+          {HOME.faqMore(hidden)} <ChevronDown className="size-4" aria-hidden />
+        </button>
+      ) : null}
     </div>
   )
 }

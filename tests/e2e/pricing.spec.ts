@@ -42,7 +42,7 @@ test("pricing shows the admin-configured packages exactly, without invented badg
   await expect(page.getByText("ليه المراجعة يدوية؟")).toBeVisible()
   await expect(page.locator("main")).not.toContainText(/خلال \d|فوري /)
   // Visitors configure the campaign first.
-  await expect(cards.first().getByRole("link")).toHaveAttribute("href", "/start")
+  await expect(cards.first().getByRole("link")).toHaveAttribute("href", "/start?package=basic")
 })
 
 test("a saved campaign gets a package recommendation based on its size", async ({ page, request }) => {

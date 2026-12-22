@@ -25,13 +25,17 @@ export function faqFor(caps: PublicCapabilities) {
     .map((f) => (!caps.trial && f.aNoTrial ? { ...f, a: f.aNoTrial } : f))
 }
 
+const FIRST = ["wallet", "sheets", "sources", "try", "failure"]
+
 /**
  * FAQ as a help centre: the founder (a real person, reachable on WhatsApp) sticks
- * on the start side; the accordion with topic chips on the end side. Never
+ * on the start side; the accordion on the end side. Never
  * reveal-animated (#faq is a NO_REVEAL scope). WhatsApp only with a real number.
  */
 export function Faq({ caps, contact, founder }: { caps: PublicCapabilities; contact?: ContactView | null; founder?: FounderView | null }) {
-  const items = faqFor(caps).map((f) => ({ id: f.id, q: f.q, a: f.a, topic: f.topic ?? "data" }))
+  // The five that decide a first purchase come first; the rest sit behind one button.
+  const rank = (id: string) => (FIRST.indexOf(id) + 1 || 99)
+  const items = faqFor(caps).sort((x, y) => rank(x.id) - rank(y.id)).map((f) => ({ id: f.id, q: f.q, a: f.a, topic: f.topic ?? "data" }))
   const a = HOME.faqAside
   const wa = contact && !contact.mock ? contact.whatsapp : undefined
   return (
@@ -59,9 +63,9 @@ export function Faq({ caps, contact, founder }: { caps: PublicCapabilities; cont
         </div>
 
         <div className="min-w-0">
-          <FaqList items={items} topics={HOME.faqTopics} />
+          <FaqList items={items} initial={FIRST.length} />
           {/* Phones: the "still have a question" line comes after the answers. */}
-          <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground lg:hidden">
+          {founder ? <FounderSeal f={founder} contact={contact} compact className="mt-6 lg:hidden" /> : <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground lg:hidden">
             {a.title}
             {wa ? (
               <a href={wa.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline">
@@ -72,7 +76,7 @@ export function Faq({ caps, contact, founder }: { caps: PublicCapabilities; cont
                 {a.cta} <ArrowLeft className="size-4" aria-hidden />
               </Link>
             )}
-          </p>
+          </p>}
         </div>
       </div>
     </MkSection>

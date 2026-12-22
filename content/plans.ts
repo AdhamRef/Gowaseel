@@ -66,9 +66,9 @@ export const OFFER = {
   samePrice: () => `بنفس السعر لحد ${offerEndLabel()}`,
   /**
    * Honest offer framing (replaces the «بدل 500» strike-through): the extra clients are a dated bonus.
-   * Pass formatted numbers. bonusLine(num(offer - regular)) → «+500 عميل زيادة بنفس السعر لو طلبت لحد 7 يناير».
+   * Pass formatted numbers. bonusLine(num(offer - regular)) → «منهم 500 زيادة لو طلبت لحد 7 يناير» (the extra is INSIDE the big number, never on top of it).
    */
-  bonusLine: (extra: string) => `+${extra} عميل زيادة بنفس السعر لو طلبت لحد ${offerEndLabel()}`,
+  bonusLine: (extra: string) => `منهم ${extra} زيادة لو طلبت لحد ${offerEndLabel()}`,
   /** Small factual line under the number: what the plan gives once the offer ends. */
   afterLine: (regular: string) => `بعد ${offerEndLabel()} الباقة دي فيها ${regular} عميل`,
 }

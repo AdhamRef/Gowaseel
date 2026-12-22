@@ -61,7 +61,7 @@ export async function LandingPage({
       <StepJourney caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <Value caps={caps} />
       <ProofSection proof={proof} />
-      <Pricing ctaLabel={ctaLabel} ctaHref={ctaHref} />
+      <Pricing ctaHref={ctaHref} />
       <Faq caps={caps} contact={proof.contact} founder={proof.founder} />
       <FinalCta caps={caps} ctaLabel={ctaLabel} ctaHref={ctaHref} />
       <StickyCta ctaLabel={ctaLabel} ctaHref={ctaHref} />

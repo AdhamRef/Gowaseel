@@ -14,7 +14,7 @@ export function FinalCta({ caps, ctaLabel, ctaHref = "/start" }: { caps: PublicC
   const f = HOME.final
   const lines = [...(caps.trial ? [f.trial(caps.trialSize)] : []), ...f.chips].slice(0, 3)
   return (
-    <section id="final" aria-labelledby="final-title" className="surface-ink relative isolate scroll-mt-20 overflow-hidden">
+    <section id="final" aria-labelledby="final-title" className="surface-ink final-stage relative isolate scroll-mt-20 overflow-hidden">
       <Guilloche variant="rosette" className="absolute start-1/2 top-1/2 -z-10 size-[46rem] -translate-y-1/2 translate-x-1/2 text-white/[0.07] lg:start-auto lg:-end-40 lg:translate-x-0" />
       <div className="container-page grid items-center gap-10 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-16">
         <div className="text-center lg:text-start">
@@ -31,7 +31,7 @@ export function FinalCta({ caps, ctaLabel, ctaHref = "/start" }: { caps: PublicC
             ))}
           </ul>
         </div>
-        <div className="mx-auto w-full max-w-[27rem] rounded-2xl bg-white/[0.06] p-3 ring-1 ring-inset ring-white/15">
+        <div className="mx-auto w-full max-w-[27rem] rounded-3xl bg-white/10 p-4 shadow-xl ring-1 ring-inset ring-white/20">
           <BriefBar ctaLabel={ctaLabel} ctaHref={ctaHref} dataCta="final" fieldClassName="max-sm:gap-1.5 max-sm:px-3 border-transparent bg-white text-foreground [--muted-foreground:var(--subtle-foreground)] hover:bg-white" />
           <p className="mt-2.5 text-center text-meta text-ink-muted">{HOME.hero.picker.hint}</p>
         </div>
