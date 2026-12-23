@@ -166,7 +166,7 @@ export function ReviewRequest() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-card sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm shadow-card sm:px-5">
         <span className="flex items-center gap-2 text-foreground">
           <Heart className="size-4 shrink-0 text-primary" aria-hidden />
           <strong className="font-semibold">رأيك يفرق معانا.</strong> قولنا تجربتك مع جوميكسو في دقيقة.

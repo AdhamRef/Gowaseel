@@ -2,17 +2,20 @@
 
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowLeft, Check, CircleDashed, Loader2, Phone, Receipt, Rocket, Sparkles, Star, Target, Users, Wallet } from "lucide-react"
+import { ArrowLeft, Check, CircleDashed, Loader2, MessageCircle, Phone } from "lucide-react"
 import { DASHBOARD, PAYMENT } from "@/content/copy"
 import { formatEgp, formatNumber } from "@/lib/client/format"
 import { PLANS, planCompanies } from "@/content/plans"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { ProgressBar } from "@/components/kit"
+import { Stage, StageCard, StageStat, stageButton, stageLink } from "@/components/kit/stage"
+import { Tracker } from "@/components/kit/tracker"
 import { LiveDot } from "@/components/kit/status-badge"
 import { TONE_SOFT } from "@/components/kit/status"
 import { cn } from "@/lib/utils"
 import type { CampaignStage, DashboardState, PlanReadyState } from "@/server/dashboard/state"
-import { ExportMenu } from "./export-buttons"
+import { FirstClients } from "./first-clients"
 
 const S = DASHBOARD.states
 
@@ -38,7 +41,7 @@ export function CampaignStages({ stage, ai, className }: { stage: CampaignStage;
               {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : now ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <CircleDashed className="size-3.5" aria-hidden />}
               {s.label}
             </span>
-            {i < steps.length - 1 ? <span aria-hidden className={cn("h-0.5 w-3 rounded-full", done ? "bg-success" : "bg-border-strong")} /> : null}
+            {i < steps.length - 1 ? <span aria-hidden className={cn("h-0.5 w-3 rounded-full max-sm:hidden", done ? "bg-success" : "bg-border-strong")} /> : null}
           </li>
         )
       })}
@@ -46,42 +49,37 @@ export function CampaignStages({ stage, ai, className }: { stage: CampaignStage;
   )
 }
 
-type ShellTone = "info" | "success" | "warning"
-const ICON_TILE: Record<ShellTone, string> = {
-  info: "bg-accent text-primary",
-  success: "bg-success-soft text-success-ink",
-  warning: "bg-warning-soft text-warning-ink",
-}
-
-/** The next-step card: white paper, one icon tile, a title, body and ONE primary action. */
-function Shell({ icon, tone, eyebrow, title, children, aside }: { icon: ReactNode; tone: ShellTone; eyebrow?: ReactNode; title: string; children: ReactNode; aside?: ReactNode }) {
+/** The next step on the blue stage: a title, one line and ONE white button, with a white card beside it. */
+function Shell({ eyebrow, title, children, visual }: { eyebrow?: ReactNode; title: string; children: ReactNode; visual?: ReactNode }) {
   return (
-    <section aria-labelledby="next-step-title" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
-      <div className={cn("grid gap-5", aside && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8")}>
-        <div className="flex min-w-0 items-start gap-4">
-          <span className={cn("hidden size-12 shrink-0 items-center justify-center rounded-xl sm:flex [&_svg]:size-6", ICON_TILE[tone])}>{icon}</span>
-          <div className="min-w-0 flex-1">
-            {eyebrow ? <p className="text-meta font-medium text-muted-foreground">{eyebrow}</p> : null}
-            <h2 id="next-step-title" className="mt-0.5 font-display text-h3 font-semibold text-foreground">
-              {title}
-            </h2>
-            <div className="mt-2 space-y-4 text-sm text-muted-foreground">{children}</div>
-          </div>
-        </div>
-        {aside}
-      </div>
-    </section>
+    <Stage labelledBy="next-step-title" visual={visual}>
+      {eyebrow ? <div className="mb-2 text-meta font-semibold text-white/85">{eyebrow}</div> : null}
+      <h2 id="next-step-title" className="font-display text-h1 font-bold text-white">
+        {title}
+      </h2>
+      <div className="mt-3 space-y-5 text-base text-white/90">{children}</div>
+    </Stage>
   )
 }
 
-function Stat({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
+/** The stage's one button. */
+function Go({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg bg-canvas p-3 ring-1 ring-inset ring-border">
-      <p className="flex items-center gap-1.5 text-meta text-muted-foreground [&_svg]:size-4">
-        {icon} {label}
-      </p>
-      <p className="num mt-1 text-h3 font-semibold text-foreground">{formatNumber(value)}</p>
-    </div>
+    <Button asChild size="xl" className={cn(stageButton, "max-sm:w-full")}>
+      <Link href={href}>
+        {children} <ArrowLeft aria-hidden />
+      </Link>
+    </Button>
+  )
+}
+
+/** Where the transfer stands: sent → reviewed → balance. */
+function PaySteps({ status }: { status: string }) {
+  const now = status === "AWAITING_TRANSFER" ? 0 : 1
+  return (
+    <StageCard>
+      <Tracker label="خطوات الدفع" orientation="vertical" steps={S.pendingPayment.steps.map((label, i) => ({ label, state: i < now ? "done" : i === now ? "current" : "todo" }))} />
+    </StageCard>
   )
 }
 
@@ -100,15 +98,12 @@ export function planReadyHref(state: Pick<PlanReadyState, "plan" | "order">): st
 function PlanReadyCard({ state }: { state: PlanReadyState }) {
   const P = S.planReady
   const { plan, order } = state
-  const href = planReadyHref(state)
   const amount = order?.amountMinor ?? plan.priceMinor
   const status = order?.status
   const pkg = plan.packageKey ? PLANS.find((p) => p.key === plan.packageKey) : null
   const pkgClients = pkg ? planCompanies(pkg) : null
   return (
     <Shell
-      icon={<Target aria-hidden />}
-      tone={status === "NEEDS_INFO" ? "warning" : "info"}
       eyebrow={
         <span className="inline-flex flex-wrap items-center gap-2">
           {P.eyebrow}
@@ -121,43 +116,41 @@ function PlanReadyCard({ state }: { state: PlanReadyState }) {
         </span>
       }
       title={P.title(plan.label || plan.types.join("، "))}
-      aside={
-        <dl className="perforated self-start rounded-xl bg-canvas p-5 ring-1 ring-inset ring-border" aria-label="ملخص خطتك">
-          {plan.types.length ? <Row label={P.rows.types} value={plan.types.join("، ")} /> : null}
-          {plan.area ? <Row label={P.rows.area} value={plan.area} /> : null}
-          {pkgClients ? <Row label={P.rows.count} value={<span className="num">{formatNumber(pkgClients)}</span>} /> : null}
-          {order ? <Row label={P.rows.order} value={<bdi dir="ltr" className="num">{order.reference}</bdi>} /> : null}
-          {amount ? (
-            <div className="mt-3 flex items-end justify-between gap-3 border-t border-dashed border-border-strong pt-3">
-              <dt className="pb-1 text-sm font-semibold text-foreground">{P.rows.total}</dt>
-              <dd className="num text-kpi font-semibold text-foreground">{formatEgp(amount)}</dd>
-            </div>
-          ) : null}
-        </dl>
+      visual={
+        <StageCard>
+          <dl aria-label="ملخص خطتك">
+            {plan.types.length ? <Row label={P.rows.types} value={plan.types.join("، ")} /> : null}
+            {plan.area ? <Row label={P.rows.area} value={plan.area} /> : null}
+            {pkgClients ? <Row label={P.rows.count} value={<span className="num">{formatNumber(pkgClients)}</span>} /> : null}
+            {order ? <Row label={P.rows.order} value={<bdi dir="ltr" className="num">{order.reference}</bdi>} /> : null}
+            {amount ? (
+              <div className="mt-3 flex items-end justify-between gap-3 border-t border-dashed border-border-strong pt-3">
+                <dt className="pb-1 text-sm font-semibold text-foreground">{P.rows.total}</dt>
+                <dd className="num text-h1 font-bold leading-tight text-foreground">{formatEgp(amount)}</dd>
+              </div>
+            ) : null}
+          </dl>
+          <p className="mt-3 text-meta text-muted-foreground">{P.terms}</p>
+        </StageCard>
       }
     >
       <p>{status ? P.orderBody[status] ?? P.body : plan.packageKey ? P.body : P.bodyNoPackage}</p>
       {status === "PENDING_REVIEW" ? <p className="text-meta">{PAYMENT.noApprovalTime}</p> : null}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Button asChild size="lg">
-          <Link href={href}>
-            {status ? P.ctaOrder[status] ?? P.cta : P.cta} <ArrowLeft aria-hidden />
-          </Link>
-        </Button>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Go href={planReadyHref(state)}>{status ? P.ctaOrder[status] ?? P.cta : P.cta}</Go>
         {!order ? (
-          <Link href={`/dashboard/plans/${plan.id}`} className="inline-flex h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          <Link href={`/dashboard/plans/${plan.id}`} className={stageLink}>
             {P.edit}
           </Link>
         ) : null}
       </div>
-      <p className="text-meta text-subtle-foreground">{P.terms}</p>
     </Shell>
   )
 }
 
 function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
-    <div className="flex items-baseline py-1 text-sm">
+    <div className="flex items-baseline py-1.5 text-sm">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
       <span aria-hidden className="leader" />
       <dd className="min-w-0 truncate font-semibold text-foreground">{value}</dd>
@@ -173,13 +166,22 @@ export function NextStepCard({ state, wallet, newCampaignForm }: { state: Dashbo
   switch (state.kind) {
     case "resume":
       return (
-        <Shell icon={<Check strokeWidth={2.5} aria-hidden />} tone="success" title={PAYMENT.approvedBanner(state.label)}>
+        <Shell
+          title={PAYMENT.approvedBanner(state.label)}
+          visual={
+            <StageCard className="flex items-center gap-4">
+              <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-success text-success-foreground">
+                <Check className="size-7" strokeWidth={3} />
+              </span>
+              <span>
+                <span className="num block text-h1 font-bold leading-tight text-foreground">{formatNumber(wallet.available)}</span>
+                <span className="block text-meta text-muted-foreground">{DASHBOARD.balance.title}</span>
+              </span>
+            </StageCard>
+          }
+        >
           <p>{PAYMENT.approvedBannerBody}</p>
-          <Button asChild size="lg">
-            <Link href={state.path}>
-              {PAYMENT.resumeCta} <ArrowLeft aria-hidden />
-            </Link>
-          </Button>
+          <Go href={state.path}>{PAYMENT.resumeCta}</Go>
         </Shell>
       )
     case "planReady":
@@ -187,64 +189,32 @@ export function NextStepCard({ state, wallet, newCampaignForm }: { state: Dashbo
     case "pendingPayment":
       return (
         <Shell
-          icon={<Receipt aria-hidden />}
-          tone="warning"
           eyebrow={
             <>
               طلب <bdi dir="ltr" className="num">{state.order.reference}</bdi>
             </>
           }
           title={S.pendingPayment.title[state.order.status] ?? S.pendingPayment.title.PENDING_REVIEW}
+          visual={<PaySteps status={state.order.status} />}
         >
           <p>{S.pendingPayment.body[state.order.status] ?? S.pendingPayment.body.PENDING_REVIEW}</p>
           {state.order.status === "PENDING_REVIEW" ? <p className="text-meta">{PAYMENT.noApprovalTime}</p> : null}
-          <Button asChild size="lg">
-            <Link href={`/dashboard/billing/${state.order.id}`}>
-              {S.pendingPayment.cta[state.order.status] ?? S.pendingPayment.cta.PENDING_REVIEW} <ArrowLeft aria-hidden />
-            </Link>
-          </Button>
+          <Go href={`/dashboard/billing/${state.order.id}`}>{S.pendingPayment.cta[state.order.status] ?? S.pendingPayment.cta.PENDING_REVIEW}</Go>
         </Shell>
       )
-    case "running": {
-      const c = state.campaign
-      return (
-        <Shell icon={<Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />} tone="info" eyebrow={<span className="inline-flex items-center gap-2"><LiveDot /> {DASHBOARD.home.live}</span>} title={S.running.title(c.label)}>
-          <p className="font-medium text-foreground" aria-live="polite">
-            {state.stage === "queued" ? DASHBOARD.stages.QUEUED : state.stage === "ai" ? DASHBOARD.stages.AI : DASHBOARD.stages.RUNNING}
-          </p>
-          <CampaignStages stage={state.stage} ai={c.ai} />
-          <p>
-            <span className="num">{S.running.progress(formatNumber(c.fulfilledCount), formatNumber(c.requestedCount))}</span>
-            {c.duplicateCount > 0 ? ` · ${S.running.duplicates(formatNumber(c.duplicateCount))}` : ""}. {S.running.leaveHint}
-          </p>
-          <Button asChild size="lg">
-            <Link href={`/dashboard/results/${c.id}`}>
-              {S.running.cta} <ArrowLeft aria-hidden />
-            </Link>
-          </Button>
-        </Shell>
-      )
-    }
+    case "running":
+      return <RunningCard state={state} />
     case "completed": {
       const c = state.campaign
       return (
-        <Shell icon={<Check strokeWidth={2.5} aria-hidden />} tone="success" title={S.completed.title(c.label)}>
-          <p>{S.completed.body}</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat icon={<Users aria-hidden />} value={state.stats.delivered} label={S.completed.stats.delivered} />
-            <Stat icon={<Phone aria-hidden />} value={state.stats.withPhone} label={S.completed.stats.withPhone} />
-            {c.ai ? <Stat icon={<Sparkles aria-hidden />} value={state.stats.aiReady} label={S.completed.stats.ai} /> : null}
-            <Stat icon={<Star aria-hidden />} value={state.stats.saved} label={S.completed.stats.saved} />
-          </div>
-          <p className="text-foreground">{state.stats.saved > 0 ? S.completed.nextSaved : S.completed.next}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="lg">
-              <Link href={`/dashboard/results/${c.id}`}>
-                {S.completed.cta} <ArrowLeft aria-hidden />
-              </Link>
-            </Button>
-            {c.mode === "PAID" ? <ExportMenu endpoint={`/api/search/jobs/${c.id}/export`} /> : null}
-          </div>
+        <Shell title={S.completed.title(c.label)} visual={<FirstClients jobId={c.id} />}>
+          <dl className="flex flex-wrap gap-x-9 gap-y-4 pt-3">
+            <StageStat value={formatNumber(state.stats.delivered)} label={S.completed.stats.delivered} />
+            <StageStat value={formatNumber(state.stats.withPhone)} label={S.completed.stats.withPhone} />
+            {c.ai && state.stats.aiReady > 0 ? <StageStat value={formatNumber(state.stats.aiReady)} label={S.completed.stats.ai} /> : null}
+          </dl>
+          <p>{state.stats.saved > 0 ? S.completed.nextSaved : S.completed.next}</p>
+          <Go href={`/dashboard/results/${c.id}`}>{S.completed.cta}</Go>
         </Shell>
       )
     }
@@ -259,17 +229,25 @@ export function NextStepCard({ state, wallet, newCampaignForm }: { state: Dashbo
       })}#buy`
       const have = [`${formatNumber(wallet.available)} عميل`, state.need.ai ? `${formatNumber(wallet.ai)} رسالة أولى` : null].filter(Boolean).join(" و")
       return (
-        <Shell icon={<Wallet aria-hidden />} tone="warning" title={S.insufficient.title}>
+        <Shell
+          title={S.insufficient.title}
+          visual={
+            <StageCard>
+              <dl>
+                <Row label={S.insufficient.rows.need} value={<span className="num">{formatNumber(c.requestedCount)}</span>} />
+                <Row label={S.insufficient.rows.have} value={<span className="num">{formatNumber(wallet.available)}</span>} />
+              </dl>
+              <p className="mt-3 border-t border-dashed border-border-strong pt-3 text-sm font-semibold text-foreground">
+                {state.recommended ? S.insufficient.recommended(state.recommended.name, formatEgp(state.recommended.priceMinor)) : S.insufficient.none}
+              </p>
+            </StageCard>
+          }
+        >
           <p>{S.insufficient.body(`${c.label} (${formatNumber(c.requestedCount)} عميل)`, needText(state.need), have)}</p>
-          <p className="font-medium text-foreground">{state.recommended ? S.insufficient.recommended(state.recommended.name, formatEgp(state.recommended.priceMinor)) : S.insufficient.none}</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <Button asChild size="lg">
-              <Link href={href}>
-                {S.insufficient.cta} <ArrowLeft aria-hidden />
-              </Link>
-            </Button>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Go href={href}>{S.insufficient.cta}</Go>
             {wallet.available > 0 ? (
-              <Link href="/dashboard/campaigns/new" className="inline-flex h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              <Link href="/dashboard/campaigns/new" className={stageLink}>
                 {S.insufficient.secondary}
               </Link>
             ) : null}
@@ -279,11 +257,11 @@ export function NextStepCard({ state, wallet, newCampaignForm }: { state: Dashbo
     }
     case "creditsReady":
       return (
-        <Shell icon={<Rocket aria-hidden />} tone="info" title={S.creditsReady.title}>
+        <Shell title={S.creditsReady.title}>
           <p>
             {S.creditsReady.body} {S.creditsReady.enables(formatNumber(state.companies), state.withAi ? formatNumber(state.withAi) : null)}
           </p>
-          {newCampaignForm}
+          <StageCard className="max-w-[44rem]">{newCampaignForm}</StageCard>
         </Shell>
       )
     case "newUser": {
@@ -291,15 +269,68 @@ export function NextStepCard({ state, wallet, newCampaignForm }: { state: Dashbo
       const planFirst = state.href.startsWith("/start")
       const N = DASHBOARD.home.noPlan
       return (
-        <Shell icon={<Rocket aria-hidden />} tone="info" title={planFirst ? N.title : S.newUser.title}>
+        <Shell title={planFirst ? N.title : S.newUser.title} visual={<ListPreview />}>
           <p>{planFirst ? N.body : state.trialRemaining > 0 ? S.newUser.bodyTrial(formatNumber(state.trialRemaining)) : S.newUser.body}</p>
-          <Button asChild size="lg">
-            <Link href={state.href}>
-              {planFirst ? N.cta : S.newUser.cta} <ArrowLeft aria-hidden />
-            </Link>
-          </Button>
+          <Go href={state.href}>{planFirst ? N.cta : S.newUser.cta}</Go>
         </Shell>
       )
     }
   }
+}
+
+/** A campaign in progress: the live count and its real stages. */
+export function RunningCard({ state, action, title }: { state: Extract<DashboardState, { kind: "running" }>; /** The campaign page already shows the name: say what is happening instead. */ title?: string; /** Replaces the «افتح الحملة» button (campaign page). */ action?: ReactNode }) {
+  const c = state.campaign
+  return (
+    <Shell
+      eyebrow={<span className="inline-flex items-center gap-2"><LiveDot /> {DASHBOARD.home.live}</span>}
+      title={title ?? S.running.title(c.label)}
+      visual={
+        <StageCard>
+          <p className="flex items-baseline gap-2">
+            <span className="num text-price font-bold text-foreground">{formatNumber(c.fulfilledCount)}</span>
+            <span className="text-sm text-muted-foreground">
+              من <span className="num">{formatNumber(c.requestedCount)}</span> عميل
+            </span>
+          </p>
+          <div className="mb-4 mt-3">
+            <ProgressBar value={c.fulfilledCount} max={Math.max(1, c.requestedCount)} label="العملاء اللي وصلوك من المطلوب" />
+          </div>
+          <CampaignStages stage={state.stage} ai={c.ai} />
+        </StageCard>
+      }
+    >
+      {title ? null : (
+        <p className="font-semibold text-white" aria-live="polite">
+          {state.stage === "queued" ? DASHBOARD.stages.QUEUED : state.stage === "ai" ? DASHBOARD.stages.AI : DASHBOARD.stages.RUNNING}
+        </p>
+      )}
+      <p>
+        <span>{S.running.progress(formatNumber(c.fulfilledCount), formatNumber(c.requestedCount))}</span>
+        {c.duplicateCount > 0 ? ` · ${S.running.duplicates(formatNumber(c.duplicateCount))}` : ""}. {S.running.leaveHint}
+      </p>
+      {action ?? <Go href={`/dashboard/results/${c.id}`}>{S.running.cta}</Go>}
+    </Shell>
+  )
+}
+
+/** What the first list will look like: grey placeholders, labelled, never invented names. */
+function ListPreview() {
+  return (
+    <StageCard>
+      <p className="text-meta text-muted-foreground">{S.newUser.preview}</p>
+      <ul aria-hidden className="mt-1 divide-y">
+        {[62, 48, 70].map((w) => (
+          <li key={w} className="flex items-center gap-3 py-3">
+            <span className="min-w-0 flex-1 space-y-2">
+              <span className="block h-3 rounded-full bg-muted" style={{ width: `${w}%` }} />
+              <span className="block h-2.5 w-2/5 rounded-full bg-muted" />
+            </span>
+            <span className="grid size-11 place-items-center rounded-xl bg-success-soft text-success-ink"><MessageCircle className="size-5" /></span>
+            <span className="grid size-11 place-items-center rounded-xl bg-accent text-primary"><Phone className="size-5" /></span>
+          </li>
+        ))}
+      </ul>
+    </StageCard>
+  )
 }

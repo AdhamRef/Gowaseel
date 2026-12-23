@@ -88,7 +88,7 @@ export default function ProspectsPage() {
       {error ? (
         <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
       ) : isLoading && !data ? (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-2xl border bg-card">
           <GridLoading />
         </div>
       ) : !hasRows ? (
@@ -117,7 +117,7 @@ export default function ProspectsPage() {
           }
         />
       ) : (
-        <section aria-label="العملاء اللي بتتابعهم" className="md:overflow-hidden md:rounded-xl md:border md:bg-card md:shadow-card">
+        <section aria-label="العملاء اللي بتتابعهم" className="md:overflow-hidden md:rounded-2xl md:border md:bg-card md:shadow-card">
           <ul className="grid gap-3 md:hidden">
             {data.items.map((r) => (
               <li key={r.resultId}>
@@ -126,9 +126,9 @@ export default function ProspectsPage() {
             ))}
           </ul>
           <div className="relative hidden max-h-[calc(100dvh-14rem)] min-h-[16rem] overflow-auto md:block">
-            <ResultsTable rows={data.items} caption="العملاء اللي بتتابعهم" startIndex={(data.page - 1) * data.pageSize} onOpen={setOpenRow} aiColumns />
+            <ResultsTable rows={data.items} caption="العملاء اللي بتتابعهم" startIndex={(data.page - 1) * data.pageSize} onOpen={setOpenRow} aiColumns={data.items.some((r) => r.insight)} />
           </div>
-          <div className="max-md:mt-3 max-md:overflow-hidden max-md:rounded-xl max-md:border">
+          <div className="max-md:mt-3 max-md:overflow-hidden max-md:rounded-2xl max-md:border">
             <GridPager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
           </div>
         </section>

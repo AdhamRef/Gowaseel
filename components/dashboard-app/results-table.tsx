@@ -53,14 +53,14 @@ function PhoneCell({ r }: { r: ResultRow }) {
       </bdi>
       <More n={r.phones.length - 1} />
       {!c.locked && !r.isDemo ? (
-        <span className="ms-auto flex shrink-0 items-center">
+        <span className="ms-auto flex shrink-0 items-center gap-1.5">
           {c.tel ? (
-            <a href={c.tel} className={iconLink} aria-label={`اتصل بـ ${r.name}`} title="اتصل">
+            <a href={c.tel} className={cn(iconLink, "bg-accent text-primary hover:bg-primary hover:text-primary-foreground")} aria-label={`اتصل بـ ${r.name}`} title="اتصل">
               <Phone className="size-4" aria-hidden />
             </a>
           ) : null}
           {c.whatsapp ? (
-            <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" className={cn(iconLink, "hover:text-success")} aria-label={`واتساب لـ ${r.name}`} title="واتساب">
+            <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" className={cn(iconLink, "bg-success-soft text-success-ink hover:bg-success hover:text-success-foreground")} aria-label={`واتساب لـ ${r.name}`} title="واتساب">
               <MessageCircle className="size-4" aria-hidden />
             </a>
           ) : null}
@@ -396,7 +396,7 @@ export function RecordSheet({
                   <InsightSections key={row.resultId} row={row} insight={row.insight} />
                 </div>
               ) : null}
-              <QualitySection q={row.quality} />
+              {row.quality?.activity ? <QualitySection q={row.quality} /> : null}
               <h3 className="pt-4 text-sm font-semibold text-foreground">بيانات العميل</h3>
               <dl className="divide-y divide-border">
                 <FieldRow col={col("phone")}>
@@ -406,7 +406,7 @@ export function RecordSheet({
                     <span className="space-y-1.5">
                       {row.phones.map((p) => (
                         <span key={p} className="flex items-center justify-between gap-2">
-                          <bdi dir="ltr" className="num">
+                          <bdi dir="ltr" className="num whitespace-nowrap">
                             {row.fields.phone === "AVAILABLE" ? displayPhone(p) : p}
                           </bdi>
                           {row.fields.phone === "AVAILABLE" ? <CopyButton value={p} label={`انسخ ${p}`} /> : null}

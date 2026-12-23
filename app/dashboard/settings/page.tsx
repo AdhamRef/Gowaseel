@@ -406,7 +406,7 @@ export default function SettingsPage() {
                 </Row>
               </Panel>
 
-              <section aria-labelledby="danger-title" className="rounded-xl border border-destructive/30 bg-card shadow-card">
+              <section aria-labelledby="danger-title" className="rounded-2xl border border-destructive/30 bg-card shadow-card">
                 <div className="border-b border-destructive/20 bg-destructive-soft px-5 py-3 sm:px-6">
                   <h2 id="danger-title" className="text-base font-semibold text-destructive-ink">
                     مسح الحساب

@@ -23,7 +23,7 @@ export function ResumeBanner() {
   return (
     <section
       aria-label={PAYMENT.approvedBanner(r.label)}
-      className="flex flex-wrap items-center gap-4 rounded-xl border border-success/25 bg-success-soft p-4 shadow-card sm:p-5"
+      className="flex flex-wrap items-center gap-4 rounded-2xl border border-success/25 bg-success-soft p-4 shadow-card sm:p-5"
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-success text-success-foreground">
         <CheckCircle2 className="size-5" aria-hidden />

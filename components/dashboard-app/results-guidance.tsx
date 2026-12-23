@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { ArrowLeft, Bookmark, ChevronDown, Eye, FileSpreadsheet, Lightbulb, MessageCircle, X } from "lucide-react"
+import { ArrowLeft, ChevronDown, Eye, X } from "lucide-react"
 import { DASHBOARD } from "@/content/copy"
 import { type BuilderState } from "@/server/campaigns/resume"
 import { api, ApiError, fetcher } from "@/lib/client/api"
@@ -16,11 +16,6 @@ import type { JobDetail } from "./job-detail"
 import { describeFilters } from "./shared"
 
 const TIPS_KEY = "gw:results-tips-dismissed"
-const TIP_ICON: Record<string, React.ReactNode> = {
-  opener: <MessageCircle className="size-4" aria-hidden />,
-  status: <Bookmark className="size-4" aria-hidden />,
-  export: <FileSpreadsheet className="size-4" aria-hidden />,
-}
 
 /** Builder state that repeats this campaign (same targeting/offer). */
 export function jobBuilderState(j: JobDetail, mode: BuilderState["mode"]): BuilderState {
@@ -48,7 +43,8 @@ export function jobLabel(j: JobDetail) {
 }
 
 /** First-visit guidance on a finished campaign: how to use what was delivered. Dismissible. */
-export function ResultsTips() {
+export function ResultsTips({ ai }: { /** This campaign has first messages. */ ai: boolean }) {
+  const items = DASHBOARD.tips.items.map((t) => (t.key === "opener" && !ai ? DASHBOARD.tips.plain : t))
   const [show, setShow] = useState(false)
   // Phones: collapsed to one line so the companies stay visible in the fixed-height workspace.
   const [open, setOpen] = useState(true)
@@ -70,22 +66,21 @@ export function ResultsTips() {
     }
   }
   return (
-    <section aria-labelledby="tips-title" className="relative rounded-xl border border-border bg-card px-4 py-3 shadow-card sm:px-5">
+    <section aria-labelledby="tips-title" className="relative rounded-2xl border border-border bg-card px-4 py-4 shadow-card sm:px-6">
       <div className="flex items-start gap-3">
-        <Lightbulb className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 id="tips-title" className="text-sm font-semibold text-foreground">
+          <h2 id="tips-title" className="font-display text-base font-bold text-foreground">
             <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="tips-list" className="inline-flex min-h-11 items-center gap-1 rounded-sm text-start md:min-h-0">
               {DASHBOARD.tips.title}
               <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
             </button>
           </h2>
-          <ul id="tips-list" hidden={!open} className="mt-2 grid gap-2 md:grid-cols-3">
-            {DASHBOARD.tips.items.map((t) => (
-              <li key={t.key} className="flex gap-2 text-meta text-muted-foreground">
-                <span className="mt-0.5 text-foreground">{TIP_ICON[t.key]}</span>
+          <ul id="tips-list" hidden={!open} className="mb-1 mt-4 grid gap-4 md:grid-cols-3 md:gap-6">
+            {items.map((t, i) => (
+              <li key={t.key} className="flex gap-3 text-meta text-muted-foreground">
+                <span aria-hidden className="num grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{i + 1}</span>
                 <span>
-                  <strong className="block text-foreground">{t.title}</strong>
+                  <strong className="block text-sm text-foreground">{t.title}</strong>
                   {t.body}
                 </span>
               </li>
@@ -121,7 +116,7 @@ export function PreviewUpgrade({ job }: { job: JobDetail }) {
   const { plan, wallet, nextJobId } = data
   const shown = formatNumber(plan.previewCompanies)
   const target = formatNumber(plan.targetCount)
-  const bar = "flex flex-wrap items-center gap-3 rounded-xl border border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground sm:px-5"
+  const bar = "flex flex-wrap items-center gap-3 rounded-2xl border border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground sm:px-5"
 
   if (plan.previewCompanies === 0) {
     return nextJobId ? (

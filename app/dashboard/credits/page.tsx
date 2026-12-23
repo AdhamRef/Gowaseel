@@ -18,6 +18,7 @@ import {
   PageHeader,
   SkeletonBlock,
 } from "@/components/kit"
+import { Stage, stageButton } from "@/components/kit/stage"
 import { OrderStatusBadge } from "@/components/kit/status-badge"
 import { ORDER_STATUS, type OrderStatus } from "@/components/kit/status"
 import { SegmentedTabs } from "@/components/kit/tabs"
@@ -78,7 +79,7 @@ const LEGACY_TAB: Record<string, Tab> = {
 }
 const OPEN_ORDER = new Set(["AWAITING_TRANSFER", "PENDING_REVIEW", "NEEDS_INFO"])
 const C = PAYMENT.checkout
-const TABLE_CARD = "hidden overflow-hidden rounded-xl border bg-card p-5 shadow-card sm:p-6 md:block"
+const TABLE_CARD = "hidden overflow-hidden rounded-2xl border bg-card p-5 shadow-card sm:p-6 md:block"
 const B = PAYMENT.balance
 
 function signed(n: number) {
@@ -183,13 +184,13 @@ function CreditsBillingView() {
       {hasHistory ? (
         <div role="tabpanel" hidden={tab !== "history"} className="space-y-8">
           <section id="orders" aria-labelledby="orders-title" className="scroll-mt-6 space-y-3">
-            <h2 id="orders-title" className="text-h3 font-semibold text-foreground">
+            <h2 id="orders-title" className="font-display text-h3 font-bold text-foreground">
               {B.ordersTitle}
             </h2>
             <OrdersTable orders={orders} onBuy={() => setTab("buy")} />
           </section>
           <section id="ledger" aria-labelledby="ledger-title" className="scroll-mt-6 space-y-3">
-            <h2 id="ledger-title" className="text-h3 font-semibold text-foreground">
+            <h2 id="ledger-title" className="font-display text-h3 font-bold text-foreground">
               {B.ledgerTitle}
             </h2>
             {tab === "history" ? <Ledger /> : null}
@@ -211,29 +212,25 @@ function BalanceCard({ w, aiOn, trial }: { w: WalletResponse; aiOn: boolean; tri
     trial ? B.previews(formatNumber(w.trialRemaining)) : null,
   ].filter(Boolean)
   return (
-    <section
-      aria-label={B.title}
-      className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-5 shadow-card"
-    >
-      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-        <Wallet className="size-5" strokeWidth={1.75} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-meta text-muted-foreground">{B.title}</p>
-        <p className="text-foreground">
-          <span className="num text-kpi font-semibold">{formatNumber(clients)}</span>{" "}
-          <span className="text-sm text-muted-foreground">{B.unit}</span>
-        </p>
-        {extras.length ? <p className="num mt-0.5 text-meta text-muted-foreground">{extras.join(" · ")}</p> : null}
+    <Stage>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-white/85">{B.title}</p>
+          <p className="mt-3 flex items-baseline gap-3">
+            <span className="num text-[3rem] font-bold leading-none sm:text-[3.75rem]">{formatNumber(clients)}</span>
+            <span className="text-lg font-semibold">{B.unit}</span>
+          </p>
+          {extras.length ? <p className="mt-3 text-sm text-white/85">{extras.join(" · ")}</p> : null}
+        </div>
+        {clients > 0 ? (
+          <Button asChild size="xl" className={cn(stageButton, "max-sm:w-full")}>
+            <Link href="/dashboard/campaigns/new">
+              {PAYMENT.newCampaignCta} <ArrowLeft aria-hidden />
+            </Link>
+          </Button>
+        ) : null}
       </div>
-      {clients > 0 ? (
-        <Button asChild size="lg" variant="outline" className="max-sm:w-full">
-          <Link href="/dashboard/campaigns/new">
-            {PAYMENT.newCampaignCta} <ArrowLeft aria-hidden />
-          </Link>
-        </Button>
-      ) : null}
-    </section>
+    </Stage>
   )
 }
 
@@ -304,7 +301,7 @@ function OrdersTable({ orders, onBuy }: { orders: SWRResponse<{ items: OrderList
             <li key={o.id}>
               <Link
                 href={`/dashboard/billing/${o.id}`}
-                className="block rounded-xl border bg-card p-4 shadow-card transition-colors duration-[var(--dur-1)] hover:border-border-strong"
+                className="block rounded-2xl border bg-card p-4 shadow-card transition-colors duration-[var(--dur-1)] hover:border-border-strong"
               >
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0">
@@ -376,7 +373,7 @@ function Ledger() {
           ))}
         </DataTable>
       </div>
-      <ul className="divide-y rounded-xl border bg-card shadow-card md:hidden">
+      <ul className="divide-y rounded-2xl border bg-card shadow-card md:hidden">
         {txs.data.items.map((t) => (
           <li key={t.id} className="flex items-start justify-between gap-3 p-4">
             <span className="min-w-0">

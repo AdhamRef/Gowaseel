@@ -11,7 +11,7 @@ import { TONE_SOFT, TONE_SOLID, type StatusTone } from "./status"
  * in ./chart, ./tabs, ./action-bar).
  */
 
-export const cardBase = "rounded-xl border border-border bg-card shadow-card"
+export const cardBase = "rounded-2xl border border-border bg-card shadow-card"
 
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
@@ -66,7 +66,7 @@ export function PageHeader({
               {eyebrow ? <span className="font-medium">{eyebrow}</span> : null}
             </nav>
           ) : null}
-          <h1 className="font-display text-h2 font-semibold text-foreground">{title}</h1>
+          <h1 className="font-display text-h1 font-bold text-foreground">{title}</h1>
           {description ? <p className="mt-1.5 max-w-[40rem] text-sm text-muted-foreground">{description}</p> : null}
         </div>
       </div>
@@ -99,7 +99,7 @@ export function Panel({
       {title || actions ? (
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-5 py-3 sm:px-6">
           <div className="min-w-0">
-            {title ? <h2 className="text-base font-semibold text-foreground">{title}</h2> : null}
+            {title ? <h2 className="font-display text-base font-bold text-foreground">{title}</h2> : null}
             {description ? <p className="mt-0.5 text-meta text-muted-foreground">{description}</p> : null}
           </div>
           {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -128,7 +128,7 @@ export function PanelLink({ href, children }: { href: string; children: ReactNod
 export function SectionTitle({ children, actions, className }: { children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>
-      <h2 className="text-h3 font-semibold text-foreground">{children}</h2>
+      <h2 className="font-display text-h3 font-bold text-foreground">{children}</h2>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
     </div>
   )
@@ -470,10 +470,10 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn("rounded-xl border border-dashed border-border-strong bg-canvas p-6 text-center sm:p-8", className)}>
+    <div className={cn("rounded-2xl border border-dashed border-border-strong bg-card p-6 text-center sm:p-10", className)}>
       {preview === true ? <GhostLines /> : preview ? <div className="mx-auto mb-6 max-w-[24rem]">{preview}</div> : null}
       <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary [&_svg]:size-6">{icon ?? <Inbox aria-hidden />}</span>
-      <h3 className="mt-4 text-h3 font-semibold text-foreground">{title}</h3>
+      <h3 className="mt-4 font-display text-h3 font-bold text-foreground">{title}</h3>
       {description ? <p className="mx-auto mt-1 max-w-[28rem] text-sm text-muted-foreground">{description}</p> : null}
       {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </div>

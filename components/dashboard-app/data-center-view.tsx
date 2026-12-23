@@ -138,7 +138,7 @@ export function DataCenterView() {
         المكتبة مشتركة بين كل حسابات جوميكسو، مش حصرية لحساب واحد. حملاتك وخططك نفسها مش بتظهر لحد تاني.
       </Callout>
 
-      <section className="grid gap-px overflow-hidden rounded-xl border border-border bg-border shadow-card sm:grid-cols-3 [&>*]:bg-card" aria-label="صلاحيتك">
+      <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border shadow-card sm:grid-cols-3 [&>*]:bg-card" aria-label="صلاحيتك">
         <div className="p-5">
           <p className="text-meta text-muted-foreground">المتاح ليك</p>
           <p className="mt-2 text-sm font-semibold leading-6">{scope}</p>
@@ -323,7 +323,7 @@ export function DataCenterView() {
           </Panel>
 
           {picked.size ? (
-            <div className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-xl border border-border bg-popover px-4 py-3 shadow-raised" role="region" aria-label="العملاء المختارين">
+            <div className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-2xl border border-border bg-popover px-4 py-3 shadow-raised" role="region" aria-label="العملاء المختارين">
               <span className="num text-sm font-semibold text-foreground">اخترت {formatNumber(picked.size)} عميل</span>
               <Button size="sm" disabled={busy} onClick={() => take({ businessIds: [...picked] })}>
                 {busy ? "بنضيفهم…" : paid ? `ضيفهم لحسابي (${formatNumber(picked.size)} من رصيدك)` : "ضيفهم لحسابي"}

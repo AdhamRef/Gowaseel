@@ -13,6 +13,7 @@ export const DASHBOARD = {
       body: "اختار نوع عملائك والمنطقة، وهتشوف التكلفة قبل أي خصم.",
       bodyTrial: (n: string) => `عندك معاينة ببلاش لأول ${n} عميل. جرّبها قبل ما تدفع.`,
       cta: "جهّز أول حملة",
+      preview: "قايمتك هتبقى بالشكل ده",
     },
     /** Phase 1: a saved plan that isn't paid yet («خطتك جاهزة — كمّل الدفع»). */
     planReady: {
@@ -37,6 +38,7 @@ export const DASHBOARD = {
       terms: "مرة واحدة · مفيش اشتراك · الرصيد مالوش تاريخ انتهاء",
     },
     pendingPayment: {
+      steps: ["حوّل وارفع صورة التحويل", "بنراجع التحويل", "رصيدك يظهر هنا"],
       title: {
         AWAITING_TRANSFER: "فاضل تحوّل وترفع صورة التحويل",
         PENDING_REVIEW: "بنراجع تحويلك",
@@ -76,6 +78,7 @@ export const DASHBOARD = {
       body: (campaign: string, need: string, have: string) => `حملة ${campaign} محتاجة ${need}، ورصيدك ${have}. زوّد رصيدك وكمّل من نفس المكان، حملتك محفوظة.`,
       recommended: (name: string, price: string) => `الباقة اللي بتغطيها: ${name} · ${price} · مرة واحدة`,
       none: "مفيش باقة واحدة بتغطي الحملة دي. قلّل العدد أو اختار أكبر باقة.",
+      rows: { need: "الحملة محتاجة", have: "رصيدك دلوقتي" },
       cta: "شوف الباقة المناسبة",
       secondary: "أو ابدأ بعدد أقل",
     },
@@ -117,6 +120,25 @@ export const DASHBOARD = {
       cta: "جهّز خطتي",
     },
   },
+  /** Latest campaign's next uncalled clients, on the home stage. */
+  firstClients: {
+    title: "ابدأ بدول دلوقتي",
+    note: "اتصل أو ابعت واتساب، وبعدها علّمه «اتواصلت» عشان يظهر اللي بعده.",
+    askCall: (name: string) => `كلّمت «${name}»؟`,
+    askWhatsapp: (name: string) => `بعت لـ«${name}» واتساب؟`,
+    askBody: "علّمه «اتواصلت» عشان تتابع معاه.",
+    askAction: "اتواصلت",
+  },
+  /** Home: from «وصلك» to «مهتم», in three counts. */
+  progress: {
+    title: "وصلت لفين مع عملاءك",
+    delivered: "عميل وصلك",
+    contacted: "اتواصلت معاهم",
+    interested: "مهتمين",
+    month: (n: string) => `${n} منهم الشهر ده`,
+    link: "افتح اللي بتتابعهم",
+    hint: "علّم كل عميل كلّمته، والأرقام دي هتتحرك معاك.",
+  },
   /** Getting-started checklist: 3 items, the first one pre-completed (goal gradient). */
   checklist: {
     title: "ابدأ مع جوميكسو",
@@ -132,6 +154,7 @@ export const DASHBOARD = {
   checklistFirstCampaign: (trial: boolean) => (trial ? "جرّب بمعاينة ببلاش أو برصيد صغير." : "ابدأ برصيد صغير، وهتشوف التكلفة قبل أي خصم."),
   repeat: {
     title: "حملتك الجاية",
+    tag: "اقتراح لحملتك الجاية",
     lead: "اقتراحات من حملاتك اللي فاتت: نفس الخدمة، منطقة أو نوع عملاء تاني.",
     sameOfferNewArea: (target: string, area: string, newArea: string) => `جرّبت ${target} في ${area}؟ ممكن تبدأ حملة لنفس الخدمة في ${newArea}.`,
     sameAreaNewTarget: (newTarget: string, area: string) => `ابدأ حملة على ${newTarget} في ${area} بنفس الخدمة.`,
@@ -150,9 +173,11 @@ export const DASHBOARD = {
     title: "إزاي تستفيد من قايمتك",
     items: [
       { key: "opener", title: "الرسالة الأولى", body: "افتح أي عميل، انسخ الرسالة الأولى، عدّلها بأسلوبك وابعتها بنفسك. جوميكسو مش بيبعت نيابة عنك." },
-      { key: "status", title: "تابع مين اتواصلت معاه", body: "علّم كل عميل «اتواصلت» أو «مهتم»، وهتلاقيهم في «عملائي» من كل حملاتك." },
+      { key: "status", title: "تابع مين اتواصلت معاه", body: "علّم كل عميل «اتواصلت» أو «مهتم»، وهتلاقيهم في «بتتابعهم» من كل حملاتك." },
       { key: "export", title: "نزّل أو جمّع", body: "نزّل قايمتك Excel، أو جمّع عملاء من حملات مختلفة في قايمة متابعة واحدة." },
     ],
+    /** Campaigns without first messages: the first tip is about contacting, never about a message that isn't there. */
+    plain: { key: "opener", title: "كلّمهم من هنا", body: "اضغط اتصل أو واتساب جنب أي عميل. إنت اللي بتكلّمه بنفسك، جوميكسو مش بيبعت نيابة عنك." },
     dismiss: "فهمت",
   },
   preview: {

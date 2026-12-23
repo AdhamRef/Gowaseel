@@ -278,7 +278,7 @@ export function Checkout({
         {ctx.audiencePlanId && !plan.data && !plan.error ? (
           <div aria-hidden className="h-[4.5rem] animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
         ) : label ? (
-          <section aria-label={C.planLabel} className="relative overflow-hidden rounded-xl border bg-card shadow-card">
+          <section aria-label={C.planLabel} className="relative overflow-hidden rounded-2xl border bg-card shadow-card">
             <div className="relative flex items-center gap-4 bg-canvas px-5 py-4">
               <Guilloche
                 variant="wave"
@@ -320,7 +320,7 @@ export function Checkout({
 
         <section aria-labelledby="pick-title" className="space-y-4">
           <div>
-            <h2 id="pick-title" className="text-h3 font-semibold text-foreground">
+            <h2 id="pick-title" className="font-display text-h3 font-bold text-foreground">
               {C.pickTitle}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">{C.pickHint}</p>
@@ -336,10 +336,17 @@ export function Checkout({
             onSelect={setPicked}
           />
         </section>
+
+        <section aria-labelledby="how-title" className="rounded-2xl border bg-card p-5 shadow-card sm:p-6">
+          <h2 id="how-title" className="mb-5 font-display text-base font-bold text-foreground">
+            {C.howTitle}
+          </h2>
+          <PaymentTracker autoStart={!!ctx.audiencePlanId} status={null} orientation="auto" />
+        </section>
       </div>
 
       <aside className="space-y-5 lg:sticky lg:top-20">
-        <section aria-labelledby="summary-title" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+        <section aria-labelledby="summary-title" className="rounded-2xl border bg-card p-5 shadow-card sm:p-6">
           <h2 id="summary-title" className="text-meta font-semibold text-muted-foreground">
             {PAYMENT.summaryTitle}
           </h2>
@@ -372,16 +379,10 @@ export function Checkout({
 
         <FounderCard whatsappLink={support?.whatsappLink} hours={support?.supportHours} />
 
-        <section aria-labelledby="how-title" className="rounded-xl border bg-card p-5 shadow-card">
-          <h2 id="how-title" className="mb-4 text-sm font-semibold text-foreground">
-            {C.howTitle}
-          </h2>
-          <PaymentTracker autoStart={!!ctx.audiencePlanId} status={null} orientation="vertical" />
-        </section>
       </aside>
 
       {stickyCta ? (
-        <ActionBar>
+        <ActionBar label={followButton ? undefined : C.barNote} value={followButton ? undefined : amount}>
           {followButton ?? (
             <Button
               size="xl"
@@ -390,7 +391,7 @@ export function Checkout({
               disabled={!!buying}
               onClick={() => buy(chosen.key)}
             >
-              {buying === "VODAFONE_CASH" ? C.busy : cta}
+              {buying === "VODAFONE_CASH" ? C.busy : C.barCta}
             </Button>
           )}
         </ActionBar>

@@ -164,11 +164,17 @@ describe("onboarding filter panel", () => {
     expect(text(html)).toContain("Advanced filters")
   })
 
-  it("contact requirements: email is shown as unavailable, website has preference vs condition", () => {
+  it("contact requirements: plain words, email is not offered, a number may not answer", () => {
     const t = text(renderToStaticMarkup(<ContactRequirements requirePhone requireWebsite={false} preferWebsite onRequirePhone={() => {}} onWebsite={() => {}} locale="en" />))
-    expect(t).toContain("Not available with the current source")
-    expect(t).toContain("Preference — ordering only")
+    // Nothing we can't deliver is offered, and no internal labels at the moment of spending.
+    expect(t).not.toMatch(/email/i)
+    expect(t).not.toMatch(/current source|Applied by us/)
+    expect(t).toContain("Website preferred")
     expect(t).toContain("does not mean it answers")
+    const ar = text(renderToStaticMarkup(<ContactRequirements requirePhone requireWebsite={false} preferWebsite onRequirePhone={() => {}} onWebsite={() => {}} />))
+    expect(ar).not.toMatch(/إيميل|المصدر|شرط|بيستبعد/)
+    expect(ar).toContain("مش هيتحسب عليك")
+    expect(ar).toContain("ما تردش")
   })
 })
 

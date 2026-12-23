@@ -194,13 +194,13 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         <div className="flex min-w-0 flex-col gap-6">
           {!closed && !isCard ? (
             // Phones: while the buyer still has to transfer, amount → wallet → upload come first (§1.3).
-            <section aria-label="خطوات الدفع" className={cn("rounded-xl border bg-card p-5 shadow-card sm:p-6", SHOW_TRANSFER.includes(o.status) && "max-lg:order-3")}>
+            <section aria-label="خطوات الدفع" className={cn("rounded-2xl border bg-card p-5 shadow-card sm:p-6", SHOW_TRANSFER.includes(o.status) && "max-lg:order-3")}>
               <PaymentTracker autoStart={!!o.plan && !(o.status === "APPROVED" && !o.campaign?.jobId)} status={o.status} />
             </section>
           ) : null}
 
           {isCard && o.status === "AWAITING_TRANSFER" ? (
-            <section role="status" aria-live="polite" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+            <section role="status" aria-live="polite" className="rounded-2xl border bg-card p-5 shadow-card sm:p-6">
               <h2 className="flex items-center gap-2 text-h3 font-semibold text-foreground">
                 <Loader2 className="size-5 animate-spin text-primary motion-reduce:animate-none" aria-hidden /> {PAYMENT.card.waitingTitle}
               </h2>
@@ -223,7 +223,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           ) : null}
 
           {o.status === "APPROVED" ? (
-            <section className="relative overflow-hidden rounded-xl border border-success/25 bg-success-soft p-5 sm:p-6">
+            <section className="relative overflow-hidden rounded-2xl border border-success/25 bg-success-soft p-5 sm:p-6">
               <div className="flex items-start gap-3.5">
                 <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-success text-success-foreground">
                   <PartyPopper className="size-5" strokeWidth={1.75} />
@@ -249,7 +249,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           ) : null}
 
           {o.status === "PENDING_REVIEW" ? (
-            <section aria-labelledby="wait-title" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+            <section aria-labelledby="wait-title" className="rounded-2xl border bg-card p-5 shadow-card sm:p-6">
               <h2 id="wait-title" className="flex items-center gap-2 text-h3 font-semibold text-foreground">
                 <CheckCircle2 className="size-5 text-success" aria-hidden /> {justSubmitted ? PAYMENT.dropzone.received : S.PENDING_REVIEW.title}
               </h2>
@@ -286,7 +286,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           ) : null}
 
           {o.status === "NEEDS_INFO" ? (
-            <section className="rounded-xl border border-warning/30 bg-warning-soft p-5 sm:p-6">
+            <section className="rounded-2xl border border-warning/30 bg-warning-soft p-5 sm:p-6">
               <h2 className="text-h3 font-semibold text-warning-ink">{S.NEEDS_INFO.title}</h2>
               <p className="mt-1 text-sm text-foreground">{S.NEEDS_INFO.body}</p>
               {o.infoRequest ? (
@@ -307,7 +307,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           ) : null}
 
           {o.status === "REJECTED" ? (
-            <section className="rounded-xl border border-destructive/25 bg-destructive-soft p-5 sm:p-6">
+            <section className="rounded-2xl border border-destructive/25 bg-destructive-soft p-5 sm:p-6">
               <h2 className="text-h3 font-semibold text-destructive-ink">{S.REJECTED.title}</h2>
               <p className="mt-1 text-sm text-foreground">{S.REJECTED.body}</p>
               {o.rejectionReason ? (
@@ -345,7 +345,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           ) : null}
 
           {!isCard && SHOW_TRANSFER.includes(o.status) ? (
-            <section aria-labelledby="transfer-title" className={cn("relative overflow-hidden rounded-xl border bg-card shadow-card", o.status !== "AWAITING_TRANSFER" && "order-2")}>
+            <section aria-labelledby="transfer-title" className={cn("relative overflow-hidden rounded-2xl border bg-card shadow-card", o.status !== "AWAITING_TRANSFER" && "order-2")}>
               <div className="relative border-b bg-canvas px-5 py-4 sm:px-6">
                 <Guilloche variant="wave" className="pointer-events-none absolute inset-0 size-full text-primary/[0.07]" />
                 <h2 id="transfer-title" className="relative text-h3 font-semibold text-foreground">
@@ -403,7 +403,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         </div>
 
         <aside className="space-y-5 lg:sticky lg:top-20">
-          <section aria-labelledby="order-summary" className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+          <section aria-labelledby="order-summary" className="rounded-2xl border bg-card p-5 shadow-card sm:p-6">
             <h2 id="order-summary" className="text-meta font-semibold text-muted-foreground">
               {PAYMENT.summaryTitle}
             </h2>
@@ -427,7 +427,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           {FOUNDER_ON ? (
             <FounderCard className={!isCard && SHOW_TRANSFER.includes(o.status) ? "max-lg:hidden" : undefined} whatsappLink={support?.whatsappLink} whatsappLabel={waLabel} hours={support?.supportHours} />
           ) : (
-            <section className="rounded-xl border bg-card p-5 shadow-card">
+            <section className="rounded-2xl border bg-card p-5 shadow-card">
               <p className="text-sm text-foreground">{PAYMENT.whatsapp.help}</p>
               <div className="mt-3">
                 {waButton ?? (
@@ -440,7 +440,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           )}
 
           {o.submissions.length ? (
-            <section aria-labelledby="subs-title" className="rounded-xl border bg-card p-5 shadow-card">
+            <section aria-labelledby="subs-title" className="rounded-2xl border bg-card p-5 shadow-card">
               <h2 id="subs-title" className="text-sm font-semibold text-foreground">
                 {PAYMENT.dropzone.versions}
               </h2>

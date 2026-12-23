@@ -89,7 +89,7 @@ function ChoiceCard({ selected, onClick, icon, title, text, badge, disabled }: {
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "relative flex w-full items-start gap-3 rounded-xl border bg-card p-4 text-start transition-[border-color,box-shadow,background-color] duration-[var(--dur-1)] disabled:cursor-not-allowed disabled:opacity-60",
+        "relative flex w-full items-start gap-3 rounded-2xl border bg-card p-4 text-start transition-[border-color,box-shadow,background-color] duration-[var(--dur-1)] disabled:cursor-not-allowed disabled:opacity-60",
         selected ? "border-primary bg-accent shadow-[0_0_0_1px_var(--primary)]" : "border-border-strong hover:border-input",
         focusRing,
       )}
@@ -165,10 +165,12 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   const profiles = useSWR<{ items: BusinessProfile[] }>("/api/profiles", fetcher)
   const list = useMemo(() => profiles.data?.items ?? [], [profiles.data])
   // Free-preview claims follow caps.trial (served by /api/packages), never the config limit alone.
-  const catalog = useSWR<{ trial?: { available: boolean }; packages: { key: string; name: string; priceMinor: number; deepResearch: number }[] }>("/api/packages", fetcher)
+  const catalog = useSWR<{ aiAvailable?: boolean; trial?: { available: boolean }; packages: { key: string; name: string; priceMinor: number; deepResearch: number }[] }>("/api/packages", fetcher)
   const walletInfo = useSWR<{ creditsPerRecord?: number }>("/api/wallet", fetcher)
   const cpr = Math.max(1, walletInfo.data?.creditsPerRecord ?? 1)
   const trialOn = previewModeVisible(catalog.data?.trial?.available === true)
+  // First messages are offered only while they can really be written (admin switch + key).
+  const aiOn = catalog.data?.aiAvailable === true
 
   const [step, setStep] = useState(() => builderStartStep(initial))
   const [intent, setIntent] = useState<Intent>(initial.intent)
@@ -228,6 +230,19 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   useEffect(() => {
     if (catalog.data && !trialOn && mode === "PREVIEW") setMode("BASIC")
   }, [catalog.data, trialOn, mode])
+
+  // "With messages" stays the default only when it can run and there is balance for it; a customer's own choice wins.
+  const modePicked = useRef(false)
+  const aiBalance = wallet ? wallet.aiAvailable ?? 0 : null
+  useEffect(() => {
+    if (mode !== "AI_PROSPECTING") return
+    if (catalog.error || (catalog.data && !aiOn)) setMode("BASIC")
+    else if (aiOn && aiBalance === 0 && !modePicked.current && !initial.mode) setMode("BASIC")
+  }, [catalog.data, catalog.error, aiOn, aiBalance, mode, initial.mode])
+  function pickMode(m: Mode) {
+    modePicked.current = true
+    setMode(m)
+  }
 
   /**
    * Types changed: the keywords restart from the mix of every chosen type's
@@ -328,8 +343,26 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
     formTop.current?.scrollIntoView({ block: "start", behavior: "smooth" })
   }
 
+  /** The button never sits there greyed out: it says what is missing and takes the customer to it. */
+  function showMissing() {
+    const [id, message] =
+      step === 0
+        ? hasType
+          ? ["gov", "اختار المحافظة عشان نكمّل"]
+          : ["biz-type", "اختار نوع النشاط عشان نكمّل"]
+        : profile
+          ? ["offer", "اكتب بتبيع إيه عشان نكمّل"]
+          : quickOffer.trim().length < 3
+            ? ["qoffer", "اكتب بتبيع إيه عشان نكمّل"]
+            : ["qname", "اكتب اسم شغلك عشان نكمّل"]
+    toast.error(message)
+    const el = document.getElementById(id)
+    el?.scrollIntoView({ block: "center" })
+    el?.focus({ preventScroll: true })
+  }
+
   function next() {
-    if (!stepReady[step]) return
+    if (!stepReady[step]) return showMissing()
     goTo(Math.min(last, step + 1))
   }
 
@@ -364,6 +397,8 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   const whereLabel = [cityNode?.districts?.find((d) => d.key === district)?.ar, cityNode && cityNode.ar !== governorate?.ar ? cityNode.ar : null, governorate?.ar].filter(Boolean).join("، ")
   const typeNames = categoryKeys.map((k) => CATEGORIES.find((c) => c.key === k)?.ar).filter(Boolean)
   const whoLabel = [...typeNames, keywords.trim()].filter(Boolean).join(" + ") || null
+  // One kind of campaign only → nothing to choose, so nothing to show.
+  const hasModes = trialOn || (isBusiness && aiOn)
   const modeLabel = aiMode ? "بالرسايل" : effectiveMode === "PREVIEW" ? "معاينة ببلاش" : "من غير رسايل"
   const returnTo = {
     label: whoLabel && whereLabel ? `${whoLabel} في ${whereLabel}` : "حملتك",
@@ -405,7 +440,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
   const launchDisabled = busy || estimating || !estimate || !estimate.providerAvailable || cannotAfford || aiBlocked || !targetReady || !!estimate.unsupportedFilters?.length || firstMissing !== -1
   const primary =
     step < last ? (
-      <Button type="button" size="xl" disabled={!stepReady[step] || busy} onClick={next}>
+      <Button type="button" size="xl" disabled={busy} onClick={next}>
         التالي <ArrowLeft aria-hidden />
       </Button>
     ) : (
@@ -509,7 +544,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                 </fieldset>
 
                 {/* Search words: advanced, folded by default */}
-                <div className="rounded-xl border border-border bg-canvas">
+                <div className="rounded-2xl border border-border bg-canvas">
                   <button
                     type="button"
                     aria-expanded={termsOpen}
@@ -572,17 +607,17 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                 <LeadFilters value={filters} onChange={setFilters} support={estimate?.filterSupport ?? {}} enrichment={estimate?.enrichment ?? null} open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} />
                 {estimate?.unsupportedFilters?.length ? <Callout tone="warning">{leadFiltersCopy().unsupportedWarning}</Callout> : null}
 
-                <div className="border-t border-border pt-6">
+                {hasModes ? <div className="border-t border-border pt-6">
                   <p className={FIELD_LABEL}>نوع الحملة</p>
                   <div className={cn("grid gap-3", trialOn ? "xl:grid-cols-3" : "md:grid-cols-2")}>
-                    {isBusiness ? (
-                      <ChoiceCard selected={aiMode} onClick={() => setMode("AI_PROSPECTING")} icon={<MessageSquareText />} title="بالرسايل" badge="بننصح بيها" text="ومع كل عميل سبب اختياره ورسالة أولى تعدّلها وتبعتها." />
+                    {isBusiness && aiOn ? (
+                      <ChoiceCard selected={aiMode} onClick={() => pickMode("AI_PROSPECTING")} icon={<MessageSquareText />} title="بالرسايل" badge="بننصح بيها" text="ومع كل عميل سبب اختياره ورسالة أولى تعدّلها وتبعتها." />
                     ) : null}
-                    <ChoiceCard selected={effectiveMode === "BASIC"} onClick={() => setMode("BASIC")} icon={<Database />} title="من غير رسايل" text="اسم العميل وبيانات التواصل المتاحة، من غير رسايل." />
+                    <ChoiceCard selected={effectiveMode === "BASIC"} onClick={() => pickMode("BASIC")} icon={<Database />} title="من غير رسايل" text="اسم العميل وبيانات التواصل المتاحة، من غير رسايل." />
                     {trialOn ? (
                       <ChoiceCard
                         selected={effectiveMode === "PREVIEW"}
-                        onClick={() => setMode("PREVIEW")}
+                        onClick={() => pickMode("PREVIEW")}
                         disabled={trialRemaining <= 0}
                         icon={<Eye />}
                         title="معاينة ببلاش"
@@ -596,11 +631,11 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                       <Callout tone="success">اخترنالك المعاينة الببلاش عشان تشوف عملاء حقيقيين لنفس خطتك قبل ما تدفع. لما تعجبك، زوّد رصيدك وكمّل نفس الحملة.</Callout>
                     </div>
                   ) : null}
-                </div>
+                </div> : null}
 
                 {/* Only AI messages need to know what you sell — asked here, never before the target. */}
                 {needsOffer(intent, effectiveMode) ? (
-                  <div className="space-y-5 rounded-xl border border-border bg-canvas p-4 sm:p-5">
+                  <div className="space-y-5 rounded-2xl border border-border bg-canvas p-4 sm:p-5">
                     <div>
                       <p className="text-sm font-semibold text-foreground">الرسالة الأولى هتتكتب على أساس إيه؟</p>
                       <p className="text-meta text-muted-foreground">بنحتاجها للرسايل بس. تقدر تعدّلها بعدين من «ملف شركتي».</p>
@@ -680,11 +715,11 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
                   <Input id="cname" fieldSize="lg" maxLength={120} placeholder={whoLabel && whereLabel ? `${whoLabel} · ${whereLabel}` : "مثلًا: كاميرات · محلات الجيزة"} value={campaignName} onChange={(e) => setCampaignName(e.target.value)} />
                 </Field>
                 {/* Mobile summary (the receipt sits beside the form on desktop). */}
-                <dl className="divide-y divide-border rounded-xl border border-border lg:hidden">
+                <dl className="divide-y divide-border rounded-2xl border border-border lg:hidden">
                   {[
                     { k: "مين", v: whoLabel, s: 0 },
                     { k: "فين", v: whereLabel, s: 0 },
-                    { k: "العدد والنوع", v: `${formatNumber(body.requestedCount)} عميل · ${modeLabel}`, s: 1 },
+                    hasModes ? { k: "العدد والنوع", v: `${formatNumber(body.requestedCount)} عميل · ${modeLabel}`, s: 1 } : { k: "العدد", v: `${formatNumber(body.requestedCount)} عميل`, s: 1 },
                   ].map((r) => (
                     <div key={r.k} className="flex items-center gap-3 px-4 py-3">
                       <dt className="w-20 shrink-0 text-meta text-muted-foreground">{r.k}</dt>
@@ -724,7 +759,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
             <span className="flex-1" />
             <div className="hidden md:block">
               {step < last ? (
-                <Button type="button" size="lg" className="min-w-[9rem]" disabled={!stepReady[step] || busy} onClick={next}>
+                <Button type="button" size="lg" className="min-w-[9rem]" disabled={busy} onClick={next}>
                   التالي <ArrowLeft aria-hidden />
                 </Button>
               ) : (
@@ -743,7 +778,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
               { k: "مين", v: whoLabel, s: 0 },
               { k: "فين", v: whereLabel || null, s: 0 },
               { k: "العدد", v: `${formatNumber(body.requestedCount)} عميل`, s: 1 },
-              { k: "النوع", v: modeLabel, s: 1 },
+              ...(hasModes ? [{ k: "النوع", v: modeLabel, s: 1 }] : []),
             ].map((r) => (
               <div key={r.k} className="flex items-baseline gap-1 text-sm">
                 <dt className="shrink-0 text-muted-foreground">{r.k}</dt>
@@ -803,7 +838,7 @@ export function CampaignBuilder({ initial }: { initial: CampaignPrefill }) {
             ) : null}
           </Receipt>
 
-          <p className="flex gap-2 rounded-xl border border-border bg-card p-4 text-meta text-muted-foreground">
+          <p className="flex gap-2 rounded-2xl border border-border bg-card p-4 text-meta text-muted-foreground">
             <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> {TIPS[BUILDER_STEPS[step].key]}
           </p>
         </aside>

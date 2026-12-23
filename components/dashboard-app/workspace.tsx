@@ -69,8 +69,8 @@ export interface ColumnDef {
 export const RESULT_COLUMNS: ColumnDef[] = [
   { key: "name", label: "الاسم", icon: Building2, hue: "slate", width: 240 },
   { key: "category", label: "نوع النشاط", icon: Tag, hue: "violet", width: 150 },
-  { key: "area", label: "المنطقة", icon: MapPin, hue: "coral", width: 170 },
-  { key: "phone", label: "التليفون", icon: Phone, hue: "emerald", width: 210 },
+  { key: "area", label: "المنطقة", icon: MapPin, hue: "coral", width: 154 },
+  { key: "phone", label: "التليفون", icon: Phone, hue: "emerald", width: 224 },
   { key: "website", label: "الموقع", icon: Globe, hue: "blue", width: 180 },
   { key: "email", label: "الإيميل", icon: Mail, hue: "amber", width: 200 },
   { key: "quality", label: "النشاط", icon: Activity, hue: "emerald", width: 200 },

@@ -89,7 +89,8 @@ export const PAYMENT = {
     recommendedTag: "بننصح بيها",
     chosen: "اخترت دي",
     choose: "اختار دي",
-    receiptTitle: (name: string) => `إيصال · ${name}`,
+    clientsUnit: "عميل",
+    perClient: (egp: string) => `يعني ${egp} للعميل`,
     rows: {
       clients: "عدد العملاء",
       perClient: "سعر العميل",
@@ -110,6 +111,9 @@ export const PAYMENT = {
     /** «حوّل 799 جنيه وابدأ حملتك» */
     cta: (amount: string) => `حوّل ${amount} وابدأ حملتك`,
     ctaTopUp: (amount: string) => `حوّل ${amount} وزوّد رصيدك`,
+    /** Phone bar: it shows before the terms are read, so it says nothing is paid yet. */
+    barCta: "كمّل الطلب",
+    barNote: "مفيش خصم دلوقتي",
     busy: "بنجهز طلبك…",
     nextStepNote: "رقم المحفظة ورقم طلبك هيظهروا في الخطوة الجاية. مفيش أي خصم من غير ما تحوّل بنفسك.",
     receiverLine: (name: string) => `هتحوّل لمحفظة باسم ${name}`,

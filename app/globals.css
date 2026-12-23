@@ -559,6 +559,16 @@ html:has(#final) [data-cta="footer"] {
   .hero-timer { transform-origin: right; animation: hero-timer var(--ms) linear both; }
 }
 
+/* The app's one bold panel per screen (kit/stage.tsx). Darker than .hero-stage: it carries small white text. */
+.app-stage {
+  background:
+    radial-gradient(50% 70% at 0% 100%, color-mix(in srgb, var(--teal) 62%, transparent), transparent 72%),
+    radial-gradient(60% 80% at 100% 0%, #2a5fdc, transparent 70%),
+    linear-gradient(200deg, #1748c4, #0f2f86 65%, #0a1b3d);
+  color: #fff;
+  --ring: #ffffff;
+}
+
 /* ---- Landing sections: the hero's stage, reused ---- */
 .final-stage {
   background-image:

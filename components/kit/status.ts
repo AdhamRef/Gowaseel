@@ -43,7 +43,7 @@ export const ORDER_STATUS: Record<OrderStatus, { tone: StatusTone; label: string
 export const JOB_STATUS: Record<JobStatus, { tone: StatusTone; label: string }> = {
   QUEUED: { tone: "neutral", label: "في الدور" },
   RUNNING: { tone: "live", label: "شغالة" },
-  PARTIAL: { tone: "warning", label: "خلصت جزئيًا" },
+  PARTIAL: { tone: "warning", label: "خلصت بعدد أقل" },
   COMPLETED: { tone: "success", label: "خلصت" },
   FAILED: { tone: "danger", label: "وقفت" },
   CANCELLED: { tone: "neutral", label: "اتلغت" },

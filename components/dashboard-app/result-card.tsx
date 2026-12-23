@@ -199,7 +199,7 @@ export function ResultCard({
     <article
       aria-label={row.name}
       data-state={selected ? "selected" : undefined}
-      className={cn("overflow-hidden rounded-xl border bg-card shadow-card", selected ? "border-primary/40 ring-2 ring-primary/15" : "border-border")}
+      className={cn("overflow-hidden rounded-2xl border bg-card shadow-card", selected ? "border-primary/40 ring-2 ring-primary/15" : "border-border")}
     >
       <div className="flex items-start gap-3 px-4 pt-4">
         {onToggle ? (
@@ -252,7 +252,7 @@ export function ResultCard({
       ) : (
         <div className="flex gap-2 px-4 pt-3" role="group" aria-label={`تواصل مع ${row.name}`}>
           {c.tel && !demo ? (
-            <a href={c.tel} onClick={() => contacted("call")} className={cn(action, focusRing)}>
+            <a href={c.tel} onClick={() => contacted("call")} className={cn(action, "border-primary/20 bg-accent text-primary hover:bg-primary/15", focusRing)}>
               <Phone className="size-[1.125rem]" aria-hidden /> اتصل
             </a>
           ) : (
@@ -261,7 +261,7 @@ export function ResultCard({
             </span>
           )}
           {c.whatsapp && !demo ? (
-            <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => contacted("whatsapp")} className={cn(action, focusRing)}>
+            <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => contacted("whatsapp")} className={cn(action, "border-success/20 bg-success-soft text-success-ink hover:bg-success/15", focusRing)}>
               <MessageCircle className="size-[1.125rem] text-success" aria-hidden /> واتساب
             </a>
           ) : (

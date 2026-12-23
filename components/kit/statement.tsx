@@ -33,7 +33,7 @@ export function StatementCard({
   className?: string
 }) {
   return (
-    <section className={cn("overflow-hidden rounded-xl border bg-card text-card-foreground shadow-card", className)}>
+    <section className={cn("overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card", className)}>
       <header className="relative isolate overflow-hidden border-b bg-canvas px-5 py-3">
         <Guilloche variant="wave" className="absolute inset-0 -z-10 size-full text-primary/[0.09]" />
         <div className="flex items-start justify-between gap-3">

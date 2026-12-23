@@ -99,7 +99,7 @@ export default function ListDetailPage() {
   return (
     <Page className="pb-32 md:pb-16">
       <PageHeader
-        back={{ href: "/dashboard/lists", label: "القوايم" }}
+        back={{ href: "/dashboard/lists", label: "القوايم المحفوظة" }}
         title={name}
         description={data ? data.list.description || `${formatNumber(data.total)} عميل من حملات مختلفة` : undefined}
         actions={
@@ -146,7 +146,7 @@ export default function ListDetailPage() {
       {error ? (
         <ErrorState message={errorMessage(error)} onRetry={() => mutate()} />
       ) : isLoading && !data ? (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-2xl border bg-card">
           <GridLoading />
         </div>
       ) : !hasRows ? (
@@ -162,7 +162,7 @@ export default function ListDetailPage() {
           }
         />
       ) : (
-        <section aria-label={`عملاء قايمة ${name}`} className="md:overflow-hidden md:rounded-xl md:border md:bg-card md:shadow-card">
+        <section aria-label={`عملاء قايمة ${name}`} className="md:overflow-hidden md:rounded-2xl md:border md:bg-card md:shadow-card">
           <ul className="grid gap-3 md:hidden">
             {data.items.map((r, i) => (
               <li key={r.resultId}>
@@ -192,7 +192,7 @@ export default function ListDetailPage() {
               statusLabel="البيانات"
             />
           </div>
-          <div className="max-md:mt-3 max-md:overflow-hidden max-md:rounded-xl max-md:border">
+          <div className="max-md:mt-3 max-md:overflow-hidden max-md:rounded-2xl max-md:border">
             <GridPager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
           </div>
         </section>

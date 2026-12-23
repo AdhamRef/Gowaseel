@@ -119,8 +119,8 @@ export function ProofForm({
   }
 
   return (
-    <section id="proof" aria-labelledby="proof-title" className="scroll-mt-24 rounded-xl border bg-card p-5 shadow-card sm:p-6">
-      <h2 id="proof-title" className="text-h3 font-semibold text-foreground">
+    <section id="proof" aria-labelledby="proof-title" className="scroll-mt-24 rounded-2xl border bg-card p-5 shadow-card sm:p-6">
+      <h2 id="proof-title" className="font-display text-h3 font-bold text-foreground">
         {PAYMENT.proofTitle}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">{PAYMENT.proofHint}</p>

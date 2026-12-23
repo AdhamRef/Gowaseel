@@ -69,25 +69,25 @@ export function cleanFilters(f: LeadFiltersValue): LeadFiltersValue | null {
   return Object.keys(out).length ? out : null
 }
 
-function Badge({ tone, children }: { tone: "ok" | "muted" | "bad" | "kind"; children: ReactNode }) {
-  const cls = { ok: "bg-success-soft text-success-ink", muted: "bg-muted text-muted-foreground", bad: "bg-destructive-soft text-destructive-ink", kind: "border border-border bg-card text-foreground" }[tone]
+function Badge({ tone, children }: { tone: "muted" | "kind"; children: ReactNode }) {
+  const cls = { muted: "bg-muted text-muted-foreground", kind: "border border-border bg-card text-foreground" }[tone]
   return <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", cls)}>{children}</span>
 }
 
 function SupportBadge({ support, t }: { support?: Support; t: LeadFiltersDict }) {
-  const s = support ?? "UNSUPPORTED"
-  return <Badge tone={s === "SERVER" ? "ok" : s === "UNSUPPORTED" ? "bad" : "muted"}>{t.support[s]}</Badge>
+  // How an available filter is applied is our business; the customer only needs to know what isn't available.
+  return isOn(support) ? null : <Badge tone="muted">{t.support.UNSUPPORTED}</Badge>
 }
 
-function Row({ id, label, hint, kind, support, t, children }: { id: string; label: string; hint?: string; kind: Kind; support?: Support; t: LeadFiltersDict; children: ReactNode }) {
+function Row({ id, label, hint, kind, support, t, children }: { id: string; label: string; hint?: string; /** Left out where the choices already say it in plain words. */ kind?: Kind; support?: Support; t: LeadFiltersDict; children: ReactNode }) {
   const off = !isOn(support)
   return (
-    <div className={cn("rounded-xl border border-border bg-card p-3.5", off && "bg-canvas")}>
+    <div className={cn("rounded-2xl border border-border bg-card p-3.5", off && "bg-canvas")}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span id={`${id}-label`} className="text-sm font-semibold text-foreground">
           {label}
         </span>
-        <Badge tone="kind">{t.kind[kind]}</Badge>
+        {kind ? <Badge tone="kind">{t.kind[kind]}</Badge> : null}
         <SupportBadge support={support} t={t} />
       </div>
       <fieldset disabled={off} aria-labelledby={`${id}-label`} aria-describedby={hint ? `${id}-hint` : undefined} className="min-w-0">
@@ -124,7 +124,7 @@ function Check({ id, checked, onChange, label, hint, disabled }: { id: string; c
 
 /**
  * Contact requirements: phone (condition), website (none / preference /
- * condition), email (unavailable with the current source — shown, not hidden).
+ * condition). Email is not offered: the current source does not return it.
  */
 export function ContactRequirements({
   requirePhone,
@@ -149,7 +149,7 @@ export function ContactRequirements({
       <p id="contact-req-title" className="text-sm font-semibold text-foreground">
         {c.title}
       </p>
-      <Row id="req-phone" label={c.phone} hint={c.phoneHint} kind="HARD" support="LOCAL" t={t}>
+      <Row id="req-phone" label={c.phone} hint={c.phoneHint} support="LOCAL" t={t}>
         <div className="flex items-center gap-3">
           <Switch id="req-phone-input" checked={requirePhone} onCheckedChange={onRequirePhone} />
           <Label htmlFor="req-phone-input" className="cursor-pointer text-sm font-medium text-foreground">
@@ -157,7 +157,7 @@ export function ContactRequirements({
           </Label>
         </div>
       </Row>
-      <Row id="req-website" label={c.website} hint={c.websiteHint} kind={website === "prefer" ? "PREFERENCE" : "HARD"} support="LOCAL" t={t}>
+      <Row id="req-website" label={c.website} hint={c.websiteHint} support="LOCAL" t={t}>
         <Choice
           label={c.website}
           locale={locale}
@@ -165,13 +165,10 @@ export function ContactRequirements({
           onChange={(v) => onWebsite({ requireWebsite: v === "require", preferWebsite: v === "prefer" })}
           options={[
             { v: "any", label: c.websiteAny, hint: c.websiteAnyHint, icon: Globe },
-            { v: "prefer", label: c.websitePrefer, hint: c.websitePreferHint, icon: ArrowDownWideNarrow, tag: { label: t.kind.PREFERENCE.split(" — ")[0], tone: "soft" } },
-            { v: "require", label: c.websiteRequire, hint: c.websiteRequireHint, icon: Link2, tag: { label: t.kind.HARD.split(" — ")[0], tone: "hard" } },
+            { v: "prefer", label: c.websitePrefer, hint: c.websitePreferHint, icon: ArrowDownWideNarrow },
+            { v: "require", label: c.websiteRequire, hint: c.websiteRequireHint, icon: Link2 },
           ]}
         />
-      </Row>
-      <Row id="req-email" label={c.email} kind="HARD" support="UNSUPPORTED" t={t}>
-        <p className="text-xs leading-5 text-muted-foreground">{c.emailUnavailable}</p>
       </Row>
     </section>
   )
@@ -297,12 +294,12 @@ export function LeadFilters({
           </Row>
 
           {hard ? (
-            <div className="rounded-xl border border-border bg-card p-3.5">
+            <div className="rounded-2xl border border-border bg-card p-3.5">
               <Check id="f-unknown" checked={!!value.excludeUnknown} onChange={(v) => set({ excludeUnknown: v })} label={t.unknown.label} hint={t.unknown.hint} />
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-border bg-card p-3.5" role="group" aria-labelledby="f-depth-title" aria-describedby="f-depth-hint">
+          <div className="rounded-2xl border border-border bg-card p-3.5" role="group" aria-labelledby="f-depth-title" aria-describedby="f-depth-hint">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span id="f-depth-title" className="text-sm font-semibold text-foreground">
                 {t.depth.title}
@@ -332,14 +329,14 @@ export function LeadFilters({
             </div>
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-2">
+          {isOn(support.emailEnrichment) || isOn(support.sourceUpdatedRange) ? <div className="grid gap-2 sm:grid-cols-2">
             <Row id="f-email-enrichment" label={t.depth.emailEnrichment} kind="CHECK" support={support.emailEnrichment} t={t}>
               <p className="text-xs leading-5 text-muted-foreground">{t.depth.emailEnrichmentNote}</p>
             </Row>
             <Row id="f-updated" label={t.depth.updatedRange} kind="HARD" support={support.sourceUpdatedRange} t={t}>
               <p className="text-xs leading-5 text-muted-foreground">{t.depth.updatedRangeNote}</p>
             </Row>
-          </div>
+          </div> : null}
         </div>
       ) : null}
     </section>

@@ -17,7 +17,7 @@ export function formatDate(d: string | Date | null | undefined, withTime = true)
 export const JOB_STATUS: Record<string, { label: string; tone: Tone }> = {
   QUEUED: { label: "في الطابور", tone: "neutral" },
   RUNNING: { label: "شغال", tone: "info" },
-  PARTIAL: { label: "اكتمل جزئيًا", tone: "warning" },
+  PARTIAL: { label: "خلصت بعدد أقل", tone: "warning" },
   COMPLETED: { label: "اكتمل", tone: "success" },
   FAILED: { label: "فشل", tone: "danger" },
   CANCELLED: { label: "اتلغى", tone: "neutral" },

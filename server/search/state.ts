@@ -35,7 +35,7 @@ export function isTerminal(s: SearchJobStatus) {
 export const JOB_STATUS_LABELS_AR: Record<SearchJobStatus, string> = {
   QUEUED: "في الطابور",
   RUNNING: "شغال",
-  PARTIAL: "اكتمل جزئيًا",
+  PARTIAL: "خلصت بعدد أقل",
   COMPLETED: "اكتمل",
   FAILED: "فشل",
   CANCELLED: "اتلغى",

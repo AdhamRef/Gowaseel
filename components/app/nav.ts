@@ -50,7 +50,7 @@ export const PLAN_HREF = "/start"
 
 /**
  * Customer nav: at most 6 items (app-ux D7). Campaigns hold their targeting
- * plans; «عملائي» are the clients you follow; the library shows only when granted.
+ * plans; «بتتابعهم» are the clients you follow; the library shows only when granted.
  * Account pages (business profile, settings) live in the user menu.
  */
 export const USER_NAV: NavGroup[] = [
@@ -58,8 +58,8 @@ export const USER_NAV: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "الرئيسية", icon: Home, exact: true },
       { href: "/dashboard/jobs", label: "حملاتي", icon: Table2, alsoActive: ["/dashboard/results", "/dashboard/campaigns", "/dashboard/plans", "/dashboard/search"] },
-      { href: "/dashboard/prospects", label: "عملائي", icon: Star },
-      { href: "/dashboard/lists", label: "القوايم", icon: Bookmark },
+      { href: "/dashboard/prospects", label: "بتتابعهم", icon: Star },
+      { href: "/dashboard/lists", label: "القوايم المحفوظة", icon: Bookmark },
       { href: "/dashboard/data-center", label: "مكتبة جوميكسو", icon: Database, requires: "dataCenter" },
       { href: "/dashboard/credits", label: "رصيدك", icon: Wallet, alsoActive: ["/dashboard/billing"] },
     ],

@@ -1,7 +1,6 @@
 "use client"
 
 import { Check } from "lucide-react"
-import { Receipt, ReceiptRow } from "@/components/kit/receipt"
 import { formatNumber } from "@/lib/client/format"
 import { PAYMENT } from "@/content/copy"
 import { cn } from "@/lib/utils"
@@ -19,9 +18,8 @@ export interface CheckoutPackage {
 }
 
 /**
- * Packages as receipts (design-system-b §1.3): a radio group, the recommended
- * one wears its tab, and only the selected one is raised, with a filled radio
- * and a primary ring. AI allowances are listed only when AI is actually on.
+ * Packages as the public pricing cards: a radio group where the picked one turns
+ * into the blue stage. AI allowances are listed only when AI is actually on.
  */
 export function PackagePicker({
   packages,
@@ -44,46 +42,48 @@ export function PackagePicker({
   onSelect: (key: string) => void
 }) {
   return (
-    <div role="radiogroup" aria-label={C.pickTitle} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div role="radiogroup" aria-label={C.pickTitle} className="grid gap-4 xl:grid-cols-3">
       {packages.map((p) => {
         const on = p.key === selectedKey
         const rec = p.key === recommendedKey
         const clients = clientsOf(p, creditsPerRecord)
         const per = perClientMinor(p, creditsPerRecord)
+        const soft = on ? "text-white/85" : "text-muted-foreground"
         return (
-          <label key={p.key} className={cn("group relative block cursor-pointer rounded-xl", p.key === firstKey && "max-sm:order-first", !rec && recommendedKey && "pt-4 max-sm:pt-0")}>
-            <input type="radio" name="package" value={p.key} checked={on} onChange={() => onSelect(p.key)} className="peer sr-only" />
-            <Receipt
-              featured={on}
-              tag={rec ? recommendedTag : undefined}
-              title={C.receiptTitle(p.name)}
-              className={cn(
-                "h-full rounded-xl transition-shadow duration-[var(--dur-1)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring [&>section]:h-full",
-                on && "[&>section]:ring-2 [&>section]:ring-primary",
-                !on && "[&>section]:hover:border-border-strong",
-              )}
-              footer={
-                <span
-                  className={cn(
-                    "flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors duration-[var(--dur-1)]",
-                    on ? "bg-accent text-accent-foreground" : "border border-border-strong text-foreground group-hover:bg-canvas",
-                  )}
-                >
-                  <span aria-hidden className={cn("flex size-5 items-center justify-center rounded-full", on ? "bg-primary text-primary-foreground" : "border-2 border-input")}>
-                    {on ? <Check className="size-3.5" strokeWidth={3} /> : null}
-                  </span>
-                  {on ? C.chosen : C.choose}
+          <label
+            key={p.key}
+            className={cn(
+              "group relative flex cursor-pointer flex-col rounded-3xl p-5 transition-shadow duration-[var(--dur-2)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:p-6",
+              p.key === firstKey && "max-xl:order-first",
+              on ? "plan-stage shadow-xl" : "border bg-card shadow-card [@media(hover:hover)]:hover:border-border-strong [@media(hover:hover)]:hover:shadow-lg",
+            )}
+          >
+            <input type="radio" name="package" value={p.key} checked={on} onChange={() => onSelect(p.key)} className="sr-only" />
+            <span className="flex min-h-7 items-center justify-between gap-2">
+              <span className="font-display text-base font-bold">{p.name}</span>
+              <span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded-full", on ? "bg-white text-primary" : "border-2 border-input")}>
+                {on ? <Check className="size-4" strokeWidth={3} /> : null}
+              </span>
+            </span>
+            <span className="mt-4 flex items-start justify-between gap-4 xl:block">
+              <span className="block">
+                <span className="flex items-baseline gap-2">
+                  <span className="num text-[2.5rem] font-bold leading-none">{formatNumber(clients)}</span>
+                  <span className="font-semibold">{C.clientsUnit}</span>
                 </span>
-              }
-            >
-              <ReceiptRow label={C.rows.clients} value={formatNumber(clients)} />
-              {per !== null ? <ReceiptRow label={C.rows.perClient} value={egp(per)} muted /> : null}
-              {aiAvailable && p.aiInsights ? <ReceiptRow label={C.rows.messagesShort} value={formatNumber(p.aiInsights)} muted /> : null}
-              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-dashed border-border-strong pt-4">
-                <dt className="text-sm font-semibold text-foreground">{C.total}</dt>
-                <dd className="num whitespace-nowrap text-h2 font-bold text-foreground">{egp(p.priceMinor)}</dd>
-              </div>
-            </Receipt>
+                {rec ? <span className={cn("mt-3 inline-flex h-7 w-fit items-center rounded-full px-3 text-xs font-bold", on ? "bg-white text-primary" : "bg-accent text-accent-foreground")}>{recommendedTag}</span> : null}
+              </span>
+              <span className={cn("block max-xl:text-end xl:mt-5 xl:border-t xl:pt-4", on ? "border-white/20" : "border-border")}>
+                <span className="num block whitespace-nowrap text-h2 font-bold">{egp(p.priceMinor)}</span>
+                {per !== null ? <span className={cn("mt-1 block text-meta", soft)}>{C.perClient(egp(per))}</span> : null}
+                {aiAvailable && p.aiInsights ? (
+                  <span className={cn("block text-meta", soft)}>
+                    <span className="num">{formatNumber(p.aiInsights)}</span> {C.rows.messagesShort}
+                  </span>
+                ) : null}
+              </span>
+            </span>
+            <span className="sr-only">{on ? C.chosen : C.choose}</span>
           </label>
         )
       })}

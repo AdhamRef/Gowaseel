@@ -72,7 +72,7 @@ function SupportForm({ initial, builder, onOpenVodafone }: { initial: SupportVal
         <Field label="رقم واتساب الشغل" error={errors.businessWhatsapp}>
           {({ id, describedBy, invalid }) => <Input id={id} dir="ltr" inputMode="tel" maxLength={32} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="num max-w-xs" />}
         </Field>
-        <EmptyNote empty={!whatsapp.trim()}>كل زراير «كلّمنا على واتساب» مخفية عن العميل.</EmptyNote>
+        <EmptyNote empty={!whatsapp.trim()}>كارت صاحب الموقع في صفحات الدفع بيستخدم الرقم اللي في صفحة «تواصل معانا»، وباقي زراير واتساب مخفية.</EmptyNote>
       </FormSection>
 
       <FormSection title="مواعيد الدعم" description="اكتبها زي ما العميل هيقراها.">

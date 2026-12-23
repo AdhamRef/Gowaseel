@@ -5,11 +5,11 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { Bookmark, ChevronLeft, Plus } from "lucide-react"
+import { ArrowLeft, Bookmark, Plus } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
 import { EMPTY } from "@/content/copy"
-import { DataTable, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, focusRing } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, cardBase, focusRing } from "@/components/kit"
 import { StatementGhostLine } from "@/components/kit/statement"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -78,7 +78,7 @@ function Lists() {
   return (
     <Page>
       <PageHeader
-        title="القوايم"
+        title="القوايم المحفوظة"
         description="العملاء اللي عايز تتابعهم من كل حملاتك، في قوايم بأسماء تختارها."
         actions={
           empty ? null : (
@@ -106,53 +106,32 @@ function Lists() {
           }
         />
       ) : (
-        <Panel
-          title={
-            <span className="flex items-center gap-2">
-              كل القوايم <span className="num text-meta font-normal text-muted-foreground">{formatNumber(data.items.length)}</span>
-            </span>
-          }
-          className="max-md:border-0 max-md:bg-transparent max-md:shadow-none [&>div:first-child]:max-md:hidden [&>div:last-child]:max-md:p-0"
-        >
-          <DataTable
-            caption="قوايمك"
-            head={["القايمة", "العملاء", "آخر تعديل", ""]}
-            rows={data.items}
-            renderCard={(l) => (
-              <Link href={`/dashboard/lists/${l.id}`} className={cn("flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-border-strong", focusRing)}>
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-                  <Bookmark className="size-5" aria-hidden />
+        <ul aria-label="قوايمك" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {data.items.map((l) => (
+            <li key={l.id}>
+              <Link href={`/dashboard/lists/${l.id}`} className={cn(cardBase, "group flex h-full flex-col p-5 transition-[border-color,box-shadow] duration-[var(--dur-2)] [@media(hover:hover)]:hover:border-border-strong [@media(hover:hover)]:hover:shadow-lg", focusRing)}>
+                <span className="flex items-center gap-3">
+                  <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary">
+                    <Bookmark className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-display text-h3 font-bold text-foreground">{l.name}</span>
+                    <span className="block truncate text-meta text-muted-foreground">{l.description || `آخر تعديل ${formatDate(l.updatedAt, false)}`}</span>
+                  </span>
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-semibold text-foreground">{l.name}</span>
-                  <span className="block truncate text-meta text-muted-foreground">{l.description || `آخر تعديل ${formatDate(l.updatedAt, false)}`}</span>
+                <span className="mt-auto flex items-end justify-between gap-3 pt-6">
+                  <span className="flex items-baseline gap-2">
+                    <span className="num text-h1 font-bold leading-none text-foreground">{formatNumber(l.itemCount)}</span>
+                    <span className="text-sm text-muted-foreground">عميل</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                    افتحها <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1 motion-reduce:transition-none" aria-hidden />
+                  </span>
                 </span>
-                <span className="num shrink-0 text-meta text-muted-foreground">
-                  <span className="font-semibold text-foreground">{formatNumber(l.itemCount)}</span> عميل
-                </span>
-                <ChevronLeft className="size-4 shrink-0 text-subtle-foreground" aria-hidden />
               </Link>
-            )}
-          >
-            {data.items.map((l) => (
-              <tr key={l.id} className="cursor-pointer" onClick={() => router.push(`/dashboard/lists/${l.id}`)}>
-                <td>
-                  <Link href={`/dashboard/lists/${l.id}`} onClick={(e) => e.stopPropagation()} className={cn("block min-w-0 rounded-sm", focusRing)}>
-                    <span className="block truncate font-semibold text-foreground hover:underline">{l.name}</span>
-                    {l.description ? <span className="block truncate text-meta text-muted-foreground">{l.description}</span> : null}
-                  </Link>
-                </td>
-                <td className="num text-foreground">
-                  <span className="font-semibold">{formatNumber(l.itemCount)}</span> <span className="text-muted-foreground">عميل</span>
-                </td>
-                <td className="whitespace-nowrap text-meta text-muted-foreground">{formatDate(l.updatedAt, false)}</td>
-                <td className="w-10 text-end">
-                  <ChevronLeft className="inline size-4 text-subtle-foreground" aria-hidden />
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        </Panel>
+            </li>
+          ))}
+        </ul>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>

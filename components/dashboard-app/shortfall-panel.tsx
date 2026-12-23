@@ -70,7 +70,7 @@ export function ShortfallPanel({ gap, returnTo, onReduce }: { gap: Shortfall; re
   }
 
   return (
-    <section aria-labelledby="shortfall-title" className="rounded-xl border border-warning/30 bg-warning-soft p-4 sm:p-5">
+    <section aria-labelledby="shortfall-title" className="rounded-2xl border border-warning/30 bg-warning-soft p-4 sm:p-5">
       <h3 id="shortfall-title" className="flex items-center gap-2 font-semibold text-warning-ink">
         <Wallet className="size-5 shrink-0" aria-hidden /> {ERRORS.INSUFFICIENT_CREDITS}
       </h3>

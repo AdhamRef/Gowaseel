@@ -29,10 +29,11 @@ export const GET = route(async () => {
   const thisMonth = series[series.length - 1]?.value ?? 0
   const lastMonth = series[series.length - 2]?.value ?? 0
   const totalDelivered = await prisma.searchResult.count({ where: { userId: user.id, ...(demoCampaignsArePaid() ? {} : { isDemo: false }) } })
-  const [savedLeads, interested, contacted, profiles, insights] = await Promise.all([
+  const [savedLeads, interested, contacted, notInterested, profiles, insights] = await Promise.all([
     prisma.searchResult.count({ where: { userId: user.id, prospectStatus: { in: ["SAVED", "CONTACTED", "INTERESTED", "NOT_INTERESTED"] } } }),
     prisma.searchResult.count({ where: { userId: user.id, prospectStatus: "INTERESTED" } }),
     prisma.searchResult.count({ where: { userId: user.id, prospectStatus: "CONTACTED" } }),
+    prisma.searchResult.count({ where: { userId: user.id, prospectStatus: "NOT_INTERESTED" } }),
     prisma.businessProfile.count({ where: { userId: user.id, OR: [{ archivedAt: { isSet: false } }, { archivedAt: null }] } }),
     prisma.opportunityInsight.count({ where: { userId: user.id } }),
   ])
@@ -47,6 +48,7 @@ export const GET = route(async () => {
       savedLeads,
       interested,
       contacted,
+      notInterested,
       profiles,
       insights,
     },

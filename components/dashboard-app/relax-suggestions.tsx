@@ -47,7 +47,7 @@ export function RelaxSuggestions({ items, locale = "ar" }: { items: RelaxSuggest
   }
 
   return (
-    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} aria-labelledby="relax-title" className="rounded-xl border border-warning/25 bg-warning-soft px-4 py-3 text-meta sm:px-5">
+    <section dir={locale === "en" ? "ltr" : "rtl"} lang={locale} aria-labelledby="relax-title" className="rounded-2xl border border-warning/25 bg-warning-soft px-4 py-3 text-meta sm:px-5">
       <p id="relax-title" className="flex items-center gap-1.5 font-semibold text-warning-ink">
         <SlidersHorizontal className="size-4" aria-hidden /> {t.title}
       </p>
