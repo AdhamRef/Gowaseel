@@ -7,6 +7,7 @@ import { createSearchJob } from "../search/service"
 import { createProfile, getOwnedProfile, listProfiles } from "../profiles/service"
 import { trackServer } from "../analytics/ingest"
 import { notifyUser } from "../notify"
+import { PAYMENT } from "@/content/copy/payment"
 import { isAppError } from "../errors"
 import { compilePlan } from "./compile"
 import { activeFilterSupport } from "./source"
@@ -94,7 +95,7 @@ export async function launchPaidPlan(orderId: string): Promise<LaunchResult> {
     log.warn({ planId: plan.id, orderId, err: e instanceof Error ? e.message : e }, "paid plan launch failed")
     await notifyUser({
       userId: order.userId, type: "PLAN_LAUNCH_FAILED", title: "حملتك محتاجة خطوة منك",
-      body: `${reason} رصيدك محفوظ — افتح الخطة واضغط «ابدأ الحملة».`, link: `/dashboard/plans/${plan.id}`, email: true,
+      body: `${reason} رصيدك محفوظ — افتح الخطة واضغط «ابدأ الحملة».`, link: `/dashboard/plans/${plan.id}`, email: true, mail: { status: PAYMENT.mail.planStep, tone: "warning", ctaLabel: PAYMENT.planCta },
     }).catch(() => {})
     return { status: "FAILED", reason }
   }

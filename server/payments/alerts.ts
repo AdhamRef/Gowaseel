@@ -41,6 +41,8 @@ export async function notifyAdminsOfProof(i: ProofAlertInput): Promise<{ inApp: 
   const title = PAYMENT.adminAlert.title(i.reference, amount)
   const body = PAYMENT.adminAlert.body(i.buyerName?.trim() || "عميل", i.version) + (i.flags.length ? PAYMENT.adminAlert.flagged(i.flags.join("، ")) : "")
   const link = `/admin/payments/${i.orderId}`
+  const f = PAYMENT.mail.facts
+  const facts: [string, string][] = [[f.customer, i.buyerName?.trim() || "عميل"], [f.order, i.reference], [f.amount, amount]]
   try {
     const admins = await prisma.user.findMany({
       where: { role: "ADMIN", OR: [{ deletedAt: null }, { deletedAt: { isSet: false } }] },
@@ -56,7 +58,7 @@ export async function notifyAdminsOfProof(i: ProofAlertInput): Promise<{ inApp: 
   }
   try {
     for (const to of await adminAlertEmails()) {
-      if (await sendBrandedMail({ to, title, body, link, ctaLabel: PAYMENT.adminAlert.cta, kind: PAYMENT_PROOF_ALERT })) out.emailed++
+      if (await sendBrandedMail({ to, title, body, link, ctaLabel: PAYMENT.adminAlert.cta, kind: PAYMENT_PROOF_ALERT, internal: true, status: i.flags.length ? PAYMENT.mail.flagged : PAYMENT.mail.review, tone: i.flags.length ? "warning" : "info", facts })) out.emailed++
     }
   } catch (e) {
     logger.warn({ err: e instanceof Error ? e.message : e, orderId: i.orderId }, "admin email alert failed")

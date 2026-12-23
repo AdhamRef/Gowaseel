@@ -200,6 +200,9 @@ export async function sendUnpaidReminders(now = new Date()): Promise<{ considere
       body: i.stage === "24h" ? PAYMENT.reminder.body24h(amount, plan) : PAYMENT.reminder.body2h(amount, plan),
       link: `/dashboard/billing/${i.id}`,
       ctaLabel: PAYMENT.reminder.cta,
+      status: PAYMENT.mail.waiting,
+      facts: [[PAYMENT.mail.facts.order, i.reference], [PAYMENT.mail.facts.campaign, plan], [PAYMENT.mail.facts.amount, amount]],
+      steps: PAYMENT.steps,
       kind: `PAYMENT_REMINDER_${i.stage}`,
     })
     if (!ok) {

@@ -254,5 +254,18 @@ export const PAYMENT = {
       `طلبك${plan ? ` لحملة ${plan}` : ""} لسه مفتوح. لو حوّلت ${amount} ارفع صورة التحويل، ولو محتاج مساعدة تواصل معانا من صفحة الطلب.`,
     cta: "افتح الطلب",
   },
+  /** Email-only words: the chip over the title, the receipt labels and the button. */
+  mail: {
+    approved: "الدفع اتأكد",
+    rejected: "التحويل ما اتأكدش",
+    needsInfo: "مستنيين ردك",
+    waiting: "مستني التحويل",
+    planStep: "محتاج خطوة منك",
+    review: "محتاج مراجعة",
+    flagged: "عليه تنبيه",
+    openOrder: "افتح الطلب",
+    reply: "افتح الطلب ورد علينا",
+    facts: { order: "رقم الطلب", amount: "المبلغ", item: "الباقة", credits: "رصيد اتضاف", campaign: "الحملة", customer: "العميل" },
+  },
   openOrder: { AWAITING_TRANSFER: "طلب دفع مستني التحويل", PENDING_REVIEW: "طلب دفع تحت المراجعة", NEEDS_INFO: "طلب دفع محتاج معلومة" } as Record<string, string>,
 } as const

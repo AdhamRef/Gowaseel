@@ -4,7 +4,8 @@ import { prisma, withTransaction, isUniqueViolation, type Tx } from "../db"
 import { AppError } from "../errors"
 import { writeAudit } from "../audit"
 import { grantCredits } from "../credits/wallet"
-import { notifyUser } from "../notify"
+import { notifyUser, type MailExtras } from "../notify"
+import { egpText } from "@/lib/whatsapp"
 import { logger } from "../logger"
 import { readReturnTo } from "../campaigns/resume"
 import { PAYMENT } from "@/content/copy/payment"
@@ -183,6 +184,19 @@ export function approvalNotice(order: ApprovedOrder, launch: LaunchResult | null
   }
 }
 
+/** The order as a small receipt, for emails. */
+function orderFacts(o: { reference: string; amountMinor: number; itemSnapshot: unknown }): [string, string | null][] {
+  const f = PAYMENT.mail.facts
+  return [[f.order, o.reference], [f.item, (o.itemSnapshot as { name?: string } | null)?.name ?? null], [f.amount, egpText(o.amountMinor)]]
+}
+
+function approvalMail(order: PaymentOrder, launch: LaunchResult | null): MailExtras {
+  const { link } = approvalNotice(order, launch)
+  const ctaLabel = launch?.status === "LAUNCHED" ? PAYMENT.launchedCta : link.startsWith("/dashboard/plans/") ? PAYMENT.planCta : link.startsWith("/dashboard/billing/") ? PAYMENT.mail.openOrder : PAYMENT.resumeCta
+  const credits = order.kind === "CREDITS" ? order.creditsQuantity : order.includedCourseCredits
+  return { status: PAYMENT.mail.approved, tone: "success", ctaLabel, facts: [...orderFacts(order), [PAYMENT.mail.facts.credits, credits ? `${credits} عميل` : null]] }
+}
+
 async function settleOrder(
   orderId: string,
   actor: { id: string | null; role: string },
@@ -239,7 +253,7 @@ async function settleOrder(
       })
     : null
   // Notification only (outside the transaction).
-  await notifyUser({ userId: approved.userId, type: "PAYMENT_APPROVED", ...approvalNotice(approved, launch), email: true })
+  await notifyUser({ userId: approved.userId, type: "PAYMENT_APPROVED", ...approvalNotice(approved, launch), email: true, mail: approvalMail(approved, launch) })
     .catch((e) => logger.warn({ err: e }, "notify failed"))
   // Meta Purchase (CAPI) — only after approval, only with marketing consent; never throws.
   const buyer = await prisma.user.findUnique({ where: { id: approved.userId }, select: { email: true } })
@@ -264,7 +278,7 @@ export async function rejectOrder(actor: Actor, orderId: string, input: unknown)
     await writeAudit({ actorId: actor.id, actorRole: actor.role, entity: "PaymentOrder", entityId: orderId, action: "PAYMENT_REJECTED", meta: { reason: data.reason } }, tx)
     return tx.paymentOrder.findUniqueOrThrow({ where: { id: orderId } })
   })
-  await notifyUser({ userId: res.userId, type: "PAYMENT_REJECTED", title: "طلب الدفع اترفض", body: `السبب: ${data.reason}. تقدر ترفع إثبات جديد أو تتواصل مع الدعم.`, link: `/dashboard/billing/${res.id}`, email: true }).catch(() => {})
+  await notifyUser({ userId: res.userId, type: "PAYMENT_REJECTED", title: "ماقدرناش نأكد تحويلك", body: `السبب: ${data.reason}. تقدر ترفع إثبات جديد أو تتواصل مع الدعم.`, link: `/dashboard/billing/${res.id}`, email: true, mail: { status: PAYMENT.mail.rejected, tone: "warning", ctaLabel: PAYMENT.mail.openOrder, facts: orderFacts(res) } }).catch(() => {})
   return res
 }
 
@@ -282,7 +296,7 @@ export async function requestMoreInfo(actor: Actor, orderId: string, input: unkn
     await writeAudit({ actorId: actor.id, actorRole: actor.role, entity: "PaymentOrder", entityId: orderId, action: "PAYMENT_NEEDS_INFO", meta: { message: data.message } }, tx)
     return tx.paymentOrder.findUniqueOrThrow({ where: { id: orderId } })
   })
-  await notifyUser({ userId: res.userId, type: "PAYMENT_NEEDS_INFO", title: "محتاجين معلومة إضافية عن التحويل", body: data.message, link: `/dashboard/billing/${res.id}`, email: true }).catch(() => {})
+  await notifyUser({ userId: res.userId, type: "PAYMENT_NEEDS_INFO", title: "محتاجين معلومة إضافية عن التحويل", body: data.message, link: `/dashboard/billing/${res.id}`, email: true, mail: { status: PAYMENT.mail.needsInfo, tone: "warning", ctaLabel: PAYMENT.mail.reply, facts: orderFacts(res) } }).catch(() => {})
   return res
 }
 
