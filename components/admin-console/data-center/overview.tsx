@@ -7,7 +7,8 @@ import { ACTIVITY_LABEL } from "@/content/copy/quality"
 import { getGovernorate } from "@/server/taxonomy/geo"
 import { GROUP_ICON, categoryIcon } from "@/lib/ui/category-icons"
 import { formatNumber } from "@/lib/client/format"
-import { Callout, KpiStrip, Panel } from "@/components/kit"
+import { Callout, Panel } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { BarChart } from "@/components/kit/chart"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -41,8 +42,7 @@ export function DcOverview({ stats: s, onExplore }: { stats: DcStats; onExplore:
   const blocked = s.total - s.shareable
   return (
     <div className="space-y-5">
-      <KpiStrip
-       
+      <StageStrip
         items={[
           {
             label: "كل الأنشطة في المركز",

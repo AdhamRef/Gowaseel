@@ -19,5 +19,7 @@ export const GET = route(async (req) => {
       select: { id: true, userId: true, intent: true, mode: true, filters: true, status: true, requestedCount: true, fulfilledCount: true, reservedCredits: true, actualCharged: true, releasedCredits: true, rawCount: true, duplicateCount: true, rejectedCount: true, costActualEgp: true, attempts: true, isDemo: true, errorCode: true, createdAt: true, finishedAt: true },
     }),
   ])
-  return json({ total, page, pageSize, items })
+  const owners = await prisma.user.findMany({ where: { id: { in: [...new Set(items.map((j) => j.userId))] } }, select: { id: true, name: true, email: true } })
+  const byId = new Map(owners.map((u) => [u.id, u]))
+  return json({ total, page, pageSize, items: items.map((j) => ({ ...j, user: byId.get(j.userId) ?? null })) })
 })

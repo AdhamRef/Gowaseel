@@ -5,7 +5,8 @@ import useSWR from "swr"
 import { AlertTriangle, Coins, KeyRound, Sparkles } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatDate, formatNumber } from "@/lib/client/format"
-import { Callout, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { Callout, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
@@ -263,7 +264,7 @@ function StatusPanel() {
           ضيف <code dir="ltr" className="num">{data.keyEnvVar}</code> في متغيرات البيئة للسيرفر والـ worker. لحد ما يتضاف، حملات الذكاء الاصطناعي الحقيقية مقفولة والعملاء يقدروا يستخدموا «بيانات فقط».
         </Callout>
       ) : null}
-      <KpiStrip
+      <StageStrip
         items={[
           { label: "حالة المفتاح", value: data.keyConfigured ? "متضاف" : "ناقص", hue: data.keyConfigured ? "emerald" : "amber", icon: <KeyRound />, hint: data.enabled ? `شغال · ${data.model}` : "التحليلات متوقفة" },
           { label: "تحليلات الشهر", value: formatNumber(data.insightsMonth), hue: "violet", icon: <Sparkles />, hint: `الإجمالي ${formatNumber(data.insightsTotal)}` },

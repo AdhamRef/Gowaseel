@@ -7,7 +7,8 @@ import { toast } from "sonner"
 import { Banknote, Repeat, Target, Trash2, Users } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate, formatEgp, formatNumber } from "@/lib/client/format"
-import { Callout, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, ProgressBar } from "@/components/kit"
+import { Callout, ErrorState, LoadingRows, Page, PageHeader, Panel, ProgressBar } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { DataTable } from "@/components/admin-app/auto-table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,6 +18,7 @@ import { AdminTabs } from "@/components/admin-app/admin-tabs"
 import { eventLabel, kpiLabel } from "@/components/admin-app/funnel-labels"
 import { presetRange, type RangePreset } from "@/components/admin-app/queue-logic"
 import { errorMessage } from "@/components/admin-app/shared"
+import { cn } from "@/lib/utils"
 import type { FunnelReport } from "@/server/analytics/report"
 
 const pct = (r: number | null | undefined) => (r === null || r === undefined ? "—" : `${formatNumber(Math.round(r * 1000) / 10)}%`)
@@ -37,10 +39,14 @@ export default function FunnelPage() {
   // Later steps can be larger than the first (older visitors), so the widest step sets the scale.
   const maxActors = Math.max(1, ...(r?.steps ?? []).map((s) => s.actors))
 
+  // Where most people stop: the step the largest number never reached.
+  const steps = r?.steps ?? []
+  const worst = steps.reduce((best, s, i) => (i > 0 && (s.dropOff ?? 0) > (steps[best]?.dropOff ?? 0) ? i : best), 0)
+
   return (
     <Page className="space-y-6">
       <PageHeader
-        title="القمع والتحويل"
+        title="رحلة الزائر"
         description="الناس بتقف فين من أول ما تفتح الموقع لحد ما تدفع وتشتري تاني. الأعداد بالأشخاص، والإيراد من التحويلات اللي اتقبلت بس."
       />
 
@@ -104,25 +110,37 @@ export default function FunnelPage() {
       ) : (
         <>
           {r.truncated ? <Callout tone="warning">الفترة فيها أحداث كتير. النتيجة هنا مبنية على أول 250 ألف حدث. ضيّق الفترة.</Callout> : null}
-          <KpiStrip
+          <StageStrip
             items={[
               { label: "الإيراد", value: formatEgp(r.money.revenueMinor), hue: "emerald", icon: <Banknote /> },
               { label: "عملاء دفعوا", value: formatNumber(r.money.approvedCustomers), hue: "blue", icon: <Users />, hint: r.money.revenuePerCustomerMinor !== null ? `${formatEgp(r.money.revenuePerCustomerMinor)} لكل عميل` : "—" },
               { label: "تكلفة العميل اللي دفع", value: r.money.costPerApprovedCustomerMinor !== null ? formatEgp(r.money.costPerApprovedCustomerMinor) : "—", hue: "amber", icon: <Target />, hint: `صرف إعلانات ${formatEgp(r.money.adSpendMinor)}` },
               { label: "نسبة الشراء تاني", value: pct(r.money.repeatRate), hue: "violet", icon: <Repeat />, hint: `${formatNumber(r.money.repeatCustomers)} عميل` },
             ]}
+            note={
+              worst > 0 ? (
+                <>
+                  أكتر مكان الناس بتقف فيه: بعد «{eventLabel(steps[worst - 1].name)}» وقبل «{eventLabel(steps[worst].name)}».{" "}
+                  <strong className="num font-semibold text-white">{formatNumber(steps[worst].dropOff ?? 0)} شخص</strong> ما كمّلوش.
+                </>
+              ) : undefined
+            }
           />
 
           <Panel title="خطوة خطوة" description="كام شخص وصل لكل خطوة، ونسبتهم من اللي قبلها." padded>
-            <ol className="space-y-4">
-              {r.steps.map((s) => (
-                <li key={s.name} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[13rem_minmax(0,1fr)_18rem]">
-                  <span className="text-sm font-semibold text-foreground">{eventLabel(s.name)}</span>
+            <ol className="space-y-1">
+              {r.steps.map((s, i) => (
+                <li key={s.name} className={cn("-mx-3 grid items-center gap-x-4 gap-y-1.5 rounded-xl px-3 py-2 sm:grid-cols-[14rem_minmax(0,1fr)_18rem]", i === worst && i > 0 && "bg-warning-soft")}>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-foreground">
+                    <span className="num w-5 text-meta font-medium text-muted-foreground" aria-hidden>{i + 1}</span>
+                    {eventLabel(s.name)}
+                    {i === worst && i > 0 ? <span className="text-xs font-semibold text-warning-ink">أكبر وقفة</span> : null}
+                  </span>
                   <ProgressBar value={s.actors} max={maxActors} label={eventLabel(s.name)} tone={s.name === "payment_approved" ? "emerald" : "brand"} />
                   <span className="num text-meta text-muted-foreground">
                     <strong className="text-sm text-foreground">{formatNumber(s.actors)}</strong> شخص
                     {s.fromPrevious !== null ? ` · ${pct(s.fromPrevious)} من اللي قبلها` : ""}
-                    {s.dropOff ? ` · وقف هنا ${formatNumber(s.dropOff)}` : ""}
+                    {s.dropOff ? ` · ${formatNumber(s.dropOff)} ما وصلوش` : ""}
                   </span>
                 </li>
               ))}
@@ -130,7 +148,7 @@ export default function FunnelPage() {
           </Panel>
 
           <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
-            <Panel title="مؤشرات التحويل الأساسية">
+            <Panel title="من خطوة لخطوة">
               <DataTable className="[&_table]:min-w-0" caption="مؤشرات التحويل" head={["المؤشر", "بدأوا", "كمّلوا", "النسبة"]}>
                 {Object.entries(r.kpis).map(([k, v]) => (
                   <tr key={k}>
@@ -161,7 +179,7 @@ export default function FunnelPage() {
           </div>
 
           <Panel title="جايين منين" description="أول مكان الشخص جه منه، وبيفضل متحسب عليه.">
-            <DataTable caption="القمع حسب المصدر" head={["المصدر", "فتحوا الموقع", "حسابات", "طلبوا دفع", "دفعوا", "إيراد"]}>
+            <DataTable caption="رحلة الزائر حسب المصدر" head={["المصدر", "فتحوا الموقع", "حسابات", "طلبوا دفع", "دفعوا", "إيراد"]}>
               {r.bySource.map((s) => (
                 <tr key={s.source}>
                   <td className="font-medium"><bdi>{s.source === "direct" ? "مباشر" : s.source}</bdi></td>

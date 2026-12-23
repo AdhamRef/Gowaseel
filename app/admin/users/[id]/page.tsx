@@ -8,7 +8,8 @@ import { toast } from "sonner"
 import { AlertTriangle, Ban, CheckCircle2, CreditCard, GraduationCap, Lock, ReceiptText, RotateCcw, Search, Wallet } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate, formatEgp, formatNumber, JOB_STATUS, TX_TYPE } from "@/lib/client/format"
-import { Callout, EmptyState, ErrorState, KpiCard, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { Callout, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { DataTable } from "@/components/admin-app/auto-table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,7 +19,7 @@ import { adminOrderStatus } from "@/components/admin-app/queue-logic"
 import { ConfirmDialog, errorMessage, Field, initialsOf, KIND_LABELS, parseIntStrict, RailDetails, useBusy } from "@/components/admin-app/shared"
 import { ACCOUNT_STATUS, ROLE_LABELS } from "@/components/admin-app/labels"
 
-const BACK = { href: "/admin/users", label: "المستخدمين والدعم" }
+const BACK = { href: "/admin/users", label: "المستخدمين" }
 
 interface UserDetail {
   user: { id: string; name: string | null; email: string; role: string; accountStatus: string | null; createdAt: string; primaryIntent: string | null }
@@ -192,17 +193,20 @@ export default function AdminUserDetailPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
-        <KpiCard label="رصيد متاح" value={formatNumber(reconcile.walletAvailable)} hue="emerald" icon={<Wallet />} hint="عميل" />
-        <KpiCard label="محجوز لحملات شغالة" value={formatNumber(reconcile.walletReserved)} hue="amber" icon={<Lock />} hint="عميل" />
-        <KpiCard
-          label="مطابقة المحفظة للسجل"
-          value={reconcile.consistent ? "مطابقة" : "مش مطابقة"}
-          hue={reconcile.consistent ? "teal" : "coral"}
-          icon={reconcile.consistent ? <CheckCircle2 /> : <AlertTriangle />}
-          hint={reconcile.consistent ? "رصيد المحفظة = مجموع الحركات" : "راجع السجل قبل أي تعديل"}
-        />
-      </div>
+      <StageStrip
+        label="رصيد العميل"
+        items={[
+          { label: "رصيد متاح", value: formatNumber(reconcile.walletAvailable), hue: "emerald", icon: <Wallet />, hint: "عميل" },
+          { label: "محجوز لحملات شغالة", value: formatNumber(reconcile.walletReserved), hue: "amber", icon: <Lock />, hint: "عميل" },
+          {
+            label: "الرصيد مقابل السجل",
+            value: reconcile.consistent ? "مظبوط" : "مش مظبوط",
+            hue: reconcile.consistent ? "teal" : "coral",
+            icon: reconcile.consistent ? <CheckCircle2 /> : <AlertTriangle />,
+            hint: reconcile.consistent ? "الرصيد بيساوي مجموع الحركات" : "راجع السجل قبل أي تعديل",
+          },
+        ]}
+      />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0 space-y-5">
@@ -368,7 +372,7 @@ export default function AdminUserDetailPage() {
                     </datalist>
                   </>
                 ) : null}
-                <Field label="السبب" required error={errors.reason} hint="بيتسجّل في سجل التدقيق.">
+                <Field label="السبب" required error={errors.reason} hint="بيتسجّل في سجل التغييرات.">
                   {({ id: fid, describedBy, invalid }) => (
                     <Textarea id={fid} rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} />
                   )}

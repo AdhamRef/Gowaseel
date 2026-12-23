@@ -131,7 +131,7 @@ export function ConfigEditor<T extends Record<string, unknown>>({
               <p className="mt-1 text-meta text-muted-foreground">كل حفظ بيعمل نسخة جديدة مع سببه.</p>
             </div>
             <div className="max-w-xl space-y-3">
-              <Field label="سبب التغيير" required error={reasonError} hint="بيتسجّل في سجل الإصدارات وسجل التدقيق.">
+              <Field label="سبب التغيير" required error={reasonError} hint="بيتسجّل في سجل الإصدارات وسجل التغييرات.">
                 {({ id, describedBy, invalid }) => (
                   <Textarea id={id} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="bg-card" />
                 )}

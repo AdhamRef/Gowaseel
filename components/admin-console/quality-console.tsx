@@ -90,8 +90,8 @@ function RateCell({ r, label }: { r: Rate; label?: ReactNode }) {
       {label}
       <span className="font-semibold num">{r.rate === null ? "—" : `${formatNumber(Math.round(r.rate * 1000) / 10)}%`}</span>
       <span className="text-xs text-muted-foreground num">
-        n={formatNumber(r.n)}
-        {r.ci95 ? ` · 95%: ${formatNumber(Math.round(r.ci95[0] * 100))}–${formatNumber(Math.round(r.ci95[1] * 100))}%` : ""}
+        {r.n ? `من ${formatNumber(r.n)} مراجعة` : "لسه من غير مراجعة"}
+        {r.ci95 ? ` · المدى ${formatNumber(Math.round(r.ci95[0] * 100))}–${formatNumber(Math.round(r.ci95[1] * 100))}%` : ""}
       </span>
       {r.n > 0 && r.smallSample ? <StatusPill label="عينة صغيرة" tone="warning" /> : null}
     </span>
@@ -272,20 +272,24 @@ export function QualityConsole() {
 
   return (
     <Page>
-      <PageHeader title="جودة العملاء والمعايرة" description="تقارير مجمّعة من غير بيانات تواصل، ومراجعة يدوية لعينات." />
+      <PageHeader title="مراجعة الجودة" description="اسحب شوية عملاء اتسلّموا، راجعهم بنفسك، وشوف توقعاتنا كانت صح قد إيه." />
 
-      <Callout tone="info" title="مش معايرة إحصائية">
+      <Callout tone="info" title="الأرقام دي للمتابعة بس">
         الدرجات قواعد واضحة. الأرقام تحت ملاحظات من مراجعات يدوية — مش بتغيّر الحدود أوتوماتيك، وأي نسبة على أقل من {formatNumber(c?.minSample ?? 30)} مراجعة متعلّمة «عينة صغيرة». غيّر الحدود من الإعدادات بس لما العينة تبقى كفاية وممثّلة.
       </Callout>
 
-      <Panel title="الحدود الحالية مقابل الملاحظ" description={c ? `آخر ${formatNumber(c.days)} يوم · ${formatNumber(c.reviewed.total)} مراجعة (${formatNumber(c.reviewed.accepted)} متسلّمة، ${formatNumber(c.reviewed.closed)} مقفولة)` : undefined}>
+      <SampleWorkflow onRecorded={() => void calib.mutate()} />
+
+      <Panel title="توقعاتنا مقابل مراجعتك" description={c ? `آخر ${formatNumber(c.days)} يوم · ${formatNumber(c.reviewed.total)} مراجعة (${formatNumber(c.reviewed.accepted)} متسلّمة، ${formatNumber(c.reviewed.closed)} مقفولة)` : undefined}>
         {calib.isLoading ? (
           <LoadingRows rows={6} />
         ) : calib.error || !c ? (
           <ErrorState message={calib.error ? errMsg(calib.error) : "مفيش بيانات"} onRetry={() => void calib.mutate()} />
+        ) : c.reviewed.total === 0 ? (
+          <EmptyState icon={<Gauge />} title="لسه مفيش مراجعات" description="اسحب عيّنة من فوق وراجع كام عميل، والنتايج هتظهر هنا." />
         ) : (
           <div className="space-y-4 text-sm">
-            <dl className="grid gap-2 sm:grid-cols-2">
+            <dl className="grid gap-5 sm:grid-cols-2">
               <div><dt className="text-xs text-muted-foreground">إغلاق غلط (اتشالت كمقفولة وهي شغالة)</dt><dd><RateCell r={c.judged.falseClosure} /></dd></div>
               <div><dt className="text-xs text-muted-foreground">متسلّمة ومش مناسبة</dt><dd><RateCell r={c.judged.irrelevant} /></dd></div>
               <div><dt className="text-xs text-muted-foreground">متسلّمة ومكررة (مراجعة)</dt><dd><RateCell r={c.judged.duplicate} /></dd></div>
@@ -328,8 +332,6 @@ export function QualityConsole() {
           </div>
         )}
       </Panel>
-
-      <SampleWorkflow onRecorded={() => void calib.mutate()} />
 
       <Panel title="آخر الحملات" padded={!!overview.data?.items.length}>
         {overview.isLoading ? (

@@ -8,6 +8,7 @@ import { Check, CheckCircle2, HelpCircle, XCircle } from "lucide-react"
 import { api, ApiError } from "@/lib/client/api"
 import { formatEgp } from "@/lib/client/format"
 import { cardBase } from "@/components/kit"
+import { stageButton } from "@/components/kit/stage"
 import { ActionBar } from "@/components/kit/action-bar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -263,20 +264,20 @@ function DecisionBody({
   ]
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="app-stage flex flex-wrap items-end justify-between gap-3 rounded-2xl p-4 lg:-mx-6 lg:-mt-6 lg:rounded-b-none lg:p-6">
         <div>
-          <p className="text-meta text-muted-foreground">لازم يكون وصل بالظبط</p>
-          <p className="num font-display text-h2 font-semibold text-foreground">{formatEgp(expectedAmountMinor)}</p>
+          <p className="text-meta text-white/85">لازم يكون وصل بالظبط</p>
+          <p className="num mt-1 font-display text-h1 font-bold leading-none text-white">{formatEgp(expectedAmountMinor)}</p>
         </div>
         {canApprove ? (
-          <Button type="button" size="lg" variant={draft.matched ? "secondary" : "outline"} aria-pressed={draft.matched} onClick={onMatched} className={cn(draft.matched && "bg-success-soft text-success-ink hover:bg-success-soft")}>
+          <Button type="button" size="lg" variant="outline" aria-pressed={draft.matched} onClick={onMatched} className={cn(stageButton, draft.matched && "bg-success-soft text-success-ink hover:bg-success-soft hover:text-success-ink")}>
             {draft.matched ? <Check aria-hidden /> : null}
             المبلغ مطابق
           </Button>
         ) : null}
       </div>
 
-      <dl className="divide-y divide-border border-y border-border text-sm">
+      <dl className="divide-y divide-border border-b border-border text-sm">
         {facts.map(([k, v]) => (
           <div key={k} className="flex min-h-11 items-center justify-between gap-3 lg:min-h-10">
             <dt className="shrink-0 text-muted-foreground">{k}</dt>

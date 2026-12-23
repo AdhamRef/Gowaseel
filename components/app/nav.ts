@@ -9,10 +9,10 @@ import {
   GitMerge,
   Gauge,
   Home,
+  Mail,
   Plug,
   Search,
   Settings,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -24,7 +24,7 @@ import {
 } from "lucide-react"
 
 /** Keys a nav item can carry a count badge for (passed to <AppShell badges>). */
-export type NavBadgeKey = "pendingPayments" | "unread"
+export type NavBadgeKey = "pendingPayments" | "openContacts" | "unread"
 
 export interface NavLink {
   href: string
@@ -92,8 +92,9 @@ export const ADMIN_NAV: NavGroup[] = [
     title: "التشغيل",
     items: [
       { href: "/admin/jobs", label: "الحملات", icon: Search },
-      { href: "/admin/users", label: "المستخدمين والدعم", icon: Users },
-      { href: "/admin/funnel", label: "القمع والتحويل", icon: Filter },
+      { href: "/admin/users", label: "المستخدمين", icon: Users },
+      { href: "/admin/privacy", label: "الرسايل وطلبات الإزالة", icon: Mail, badgeKey: "openContacts" },
+      { href: "/admin/funnel", label: "رحلة الزائر", icon: Filter },
     ],
   },
   {
@@ -103,8 +104,8 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/providers", label: "مصادر البيانات", icon: Plug },
       { href: "/admin/provider-costs", label: "التكاليف والهوامش", icon: BarChart3 },
       { href: "/admin/ai", label: "الذكاء الاصطناعي", icon: Sparkles },
-      { href: "/admin/data", label: "جودة البيانات", icon: GitMerge },
-      { href: "/admin/quality", label: "جودة العملاء والمعايرة", icon: Gauge },
+      { href: "/admin/data", label: "المكرر والاستيراد", icon: GitMerge },
+      { href: "/admin/quality", label: "مراجعة الجودة", icon: Gauge },
     ],
   },
   {
@@ -114,9 +115,8 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     title: "النظام",
     items: [
-      { href: "/admin/privacy", label: "الخصوصية والإزالة", icon: ShieldCheck },
       { href: "/admin/settings", label: "الإعدادات", icon: SlidersHorizontal },
-      { href: "/admin/audit", label: "سجل التدقيق", icon: FileClock },
+      { href: "/admin/audit", label: "سجل التغييرات", icon: FileClock },
     ],
   },
 ]

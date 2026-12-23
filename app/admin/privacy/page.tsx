@@ -3,9 +3,9 @@
 import { useRef, useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
-import { Ban, MessageSquare, ShieldCheck, ShieldOff } from "lucide-react"
+import { Ban, Mail, MessageSquare, ShieldCheck, ShieldOff } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
-import { formatDate } from "@/lib/client/format"
+import { formatDate, formatNumber } from "@/lib/client/format"
 import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
 import { DataTable } from "@/components/admin-app/auto-table"
 import { AdminTabs } from "@/components/admin-app/admin-tabs"
@@ -111,15 +111,19 @@ export default function AdminPrivacyPage() {
     })
   }
 
+  // Removal requests already have their own list with their own button: do not repeat them under the messages.
+  const ownList = new Set(contactStatus === "OPEN" ? supp.data?.optOutRequests.map((m) => m.id) : [])
+  const messages = contacts.data?.items.filter((m) => !ownList.has(m.id)) ?? []
+
   return (
     <Page>
-      <PageHeader title="الخصوصية والإزالة" description="طلبات الإزالة لازم تتنفذ بسرعة. أي قيمة في القائمة دي بتمنع تسليم النشاط المطابق لأي مستخدم." />
+      <PageHeader title="الرسايل وطلبات الإزالة" description="طلبات الإزالة لازم تتنفذ بسرعة. أي قيمة في القائمة دي بتمنع تسليم النشاط المطابق لأي مستخدم." />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0 space-y-5">
           <Panel
-            title="طلبات إزالة وخصوصية مفتوحة"
-            actions={supp.data ? <StatusPill label={String(supp.data.optOutRequests.length)} tone={supp.data.optOutRequests.length ? "warning" : "neutral"} /> : null}
+            title="طلبات إزالة لازم تتنفذ"
+            actions={supp.data ? <StatusPill label={formatNumber(supp.data.optOutRequests.length)} tone={supp.data.optOutRequests.length ? "warning" : "neutral"} /> : null}
             padded={!supp.data || !!supp.error}
             className={supp.data?.optOutRequests.length ? "" : undefined}
           >
@@ -132,7 +136,11 @@ export default function AdminPrivacyPage() {
             ) : (
               <ul className="divide-y divide-border">
                 {supp.data.optOutRequests.map((m) => (
-                  <li key={m.id} className={cn("border-s-2 px-5 py-3", linkedMsg?.id === m.id ? "border-s-primary bg-accent" : "border-s-transparent")}>
+                  <li key={m.id} className={cn("flex gap-3.5 border-s-4 px-5 py-5 sm:px-6", linkedMsg?.id === m.id ? "border-s-primary bg-accent" : "border-s-warning")}>
+                    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-primary">
+                      {m.name.trim().slice(0, 1) || "؟"}
+                    </span>
+                    <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <StatusPill label={CONTACT_TOPIC_LABELS[m.topic] ?? m.topic} tone="warning" />
                       <span className="font-medium text-foreground">{m.name}</span>
@@ -149,6 +157,12 @@ export default function AdminPrivacyPage() {
                       <Button size="sm" variant="outline" onClick={() => void setMessageStatus(m, "RESOLVED")} disabled={busy}>
                         اتحلّت
                       </Button>
+                      <Button size="sm" variant="outline" asChild>
+                        <a href={`mailto:${encodeURIComponent(m.email)}`}>
+                          <Mail aria-hidden /> رد بالإيميل
+                        </a>
+                      </Button>
+                    </div>
                     </div>
                   </li>
                 ))}
@@ -157,7 +171,7 @@ export default function AdminPrivacyPage() {
           </Panel>
 
           <Panel
-            title="رسائل التواصل"
+            title="رسايل التواصل"
             actions={
               <AdminTabs
                 label="حالة الرسائل"
@@ -175,7 +189,7 @@ export default function AdminPrivacyPage() {
               <ErrorState message={errorMessage(contacts.error)} onRetry={() => contacts.mutate()} />
             ) : !contacts.data ? (
               <LoadingRows rows={3} />
-            ) : contacts.data.items.length === 0 ? (
+            ) : messages.length === 0 ? (
               <EmptyState
                 icon={<MessageSquare />}
                 title={contactStatus === "OPEN" ? "مفيش رسائل مفتوحة" : "مفيش رسائل اتحلّت"}
@@ -193,9 +207,12 @@ export default function AdminPrivacyPage() {
               />
             ) : (
               <ul className="divide-y divide-border">
-                {contacts.data.items.map((m) => (
-                  <li key={m.id} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
+                {messages.map((m) => (
+                  <li key={m.id} className="flex gap-3.5 px-5 py-5 sm:px-6">
+                    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-primary">
+                      {m.name.trim().slice(0, 1) || "؟"}
+                    </span>
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <StatusPill label={CONTACT_TOPIC_LABELS[m.topic] ?? m.topic} tone={m.topic === "OPT_OUT" || m.topic === "PRIVACY" ? "warning" : m.topic === "PAYMENT_DISPUTE" ? "danger" : "neutral"} />
                         <span className="font-medium text-foreground">{m.name}</span>
@@ -205,10 +222,17 @@ export default function AdminPrivacyPage() {
                         <span className="text-xs text-muted-foreground">{formatDate(m.createdAt)}</span>
                       </div>
                       <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground">{m.message}</p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <Button size="sm" variant="outline" asChild>
+                        <a href={`mailto:${encodeURIComponent(m.email)}`}>
+                          <Mail aria-hidden /> رد بالإيميل
+                        </a>
+                      </Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void setMessageStatus(m, m.status === "OPEN" ? "RESOLVED" : "OPEN")}>
+                          {m.status === "OPEN" ? "علّمها اتحلّت" : "افتحها تاني"}
+                        </Button>
+                      </div>
                     </div>
-                    <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => void setMessageStatus(m, m.status === "OPEN" ? "RESOLVED" : "OPEN")}>
-                      {m.status === "OPEN" ? "علّمها اتحلّت" : "افتحها تاني"}
-                    </Button>
                   </li>
                 ))}
               </ul>

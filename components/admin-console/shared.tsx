@@ -51,7 +51,7 @@ export function parseNum(v: string): number | undefined {
 /* ------------------------------------------------------------------ */
 
 export const RISK_LABELS: Record<string, string> = {
-  CHANGE_PRIMARY_PROVIDER: "تغيير المصدر الأساسي لالحملات الجديدة",
+  CHANGE_PRIMARY_PROVIDER: "تغيير المصدر الأساسي للحملات الجديدة",
   CHANGE_ROUTING_MODE: "تغيير طريقة اختيار المصدر (التوجيه)",
   KILL_SWITCH_ON: "إيقاف كل الحملات الجديدة فورًا",
   KILL_SWITCH_OFF: "إعادة تشغيل الحملات الجديدة",
@@ -233,7 +233,7 @@ export function useRiskConfirm() {
       } catch (e) {
         if (e instanceof ApiError && e.status === 409 && e.details?.requiresConfirmation) {
           const risks = Array.isArray(e.details.risks) && e.details.risks.length ? (e.details.risks as string[]) : [fallbackRisk]
-          const r = await ask({ title: "تغيير كبير ومحتاج تأكيد", description: "التغيير ده هيتسجل في سجل التدقيق مع السبب. هيتطبق على الحملات الجديدة بس.", risks, danger: true })
+          const r = await ask({ title: "تغيير كبير ومحتاج تأكيد", description: "التغيير ده هيتسجل في سجل التغييرات مع السبب. هيتطبق على الحملات الجديدة بس.", risks, danger: true })
           if (!r) return null
           return await send({ confirm: true, reason: r })
         }
@@ -267,7 +267,7 @@ export function useRiskConfirm() {
             سبب التغيير (إجباري)
           </Label>
           <Textarea id="risk-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} placeholder="مثلًا: راجعت شروط المورد بتاريخ ... / اختبار تكلفة ..." />
-          <p className="text-xs text-muted-foreground">3 حروف على الأقل، وبيتسجل في سجل التدقيق.</p>
+          <p className="text-xs text-muted-foreground">3 حروف على الأقل، وبيتسجل في سجل التغييرات.</p>
         </div>
         <DialogFooter>
           <Button variant={state?.danger ? "destructive" : "default"} disabled={reason.trim().length < 3} onClick={() => close(reason.trim())}>

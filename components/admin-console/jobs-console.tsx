@@ -8,7 +8,7 @@ import { fetcher } from "@/lib/client/api"
 import { ERROR_CODE_AR, JOB_STATUS, formatDate, formatNumber } from "@/lib/client/format"
 import { getCategory } from "@/server/taxonomy/categories"
 import { getGovernorate } from "@/server/taxonomy/geo"
-import { EmptyState, ErrorState, HueDot, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { EmptyState, ErrorState, HueDot, LoadingRows, Page, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/kit"
 import { DataTable } from "@/components/admin-app/auto-table"
 import { Button } from "@/components/ui/button"
 import { AdminTabs } from "@/components/admin-app/admin-tabs"
@@ -47,6 +47,7 @@ interface JobListItem {
   errorCode: string | null
   createdAt: string
   finishedAt: string | null
+  user?: { id: string; name: string | null; email: string } | null
 }
 
 export function filtersLabel(f: JobFilters | null | undefined) {
@@ -57,15 +58,15 @@ export function filtersLabel(f: JobFilters | null | undefined) {
 
 const num = (s: string) => <span className="block text-end">{s}</span>
 
-export function JobsList() {
-  const [status, setStatus] = useState("")
+export function JobsList({ initialStatus = "" }: { initialStatus?: string }) {
+  const [status, setStatus] = useState(initialStatus in JOB_STATUS ? initialStatus : "")
   const [page, setPage] = useState(1)
   const qs = new URLSearchParams({ page: String(page), ...(status ? { status } : {}) })
   const { data, error, isLoading, mutate } = useSWR<{ total: number; page: number; pageSize: number; items: JobListItem[] }>(`/api/admin/jobs?${qs}`, fetcher)
 
   return (
     <Page>
-      <PageHeader title="الحملات" description="كل الحملات بحالتها وتكلفتها علينا." />
+      <PageHeader title="الحملات" description="كل حملة: وصلت لفين، واتخصم كام، وكلفتنا كام." />
 
       <Panel padded={false}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
@@ -108,8 +109,8 @@ export function JobsList() {
             <>
               <DataTable
                 caption="الحملات"
-                head={["الحملة", "الحالة", num("مطلوب / مسلّم"), num("رصيد (محجوز/مخصوم/راجع)"), num("خام / مكرر / مرفوض"), num("التكلفة"), num("محاولات"), "التاريخ"]}
-                className="[&_table]:min-w-[56.25rem]"
+                head={["الحملة", "الحالة", "اتسلّم", num("اتخصم من العميل"), num("كلفتنا"), "التاريخ"]}
+                className="[&_table]:min-w-[52rem]"
               >
                 {data.items.map((j) => {
                   const st = JOB_STATUS[j.status] ?? { label: "حالة تانية", tone: "neutral" as const }
@@ -125,6 +126,7 @@ export function JobsList() {
                               </Link>
                               {j.isDemo ? <StatusPill label="تجريبي" tone="warning" /> : null}
                             </div>
+                            {j.user ? <p className="max-w-52 truncate text-xs text-muted-foreground">{j.user.name || <bdi dir="ltr">{j.user.email}</bdi>}</p> : null}
                           </div>
                         </div>
                       </td>
@@ -132,17 +134,22 @@ export function JobsList() {
                         <StatusPill label={st.label} tone={st.tone} dot />
                         {j.errorCode ? <p className="mt-1 max-w-48 whitespace-normal text-xs text-muted-foreground">{ERROR_CODE_AR[j.errorCode] ?? "سبب تاني، افتح التفاصيل"}</p> : null}
                       </td>
+                      <td>
+                        <div className="min-w-36 max-w-48">
+                          <p className="num text-sm">
+                            <strong className="font-semibold text-foreground">{formatNumber(j.fulfilledCount)}</strong>
+                            <span className="text-muted-foreground"> من {formatNumber(j.requestedCount)}</span>
+                          </p>
+                          <div className="mt-1.5">
+                            <ProgressBar value={j.fulfilledCount} max={Math.max(1, j.requestedCount)} label={`اتسلّم ${j.fulfilledCount} من ${j.requestedCount}`} tone={j.status === "COMPLETED" ? "emerald" : "brand"} />
+                          </div>
+                        </div>
+                      </td>
                       <td className="text-end num">
-                        {formatNumber(j.requestedCount)} / {formatNumber(j.fulfilledCount)}
-                      </td>
-                      <td className="text-end text-xs num text-muted-foreground">
-                        {j.reservedCredits} / {j.actualCharged} / {j.releasedCredits}
-                      </td>
-                      <td className="text-end text-xs num text-muted-foreground">
-                        {j.rawCount} / {j.duplicateCount} / {j.rejectedCount}
+                        {formatNumber(j.actualCharged)}
+                        {j.reservedCredits ? <p className="text-xs text-muted-foreground">محجوز {formatNumber(j.reservedCredits)}</p> : null}
                       </td>
                       <td className="text-end num">{egp(j.costActualEgp)}</td>
-                      <td className="text-end num">{j.attempts}</td>
                       <td className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(j.createdAt)}</td>
                     </tr>
                   )

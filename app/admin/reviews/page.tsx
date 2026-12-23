@@ -6,10 +6,11 @@ import { toast } from "sonner"
 import { Check, RotateCcw, Star, X } from "lucide-react"
 import { api, fetcher } from "@/lib/client/api"
 import { formatDate } from "@/lib/client/format"
-import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill, type Tone } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill, cardBase, type Tone } from "@/components/kit"
 import { AdminTabs } from "@/components/admin-app/admin-tabs"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 import { errorMessage, useBusy } from "@/components/admin-app/shared"
 
 type Status = "PENDING" | "APPROVED" | "REJECTED" | "PRIVATE"
@@ -40,26 +41,26 @@ function ReviewItem({ r, busy, onSet }: { r: Review; busy: boolean; onSet: (r: R
   const [transcript, setTranscript] = useState(r.transcript ?? "")
   const needsTranscript = !!r.audioUrl && !transcript.trim()
   return (
-    <li className="space-y-3 px-5 py-4">
+    <li className={cn(cardBase, "flex flex-col gap-4 p-5 sm:p-6")}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusPill label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
         <span className="flex items-center gap-0.5 text-warning-ink" aria-label={`${r.rating} من 5`}>
           {Array.from({ length: 5 }, (_, i) => (
-            <Star key={i} className={i < r.rating ? "h-3.5 w-3.5 fill-current" : "h-3.5 w-3.5 opacity-30"} aria-hidden />
+            <Star key={i} className={i < r.rating ? "size-4 fill-current" : "size-4 opacity-30"} aria-hidden />
           ))}
         </span>
         <span className="text-xs text-muted-foreground">{formatDate(r.createdAt)}</span>
         {r.consentPublish ? <StatusPill label="وافق على النشر" tone="info" /> : null}
       </div>
-      <div className="flex items-start gap-3">
+      <blockquote className="whitespace-pre-wrap text-lg font-medium leading-relaxed text-foreground">«{r.quote}»</blockquote>
+      <div className="flex items-center gap-3">
         {r.photoUrl ? <img src={r.photoUrl} alt={r.name} className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-border" /> : null}
         <div className="min-w-0">
           <p className="font-medium text-foreground">
             {r.name}
             {r.title || r.company ? <span className="text-muted-foreground"> · {[r.title, r.company].filter(Boolean).join(" · ")}</span> : null}
           </p>
-          <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-foreground">«{r.quote}»</p>
-        </div>
+          </div>
       </div>
       {r.audioUrl ? (
         <div className="space-y-2">
@@ -70,7 +71,7 @@ function ReviewItem({ r, busy, onSet }: { r: Review; busy: boolean; onSet: (r: R
           </label>
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-4 empty:hidden">
         {r.status !== "APPROVED" && r.consentPublish ? (
           <Button size="sm" onClick={() => onSet(r, "APPROVED", transcript.trim() || null)} disabled={busy || needsTranscript}>
             <Check aria-hidden /> انشر على الموقع
@@ -129,24 +130,23 @@ export default function AdminReviewsPage() {
           { value: "PRIVATE", label: "خاص" },
         ]}
       />
-      <Panel
-        title="التقييمات"
-        padded={!list.data || !!list.error}
-      >
+      {list.data?.items.length && !list.error ? (
+        <ul className="grid gap-5 *:min-w-0 lg:grid-cols-2">
+          {list.data.items.map((r) => (
+            <ReviewItem key={`${r.id}-${r.status}`} r={r} busy={busy} onSet={(x, s, t) => void setReview(x, s, t)} />
+          ))}
+        </ul>
+      ) : (
+      <Panel padded={!list.data || !!list.error}>
         {list.error ? (
           <ErrorState message={errorMessage(list.error)} onRetry={() => list.mutate()} />
         ) : !list.data ? (
           <LoadingRows rows={3} />
-        ) : list.data.items.length === 0 ? (
-          <EmptyState icon={<Star />} title="مفيش تقييمات هنا" description="أول ما عميل يستلم حملة مدفوعة ويكتب رأيه، هيظهر هنا." />
         ) : (
-          <ul className="divide-y divide-border">
-            {list.data.items.map((r) => (
-              <ReviewItem key={`${r.id}-${r.status}`} r={r} busy={busy} onSet={(x, s, t) => void setReview(x, s, t)} />
-            ))}
-          </ul>
+          <EmptyState icon={<Star />} title="مفيش تقييمات هنا" description="أول ما عميل يستلم حملة مدفوعة ويكتب رأيه، هيظهر هنا." />
         )}
       </Panel>
+      )}
     </Page>
   )
 }

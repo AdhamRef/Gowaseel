@@ -152,6 +152,7 @@ function ShellInner({ variant, user, children, nav, badges: badgesProp }: Omit<A
 
   const badges: Partial<Record<NavBadgeKey, NavBadge>> = badgesProp ?? {
     pendingPayments: paymentBadgeFromQueue(me?.paymentQueue) ?? (overview ? { count: overview.pendingPayments } : undefined),
+    openContacts: overview ? { count: overview.openContacts, label: `${formatNumber(overview.openContacts)} رسالة مفتوحة` } : undefined,
     unread: notes ? { count: notes.unread } : undefined,
   }
 

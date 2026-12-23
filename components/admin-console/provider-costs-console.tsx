@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { BarChart3, CheckCircle2, CircleDollarSign, Coins, Package, Receipt } from "lucide-react"
-import { Callout, EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill, type Tone } from "@/components/kit"
+import { Callout, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill, type Tone } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { DataTable } from "@/components/admin-app/auto-table"
 import { AdminTabs } from "@/components/admin-app/admin-tabs"
 import { cn } from "@/lib/utils"
@@ -79,7 +80,7 @@ export function ProviderCostsConsole() {
           />
         }
       />
-      <Note tone="warning">
+      <Note tone="info">
         <strong>داخلي فقط.</strong> الاستهلاك تقدير من معادلة التكلفة اللي انت ضابطها، أو المبلغ اللي المورد بيبلّغ بيه. والفواتير هي اللي انت سجلتها بنفسك. التقديرات مش بتغيّر الفواتير ومش بتعني
         إن أسعار المورد اتغيرت.
       </Note>
@@ -120,8 +121,7 @@ function CostsBody({ data, onInvoice }: { data: CostSummary; onInvoice: () => vo
         </div>
       ) : null}
 
-      <KpiStrip
-       
+      <StageStrip
         items={[
           { label: "التكلفة الفعلية لكل نشاط مؤهل", value: data.effectiveCostPerQualifiedEgp === null ? "—" : egp(data.effectiveCostPerQualifiedEgp), hue: "coral", icon: <Coins />, hint: "تقدير داخلي" },
           { label: "نتائج مؤهلة فريدة", value: formatNumber(data.uniqueQualified), hue: "emerald", icon: <CheckCircle2 />, hint: `سجلات مسلّمة (غير تجريبية): ${formatNumber(data.deliveredRecords)}` },

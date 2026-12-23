@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Building2, Database, FlaskConical, GitMerge, ShieldCheck } from "lucide-react"
-import { EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { DataTable } from "@/components/admin-app/auto-table"
 import { Field, NativeSelect, Note, PERMITTED_USES, Pill, USE_LABELS, errMsg, num, useRiskConfirm } from "./shared"
 
@@ -53,15 +54,14 @@ export function DataConsole() {
   const { data, error, isLoading, mutate } = useSWR<DataResponse>("/api/admin/data", fetcher, { revalidateOnFocus: false })
   return (
     <Page>
-      <PageHeader title="جودة البيانات والاستيراد" description="مراجعة حالات الدمج الملتبسة، وإحصائيات المصادر، واستيراد بيانات مرخصة." />
+      <PageHeader title="المكرر والاستيراد" description="نشاطين شبه بعض؟ قرّر هما واحد ولا اتنين. ومن هنا كمان تستورد بيانات عندك حق تستخدمها." />
       {error ? (
         <ErrorState message={errMsg(error)} onRetry={() => mutate()} />
       ) : isLoading || !data ? (
         <LoadingRows rows={5} />
       ) : (
         <>
-        <KpiStrip
-         
+        <StageStrip
           items={[
             { label: "إجمالي الأنشطة", value: formatNumber(data.businessCounts.reduce((s, c) => s + c.count, 0)), hue: "plum", icon: <Database /> },
             { label: "أنشطة حقيقية", value: formatNumber(data.businessCounts.filter((c) => !c.isDemo).reduce((s, c) => s + c.count, 0)), hue: "emerald", icon: <Building2 /> },
@@ -108,6 +108,21 @@ function BizCard({ title, b }: { title: string; b?: Biz }) {
   )
 }
 
+/** Identity signals (server/discovery/identity.ts) in plain words. */
+const SIGNAL_LABELS: Record<string, string> = {
+  nameSim: "تشابه الاسم",
+  name: "تشابه الاسم",
+  sharedPhone: "نفس التليفون",
+  phone: "نفس التليفون",
+  sameDomain: "نفس الموقع",
+  sameCategory: "نفس النوع",
+  distance: "المسافة بالمتر",
+  sameDistrict: "نفس الحي",
+  differentDistrict: "حي مختلف",
+  differentCity: "مدينة مختلفة",
+  distinctBranch: "فرع مختلف",
+}
+
 function SignalsView({ signals }: { signals: unknown }) {
   if (!signals || typeof signals !== "object") return <span className="text-xs text-muted-foreground">مفيش إشارات</span>
   const entries = Array.isArray(signals) ? signals.map((v, i) => [String(i), v] as const) : Object.entries(signals as Record<string, unknown>)
@@ -115,7 +130,7 @@ function SignalsView({ signals }: { signals: unknown }) {
     <div className="flex flex-wrap gap-1">
       {entries.map(([k, v]) => (
         <Pill key={k}>
-          {Array.isArray(signals) ? String(v) : `${k}: ${typeof v === "number" ? num(v, 2) : typeof v === "boolean" ? (v ? "✓" : "✗") : JSON.stringify(v)}`}
+          {Array.isArray(signals) ? String(v) : `${SIGNAL_LABELS[k] ?? k}: ${typeof v === "number" ? num(v, 2) : typeof v === "boolean" ? (v ? "أيوه" : "لا") : JSON.stringify(v)}`}
         </Pill>
       ))}
     </div>
@@ -265,7 +280,7 @@ function LicensedImport({ onDone }: { onDone: () => void }) {
     if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 3650) return toast.error("مدة الاحتفاظ من 1 لـ 3650 يوم")
     const ok = await ask({
       title: "تأكيد استيراد بيانات مرخصة",
-      description: `هيتم استيراد حوالي ${formatNumber(Math.max(0, rowCount))} صف بالاستخدامات: ${uses.map((u) => USE_LABELS[u]).join("، ")}. الإقرار بالترخيص هيتسجل في سجل التدقيق. اكتب ملاحظة للتأكيد.`,
+      description: `هيتم استيراد حوالي ${formatNumber(Math.max(0, rowCount))} صف بالاستخدامات: ${uses.map((u) => USE_LABELS[u]).join("، ")}. الإقرار بالترخيص هيتسجل في سجل التغييرات. اكتب ملاحظة للتأكيد.`,
       risks: uses.some((u) => u === "EXPORT" || u === "REUSE") ? ["WIDEN_DATA_RIGHTS"] : [],
       confirmLabel: "استورد",
     })

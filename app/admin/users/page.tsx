@@ -37,7 +37,7 @@ export default function AdminUsersPage() {
 
   return (
     <Page>
-      <PageHeader title="المستخدمين والدعم" description="افتح أي حساب تشوف رصيده وطلباته وتعدّلهم." />
+      <PageHeader title="المستخدمين" description="افتح أي حساب تشوف رصيده وطلباته وتعدّلهم." />
 
       <Panel padded={false}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">

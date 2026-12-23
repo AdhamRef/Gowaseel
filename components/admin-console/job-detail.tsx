@@ -9,7 +9,8 @@ import { Activity, CheckCircle2, Coins, Layers, ListOrdered, Receipt, RotateCw, 
 import { api, fetcher } from "@/lib/client/api"
 import { ERROR_CODE_AR, JOB_STATUS, formatDate, formatNumber } from "@/lib/client/format"
 import { Button } from "@/components/ui/button"
-import { Callout, EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/kit"
+import { Callout, EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, ProgressBar, StatusPill } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { DataTable } from "@/components/admin-app/auto-table"
 import { RailDetails } from "@/components/admin-app/shared"
 import { EstimateTag, egp, errMsg, useRiskConfirm } from "./shared"
@@ -148,10 +149,16 @@ export function JobDetail({ id }: { id: string }) {
     ["صاحب الحملة", <Link key="u" href={`/admin/users/${job.userId}`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline md:min-h-0">افتح حسابه</Link>],
     ["الحملة", filtersLabel(job.filters)],
     ["شروط", `${job.filters?.requirePhone ? "تليفون مطلوب" : ""} ${job.filters?.requireWebsite ? "موقع مطلوب" : ""}`.trim() || "—"],
-    ["مطلوب / مسلّم", `${formatNumber(job.requestedCount)} / ${formatNumber(job.fulfilledCount)}`],
-    ["خام / مكرر / مرفوض / كاش", `${job.rawCount} / ${job.duplicateCount} / ${job.rejectedCount} / ${job.cacheHits}`],
-    ["رصيد العملاء: تقدير / محجوز / مخصوم / راجع", `${job.estimatedCost} / ${job.reservedCredits} / ${job.actualCharged} / ${job.releasedCredits}`],
-    ["تكلفة المورد: تقدير / فعلي", `${egp(job.costEstimateEgp)} / ${egp(job.costActualEgp)}`],
+    ["اتلاقى من المصدر", formatNumber(job.rawCount)],
+    ["اتشال لأنه مكرر", formatNumber(job.duplicateCount)],
+    ["اترفض", formatNumber(job.rejectedCount)],
+    ["جه من المحفوظ عندنا", formatNumber(job.cacheHits)],
+    ["رصيد متوقع", formatNumber(job.estimatedCost)],
+    ["رصيد محجوز", formatNumber(job.reservedCredits)],
+    ["رصيد اتخصم", formatNumber(job.actualCharged)],
+    ["رصيد رجع", formatNumber(job.releasedCredits)],
+    ["تكلفة متوقعة", egp(job.costEstimateEgp)],
+    ["تكلفة فعلية", egp(job.costActualEgp)],
     ["محاولات", String(job.attempts)],
     ["طلب إلغاء", job.cancelRequested ? "أيوه" : "لا"],
     ["الخطأ", job.errorCode ? `${ERROR_CODE_AR[job.errorCode] ?? job.errorCode}${job.errorMessage ? ` — ${job.errorMessage}` : ""}` : "—"],
@@ -190,13 +197,12 @@ export function JobDetail({ id }: { id: string }) {
         </Callout>
       ) : null}
 
-      <KpiStrip
-       
+      <StageStrip
         items={[
-          { label: "النتائج المسلّمة", value: `${formatNumber(job.fulfilledCount)} / ${formatNumber(job.requestedCount)}`, hue: "emerald", icon: <CheckCircle2 />, hint: `${formatNumber(job.rawCount)} خام · ${formatNumber(job.duplicateCount)} مكرر` },
+          { label: "عملاء اتسلّموا", value: `${formatNumber(job.fulfilledCount)} من ${formatNumber(job.requestedCount)}`, hue: "emerald", icon: <CheckCircle2 />, hint: `${formatNumber(job.rawCount)} من المصدر · ${formatNumber(job.duplicateCount)} مكرر` },
           { label: "الرصيد المخصوم", value: formatNumber(job.actualCharged), hue: "amber", icon: <Coins />, hint: `محجوز ${formatNumber(job.reservedCredits)} · راجع ${formatNumber(job.releasedCredits)}` },
-          { label: "تكلفة المورد (فعلي)", value: egp(job.costActualEgp), hue: "coral", icon: <Receipt />, hint: `التقدير ${egp(job.costEstimateEgp)}` },
-          { label: "المحاولات", value: formatNumber(job.attempts), hue: "slate", icon: <RotateCw />, hint: `${formatNumber(job.cacheHits)} من الكاش` },
+          { label: "كلفتنا", value: egp(job.costActualEgp), hue: "coral", icon: <Receipt />, hint: `التقدير ${egp(job.costEstimateEgp)}` },
+          { label: "المحاولات", value: formatNumber(job.attempts), hue: "slate", icon: <RotateCw />, hint: `${formatNumber(job.cacheHits)} من المحفوظ عندنا` },
         ]}
       />
 
@@ -206,7 +212,7 @@ export function JobDetail({ id }: { id: string }) {
           <Panel title="المصادر وقت التشغيل" description="الإعدادات اللي الحملة اشتغلت بيها. تعديل المصادر بعد كده مش بيأثر عليها." padded={false}>
             {snap.policy ? (
               <p className="border-b border-border bg-muted px-5 py-2 text-xs text-muted-foreground">
-                السياسة: نسخة {snap.policy.version} · الكاش الأول: {snap.policy.useCacheFirst ? "أيوه" : "لا"} · الهامش المستهدف {snap.policy.targetGrossMarginPct}%
+                السياسة: نسخة {snap.policy.version} · المحفوظ عندنا الأول: {snap.policy.useCacheFirst ? "أيوه" : "لا"} · الهامش المستهدف {snap.policy.targetGrossMarginPct}%
                 {snap.createdAt ? ` · اتعملت ${formatDate(snap.createdAt)}` : ""}
                 {snap.isDemo ? " · تجريبي" : ""}
               </p>
@@ -243,7 +249,7 @@ export function JobDetail({ id }: { id: string }) {
               <DataTable
                 className="[&_table]:min-w-[51.25rem]"
                 caption="أحداث التكلفة"
-                head={["الوقت", "المصدر", "النوع", <span key="r" className="block text-end">طلبات</span>, <span key="q" className="block text-end">خام / مؤهل / مكرر / غير صالح</span>, <span key="c" className="block text-end">كاش / أخطاء / retries</span>, <span key="e" className="block text-end">التكلفة</span>, <span key="l" className="block text-end">Latency</span>]}
+                head={["الوقت", "المصدر", "النوع", <span key="r" className="block text-end">طلبات</span>, <span key="q" className="block text-end">من المصدر / مقبول / مكرر / غير صالح</span>, <span key="c" className="block text-end">محفوظ / أخطاء / إعادة</span>, <span key="e" className="block text-end">التكلفة</span>, <span key="l" className="block text-end">وقت الرد</span>]}
               >
                 {costs.map((c) => (
                   <tr key={c.id}>

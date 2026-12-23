@@ -50,7 +50,7 @@ export default function AdminAuditPage() {
 
   return (
     <Page>
-      <PageHeader title="سجل التدقيق" description="كل إجراء حساس بيتسجّل هنا: مين عمله، وامتى، وعلى إيه." />
+      <PageHeader title="سجل التغييرات" description="كل إجراء حساس بيتسجّل هنا: مين عمله، وامتى، وعلى إيه." />
 
       <Panel padded={false}>
         <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
@@ -103,7 +103,7 @@ export default function AdminAuditPage() {
           ) : (
             <>
               <RecordTable
-                caption="سجل التدقيق"
+                caption="سجل التغييرات"
                 rows={data.items}
                 rowKey={(a) => a.id}
                 columns={[

@@ -1,10 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { Suspense } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import useSWR from "swr"
-import { ChevronLeft, SearchX } from "lucide-react"
+import { SearchX } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatNumber } from "@/lib/client/format"
 import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel } from "@/components/kit"
@@ -14,9 +13,10 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { errorMessage, KIND_LABELS, Pager } from "@/components/admin-app/shared"
 import { AdminTabs } from "@/components/admin-app/admin-tabs"
+import { NextTransferStage } from "@/components/admin-app/admin-stage"
 import { SearchField } from "@/components/admin-app/table-helpers"
 import { QueueEmpty, QueueTable, RecoveryPanel, type QueueItem, type RecoveryResponse } from "@/components/admin-app/payment-queue"
-import { ADMIN_ORDER_STATUS, ageText, counted, orderHref } from "@/components/admin-app/queue-logic"
+import { ADMIN_ORDER_STATUS, ageText, counted } from "@/components/admin-app/queue-logic"
 
 interface QueueResponse {
   total: number
@@ -74,6 +74,7 @@ function PaymentsInbox() {
 
   const pending = data?.summary?.pendingReview ?? data?.counts?.PENDING_REVIEW ?? 0
   const oldest = data?.summary?.oldestWaitingMinutes ?? null
+  const nextUp = tab === "pending" ? data?.items.find((o) => o.id === data.nextPendingOrderId) : undefined
   const hasFilters = !!(kind || flagged || q)
 
   return (
@@ -87,16 +88,9 @@ function PaymentsInbox() {
               ? `${counted(pending, "تحويل واحد مستنيك", "تحويلين مستنيينك", "تحويلات مستنياك", "تحويل مستنيك")}${oldest !== null ? `، وأقدمهم مستني من ${ageText(oldest)}` : ""}.`
               : "مفيش تحويلات مستنية مراجعتك دلوقتي."
         }
-        actions={
-          tab === "pending" && data?.nextPendingOrderId ? (
-            <Button asChild className="max-sm:w-full">
-              <Link href={orderHref(data.nextPendingOrderId)}>
-                ابدأ بالأقدم <ChevronLeft aria-hidden />
-              </Link>
-            </Button>
-          ) : undefined
-        }
       />
+
+      {nextUp ? <NextTransferStage order={nextUp} waiting={pending} /> : null}
 
       <AdminTabs<Tab>
         label="أقسام صندوق التحويلات"

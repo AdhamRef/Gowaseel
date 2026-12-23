@@ -5,7 +5,8 @@ import useSWR from "swr"
 import { AlertTriangle, CheckCircle2, ChevronLeft, Plug, Power } from "lucide-react"
 import { fetcher } from "@/lib/client/api"
 import { formatNumber } from "@/lib/client/format"
-import { EmptyState, ErrorState, KpiStrip, LoadingRows, Page, PageHeader, Panel, StatusPill, focusRing } from "@/components/kit"
+import { EmptyState, ErrorState, LoadingRows, Page, PageHeader, Panel, StatusPill, focusRing } from "@/components/kit"
+import { StageStrip } from "@/components/admin-app/admin-stage"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { AdminTabs } from "@/components/admin-app/admin-tabs"
@@ -70,8 +71,7 @@ export function ProvidersConsole() {
 
           {tab === "sources" ? (
           <>
-          <KpiStrip
-            className="max-sm:gap-3"
+          <StageStrip
             items={[
               { label: "المصادر", value: formatNumber(rows.length), hue: "slate", icon: <Plug /> },
               { label: "مفعّلة", value: formatNumber(rows.filter((r) => r.provider.enabled).length), hue: "blue", icon: <Power /> },
